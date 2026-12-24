@@ -80,10 +80,6 @@ class Setup:
         self.settings = config.load(INPUTS, tuple(self.declared), **options)
         self.scenarios = scenario.load_all(INPUTS / "scenarios", names)
         self.skills = claude_code.skills(INPUTS / "harness")
-        for item in self.scenarios:
-            for skill in (*item.expected_skills, *item.unexpected_skills):
-                if skill not in self.skills:
-                    raise UserError(f"{item.name}.toml: `{skill}` is not a skill of inputs/harness/.")
         self.hidden = protect.hidden_paths(ROOT)
         self.wrap = protect.wrapper(self.hidden)
         protect.check(ROOT, self.hidden)
@@ -101,6 +97,15 @@ class Setup:
         judges = f"{self.settings.judge_count} × " if self.settings.judge_count > 1 else ""
         print(f"  judge: {judges}{self.settings.judge_model}")
 
+    def show_missing_skills(self):
+        """The skills that a scenario names before they are written. It can also be a wrong name."""
+        missing = [f"`{skill}` ({item.name})" for item in self.scenarios
+                   for skill in (*item.expected_skills, *item.unexpected_skills) if skill not in self.skills]
+        if missing:
+            print()
+            print(terminal.paint(f"  Skills that are not in inputs/harness/ yet: {', '.join(missing)}",
+                                 terminal.YELLOW))
+
 
 def _check(options):
     setup = Setup()
@@ -110,6 +115,7 @@ def _check(options):
         print(f"  {item.name:<{width}}  {len(item.rubric)} criteria, {terminal.plural(len(item.facts), 'fact')}")
     print()
     setup.show_models()
+    setup.show_missing_skills()
     if setup.skills:
         print()
         terminal.title("Skills")
@@ -145,6 +151,7 @@ def _run(options):
                              f"it takes {report.runs_needed(settings.target)} runs.", terminal.YELLOW))
     print()
     setup.show_models()
+    setup.show_missing_skills()
     print()
     data = _data(setup)
     data["options"] = {"scenarios": [item.name for item in setup.scenarios], "runs": settings.runs,
@@ -402,7 +409,7 @@ def _diagnose(options):
         return 0
     # The harness that was tested, which may not be the one of today.
     harness = diagnose.instructions(folder / "harness")
-    if not harness:
+    if not harness and not (folder / "harness").is_dir():
         raise UserError(f"{folder.name} has no copy of the instructions of its harness.")
     setup = Setup(token_limit=options.token_limit)
     settings, model = setup.settings, setup.settings.diagnosis_model
