@@ -18,7 +18,7 @@ order of the work is in the [roadmap](roadmap.md).
 ## Which file does what
 
 ```text
-agentic-testbench/
+HarnessEval/
 ├── HarnessEval                 the script: checks the Python version, then calls cli.py
 ├── harness/                    the harness to test, with two example agents
 ├── workspace/                  the fictional project, with an example
@@ -27,7 +27,7 @@ agentic-testbench/
 │   └── judge.md                the default judge
 ├── guidelines/                 scenarios.md, rubrics.md and workspace.md
 ├── results/                    the reports (ignored by git)
-├── agentic_testbench/
+├── harness_eval/
 │   ├── cli.py                  the commands and the questions to the user
 │   ├── scenario.py             reads and validates a scenario
 │   ├── runner.py               prepares the folder, runs the agent once, records the run

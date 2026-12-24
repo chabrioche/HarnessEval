@@ -1,4 +1,4 @@
-# Agentic testbench: specification
+# HarnessEval: specification
 
 ## 1. Why
 
@@ -22,7 +22,7 @@ An agent is probabilistic, so one good run proves little. Two questions need two
 Everything can also be done by hand, without an agent.
 
 ```text
-agentic-testbench/
+HarnessEval/
 ├── HarnessEval      the script
 ├── harness/         your harness, as it would be in a project
 ├── workspace/       the fictional project in which the agent works
