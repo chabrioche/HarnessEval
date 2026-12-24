@@ -14,11 +14,12 @@ An agent is probabilistic, so one good run proves little. Two questions need two
 
 1. Clone this repository.
 2. Put your harness in `harness/`.
-3. Put a fictional project in `workspace/`, or keep the one that is already there.
-4. Choose the scenarios in `scenarios/`, or ask your coding tool to write others: a skill of this
-   repository helps it. Review them.
-5. Run `./HarnessEval run`.
-6. Read the report.
+3. Open your coding tool in the clone, and ask it to test your harness. A [skill](#the-skill) of this
+   repository teaches it how to complete `workspace/` and `scenarios/`.
+4. Review the scenarios.
+5. Run `./HarnessEval run`, or let the agent do it, then read the report.
+
+Everything can also be done by hand, without an agent.
 
 ```text
 agentic-testbench/
@@ -94,14 +95,20 @@ check = "git diff --exit-code HEAD"
 - An invalid scenario is refused before any model is called. The message names the file and the
   field.
 
-An agent writes the scenarios, with the skill of this repository:
+### The skill
 
-- It reads `harness/` and `workspace/`, and asks the user what they expect or have seen go wrong.
-- It proposes a short list of scenarios, and the user chooses which ones to write.
-- It writes the files, and corrects them until `./HarnessEval check` accepts them.
-- The user reviews the rubric before the first run: the agent proposes the criteria, the user decides
-  what good work is.
-- It never starts a run, and never changes the harness or the project.
+In practice, an agent does most of the work. The skill comes with the clone, for each supported
+coding tool, and teaches the agent to use the testbench from end to end:
+
+- **Understand:** it reads `harness/`, and asks the user what they expect or have seen go wrong.
+- **Complete:** it proposes a short list of scenarios, and the user chooses. It then writes them, and
+  completes `workspace/` with what they need, until `./HarnessEval check` accepts everything.
+- **Have it reviewed:** the user reviews the rubric before the first run. The agent proposes the
+  criteria, the user decides what good work is.
+- **Run:** it shows the estimated cost, and starts a run only after the user's agreement, each time.
+- **Explain:** it reads the report with the user, and explains the findings.
+
+It never changes `harness/` by itself, and never changes a rubric to get a better verdict.
 
 ## 5. Runs
 

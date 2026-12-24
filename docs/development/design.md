@@ -39,7 +39,7 @@ agentic-testbench/
 │   ├── report.py               writes results.json, then report.md
 │   └── diagnose.py             looks for the instruction behind a finding
 ├── .claude/skills/
-│   └── tools-for-scenarios/    the skill that writes scenarios, read by both coding tools
+│   └── tools-for-harness-evaluation/   the skill, read by both coding tools
 ├── tests/                      the tests, with fake coding tools that cost nothing
 └── docs/development/           these documents
 ```
@@ -79,6 +79,20 @@ For each run, `agent.py`:
 Each step writes its files before the next one starts. If the judge fails, `./HarnessEval judge`
 starts again from the recorded run.
 
+## The skill
+
+`tools-for-harness-evaluation` is only text: `SKILL.md` gives the steps and the commands, and
+`references/` describes the format of a scenario, with examples. It explains what makes a good test:
+
+- the project is small and believable, and the request sounds like a real one;
+- each criterion covers one thing, and can be graded from the trace or the files;
+- a grade describes what the agent does, not an opinion such as "good quality";
+- what a script can check is a fact, not a criterion.
+
+An automated test checks that its examples are valid scenarios. The estimate and the question of
+`./HarnessEval run` remain when an agent starts it: the skill says to pass `--yes` only once the user
+has seen the cost and agreed.
+
 ## Adapters
 
 | Need | Claude Code | OpenCode |
@@ -105,10 +119,10 @@ system. The limits apply to everything they start: commands, subagents and hooks
 | macOS | `sandbox-exec`, with a rule that denies reading and writing the clone | Nothing |
 | Linux | `bwrap`, which shows an empty, read-only folder in its place | The `bubblewrap` package |
 
-If `harness/` or `workspace/` is a link to another folder, this folder is protected too. The script itself stays
-outside, so it can write the results. A SHA-256 fingerprint of each protected file, before the
-campaign and after each run, reveals what a blocked path would have missed. A change made by the user
-during a campaign stops it too.
+If `harness/` or `workspace/` is a link to another folder, this folder is protected too. The script
+itself stays outside, so it can write the results. A SHA-256 fingerprint of each protected file,
+before the campaign and after each run, reveals what a blocked path would have missed. A change made
+by the user during a campaign stops it too.
 
 ## Grading a run
 

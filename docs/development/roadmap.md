@@ -16,7 +16,7 @@ Each step is one pull request or one trial, and starts when the previous one is 
 | 2. OpenCode | The same scenarios with a second coding tool | 0 |
 | 3. Judge, verdict and report | Grades with evidence, `results.json` and `report.md` | 0 |
 | 4. Budget, new grading and diagnosis | Cost estimate, `./HarnessEval judge` and `./HarnessEval diagnose` | 0 |
-| 5. Scenario skill | An agent writes the scenarios, and the user reviews them | One session to try it, not measured yet |
+| 5. The skill | An agent knows how to use the testbench, and completes the scenarios and the project | One session to try it, not measured yet |
 | 6. First real run | Proof that the whole chain works, one run per coding tool | About 44,000 with Claude Code, not measured with OpenCode, plus the judge |
 | 7. The removed rule | Proof that the testbench finds a defect: 4 runs with the rule, 4 without | About 350,000, plus the judge |
 
@@ -37,8 +37,8 @@ can use a different number.
    orders to the judge, and a disqualified run are each covered by a test.
 4. **Budget, new grading and diagnosis:** no model is called without an agreement, and a new grading
    never runs the agent.
-5. **Scenario skill:** its examples pass `./HarnessEval check` in the automated tests, and it has
-   written a scenario that the user accepts.
+5. **The skill:** its examples pass `./HarnessEval check` in the automated tests, and from a new
+   harness, an agent has completed a scenario and the project in a way that the user accepts.
 6. **First real run:** the recorded traces replace the made-up data of the tests. The account and the
    model to use with OpenCode are chosen before this step.
 7. **The removed rule:** without the rule, the criterion that covers it gets worse grades, and the
