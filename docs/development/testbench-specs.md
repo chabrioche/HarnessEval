@@ -29,7 +29,8 @@ HarnessEval/
 │   ├── harness/         your harness, as it would be in a project
 │   ├── workspace/       the fictional project in which the agent works
 │   ├── scenarios/       what the agent is asked, and how it is graded
-│   └── judge/           the agent that grades the runs
+│   ├── judge/           the agent that grades the runs
+│   └── diagnosis/       the agent that looks for the cause of a problem
 ├── outputs/             the reports
 ├── guidelines/          how to prepare an evaluation, and read its report
 └── src/                 the code of the tool
@@ -77,6 +78,10 @@ default = "sonnet"        # the main agent, and the subagents not listed below
 file = "judge/judge.md"
 model = "sonnet"
 count = 1                 # number of judges
+
+[diagnosis]               # only used by ./HarnessEval diagnose
+file = "diagnosis/diagnosis.md"
+model = "sonnet"
 ```
 
 The options of a command, such as `--runs 16`, take precedence over this file. An unknown setting,
@@ -333,7 +338,10 @@ For each finding, it gives one lead:
 - Leads are hypotheses, not facts, and the report says so. The comparison of two campaigns is the
   proof.
 - A lead that quotes a passage that is not in the file is refused.
-- It uses the model of the judge, without tools, and changes nothing in `inputs/`.
+- The diagnosis is an agent of its own, apart from the judge: the judge must not see the harness.
+  Its instructions are in `inputs/diagnosis/diagnosis.md`, and its model in `inputs/config.toml`.
+  The user can change both. The script keeps the format of the answer and the check of the quotes.
+- It has no tools, and changes nothing in `inputs/`.
 - It shows what earlier diagnoses cost, or that the cost is unknown, and asks before it starts.
 
 ### Comparing two campaigns

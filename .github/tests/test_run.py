@@ -356,6 +356,18 @@ class RunTest(unittest.TestCase):
         self.assertIn("Say it first", text)
         self.assertIn("70 per run", self.command("diagnose").stdout)
 
+    def test_the_diagnosis_follows_its_own_file_and_model(self):
+        self.run_one(judge="fail")
+        (self.clone / "inputs/diagnosis/strict.md").write_text("STRICT_DIAGNOSIS")
+        path = self.clone / "inputs/config.toml"
+        path.write_text(path.read_text().replace(
+            'file = "diagnosis/diagnosis.md"\nmodel = "sonnet"', 'file = "diagnosis/strict.md"\nmodel = "opus"'))
+        done = self.command("diagnose", "--yes")
+        self.assertIn("with opus", done.stdout)
+        diagnosis = self.results()["diagnosis"]
+        self.assertEqual(diagnosis["model"], "opus")
+        self.assertIn("told: STRICT_DIAGNOSIS", str(diagnosis["leads"]))
+
     def test_a_diagnosis_that_quotes_an_unknown_instruction_is_refused(self):
         self.run_one(judge="fail")
         done = self.command("diagnose", "--yes", FAKE_DIAGNOSIS="invented")

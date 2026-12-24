@@ -405,8 +405,9 @@ def _diagnose(options):
     if not harness:
         raise UserError(f"{folder.name} has no copy of the instructions of its harness.")
     setup = Setup(token_limit=options.token_limit)
-    settings, model = setup.settings, setup.settings.judge_model
-    size = len(diagnose.INSTRUCTIONS + diagnose.material(findings, harness))
+    settings, model = setup.settings, setup.settings.diagnosis_model
+    told = settings.diagnosis_file.read_text(encoding="utf-8") + diagnose.FORMAT
+    size = len(told + diagnose.material(findings, harness))
     if size > diagnose.LONGEST or size // 4 > settings.token_limit:
         raise UserError(f"The findings and the harness exceed the limit: about {size // 4:,} tokens.")
 
@@ -417,8 +418,7 @@ def _diagnose(options):
     print("  One call to the model, and a second one if its answer is not valid.\n")
     _agree(options)
     leads, wrong, tokens = diagnose.find(
-        lambda text: claude_code.ask_judge(
-            diagnose.INSTRUCTIONS, model, setup.wrap, setup.hidden, text, diagnose.SCHEMA),
+        lambda text: claude_code.ask_judge(told, model, setup.wrap, setup.hidden, text, diagnose.SCHEMA),
         findings, harness)
     if wrong:
         raise UserError(f"{wrong} Nothing was written. This cost {tokens:,} tokens.")

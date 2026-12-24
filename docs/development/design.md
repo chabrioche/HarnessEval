@@ -25,7 +25,8 @@ HarnessEval/
 │   ├── harness/                    the harness to test, with two example agents and a skill
 │   ├── workspace/                  the fictional project, with an example
 │   ├── scenarios/                  one TOML file per scenario
-│   └── judge/judge.md              the default judge
+│   ├── judge/judge.md              the default judge
+│   └── diagnosis/diagnosis.md      the default agent of the diagnosis
 ├── outputs/                        the reports (ignored by git)
 ├── src/harness_eval/
 │   ├── cli.py                      the commands and the questions to the user
@@ -210,8 +211,8 @@ of judges. `compare` warns when they are not the same.
 
 `diagnose.py` sends the findings, with the evidence of the judge, and the Markdown files of the copy
 of the harness. The settings stay out, because they can contain secrets. The call is isolated like
-the one of the judge. Its instructions are in the code: unlike the judge, it gives no verdict, so
-there is nothing to adapt.
+the one of the judge. Its instructions are in `inputs/diagnosis/diagnosis.md`, which the user can
+change. The format of the answer comes from the script, as for the judge.
 
 The answer must give one lead for each finding, and each quote must be in the file that it names,
 line breaks aside. If not, the script asks once more, then writes nothing. The leads are kept in

@@ -19,6 +19,10 @@ reviewer = "opus"
 file = "judge/judge.md"
 model = "sonnet"
 count = 1
+
+[diagnosis]
+file = "diagnosis/diagnosis.md"
+model = "opus"
 """
 
 
@@ -29,6 +33,8 @@ class ConfigTest(unittest.TestCase):
         self.root = Path(folder.name)
         (self.root / "judge").mkdir()
         (self.root / "judge/judge.md").write_text("Judge.")
+        (self.root / "diagnosis").mkdir()
+        (self.root / "diagnosis/diagnosis.md").write_text("Diagnosis.")
 
     def load(self, text=COMPLETE, agents=("builder", "reviewer"), **options):
         (self.root / "config.toml").write_text(text)
@@ -68,7 +74,7 @@ class ConfigTest(unittest.TestCase):
 
     def test_refuses_an_unknown_setting(self):
         self.assertRefused("rnus", COMPLETE.replace("runs", "rnus"))
-        self.assertRefused("judge.colour", COMPLETE + 'colour = "red"\n')
+        self.assertRefused("judge.colour", COMPLETE.replace("[judge]", '[judge]\ncolour = "red"'))
 
     def test_refuses_a_subagent_that_is_not_in_the_harness(self):
         self.assertRefused("reviewer", agents=("builder",))
@@ -84,6 +90,17 @@ class ConfigTest(unittest.TestCase):
 
     def test_refuses_a_missing_judge(self):
         self.assertRefused("other.md", COMPLETE.replace("judge/judge.md", "judge/other.md"))
+
+    def test_the_diagnosis_has_its_own_file_and_model(self):
+        settings = self.load()
+        self.assertEqual((settings.diagnosis_file, settings.diagnosis_model),
+                         (self.root / "diagnosis/diagnosis.md", "opus"))
+        # A config.toml written before this setting.
+        settings = self.load(COMPLETE.split("[diagnosis]")[0])
+        self.assertEqual((settings.diagnosis_file, settings.diagnosis_model),
+                         (self.root / "diagnosis/diagnosis.md", "sonnet"))
+        self.assertRefused("other.md", COMPLETE.replace("diagnosis/diagnosis.md", "diagnosis/other.md"))
+        self.assertRefused("diagnosis.count", COMPLETE + "count = 2\n")
 
     def test_says_where_the_file_is_badly_written(self):
         self.assertRefused("config.toml", "runs = ")
