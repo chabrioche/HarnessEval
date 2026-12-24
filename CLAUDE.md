@@ -7,6 +7,10 @@ This repository tests the agents of a harness. Read [README.md](README.md) first
 Use the skill `run-harness-eval`. It covers the whole path, and says when to use
 `populate-workspace` and `populate-scenarios`.
 
+## When the user wants to build a harness
+
+Follow [guidelines/building.md](guidelines/building.md), with the same skills.
+
 ## Rules
 
 - Never spend the tokens of the user without their agreement to the cost that the tool shows, each

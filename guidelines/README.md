@@ -9,6 +9,7 @@ How to prepare a good evaluation, and what to do with its result.
 | Choose what to test, and write the request | [Scenarios](scenarios.md) |
 | Tell the judge what good work is | [Rubrics](rubrics.md) |
 | Test a skill | [Skills](skills.md) |
+| Build a harness from a spec | [Building](building.md) |
 | Understand a report, and improve your harness | [Reports](reports.md) |
 
 If you only have ten minutes, read the example.
