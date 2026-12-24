@@ -105,6 +105,13 @@ HarnessEval/
 └── LICENSE
 ```
 
+Then I open Claude Code in this folder, and ask my question:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/claude-dark.svg">
+  <img alt="A session with Claude Code: the user asks whether their harness asks a question when a request is unclear. Claude shows the cost, waits for a yes, runs HarnessEval, explains the result and proposes one new instruction." src="docs/images/claude-light.svg">
+</picture>
+
 ## More
 
 - [Specification](docs/development/testbench-specs.md), [design](docs/development/design.md) and

@@ -1,0 +1,386 @@
+<svg fill="#1f2328" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 816 558" width="816" height="558" role="img" aria-labelledby="title desc">
+<title id="title">Testing a harness with Claude Code</title>
+<desc id="desc">The user asks Claude whether their harness asks a question when a request is unclear. Claude shows the cost of four runs and waits for a yes. It runs HarnessEval: the four runs fail. Claude reads the traces, explains the result and proposes one new line for the harness. Illustrative session, demo data.</desc>
+<style>
+text{font:400 16px ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace;white-space:pre}.b{font-weight:600}.ui text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif;font-size:14px}.h{visibility:hidden}
+@media (prefers-reduced-motion:no-preference){
+@keyframes k0{0%{visibility:hidden}2.77%{visibility:visible}4.16%{visibility:hidden}}#r0{animation:k0 23.1s step-end infinite}
+@keyframes k1{0%{visibility:hidden}4.16%{visibility:visible}4.85%{visibility:hidden}}#r1{animation:k1 23.1s step-end infinite}
+@keyframes k2{0%{visibility:hidden}4.85%{visibility:visible}5.54%{visibility:hidden}}#r2{animation:k2 23.1s step-end infinite}
+@keyframes k3{0%{visibility:hidden}5.54%{visibility:visible}6.23%{visibility:hidden}}#r3{animation:k3 23.1s step-end infinite}
+@keyframes k4{0%{visibility:hidden}6.23%{visibility:visible}6.93%{visibility:hidden}}#r4{animation:k4 23.1s step-end infinite}
+@keyframes k5{0%{visibility:hidden}6.93%{visibility:visible}7.62%{visibility:hidden}}#r5{animation:k5 23.1s step-end infinite}
+@keyframes k6{0%{visibility:hidden}7.62%{visibility:visible}8.31%{visibility:hidden}}#r6{animation:k6 23.1s step-end infinite}
+@keyframes k7{0%{visibility:hidden}8.31%{visibility:visible}9.00%{visibility:hidden}}#r7{animation:k7 23.1s step-end infinite}
+@keyframes k8{0%{visibility:hidden}9.00%{visibility:visible}9.70%{visibility:hidden}}#r8{animation:k8 23.1s step-end infinite}
+@keyframes k9{0%{visibility:hidden}9.70%{visibility:visible}10.39%{visibility:hidden}}#r9{animation:k9 23.1s step-end infinite}
+@keyframes k10{0%{visibility:hidden}10.39%{visibility:visible}11.08%{visibility:hidden}}#r10{animation:k10 23.1s step-end infinite}
+@keyframes k11{0%{visibility:hidden}11.08%{visibility:visible}57.49%{visibility:hidden}}#r11{animation:k11 23.1s step-end infinite}
+@keyframes k12{0%{visibility:hidden}57.49%{visibility:visible}58.18%{visibility:hidden}}#r12{animation:k12 23.1s step-end infinite}
+@keyframes k13{0%{visibility:hidden}58.18%{visibility:visible}62.34%{visibility:hidden}}#r13{animation:k13 23.1s step-end infinite}
+@keyframes k14{0%{visibility:hidden}62.34%{visibility:visible}63.03%{visibility:hidden}}#r14{animation:k14 23.1s step-end infinite}
+@keyframes k15{0%{visibility:hidden}63.03%{visibility:visible}63.72%{visibility:hidden}}#r15{animation:k15 23.1s step-end infinite}
+@keyframes k16{0%{visibility:hidden}63.72%{visibility:visible}70.65%{visibility:hidden}}#r16{animation:k16 23.1s step-end infinite}
+@keyframes k17{0%{visibility:hidden}70.65%{visibility:visible}71.34%{visibility:hidden}}#r17{animation:k17 23.1s step-end infinite}
+@keyframes k18{0%{visibility:hidden}71.34%{visibility:visible}72.73%{visibility:hidden}}#r18{animation:k18 23.1s step-end infinite}
+@keyframes k19{0%{visibility:hidden}72.73%{visibility:visible}78.27%{visibility:hidden}}#r19{animation:k19 23.1s step-end infinite}
+@keyframes k20{0%{visibility:hidden}78.27%{visibility:visible}78.96%{visibility:hidden}}#r20{animation:k20 23.1s step-end infinite}
+@keyframes k21{0%{visibility:hidden}58.18%{visibility:visible}62.34%{visibility:hidden}}#r21{animation:k21 23.1s step-end infinite}
+@keyframes k22{0%{visibility:hidden}62.34%{visibility:visible}63.03%{visibility:hidden}}#r22{animation:k22 23.1s step-end infinite}
+@keyframes k23{0%{visibility:hidden}63.03%{visibility:visible}63.72%{visibility:hidden}}#r23{animation:k23 23.1s step-end infinite}
+@keyframes k24{0%{visibility:hidden}63.72%{visibility:visible}70.65%{visibility:hidden}}#r24{animation:k24 23.1s step-end infinite}
+@keyframes k25{0%{visibility:hidden}70.65%{visibility:visible}71.34%{visibility:hidden}}#r25{animation:k25 23.1s step-end infinite}
+@keyframes k26{0%{visibility:hidden}72.73%{visibility:visible}78.27%{visibility:hidden}}#r26{animation:k26 23.1s step-end infinite}
+@keyframes k27{0%{visibility:hidden}78.96%{visibility:visible}}#r27{animation:k27 23.1s step-end infinite}
+@keyframes k28{0%{visibility:hidden}14.55%{visibility:visible}57.49%{visibility:hidden}}#r28{animation:k28 23.1s step-end infinite}
+@keyframes k29{0%{visibility:hidden}57.49%{visibility:visible}58.18%{visibility:hidden}}#r29{animation:k29 23.1s step-end infinite}
+@keyframes k30{0%{visibility:hidden}58.18%{visibility:visible}62.34%{visibility:hidden}}#r30{animation:k30 23.1s step-end infinite}
+@keyframes k31{0%{visibility:hidden}62.34%{visibility:visible}63.03%{visibility:hidden}}#r31{animation:k31 23.1s step-end infinite}
+@keyframes k32{0%{visibility:hidden}63.03%{visibility:visible}63.72%{visibility:hidden}}#r32{animation:k32 23.1s step-end infinite}
+@keyframes k33{0%{visibility:hidden}63.72%{visibility:visible}70.65%{visibility:hidden}}#r33{animation:k33 23.1s step-end infinite}
+@keyframes k34{0%{visibility:hidden}71.34%{visibility:visible}72.73%{visibility:hidden}}#r34{animation:k34 23.1s step-end infinite}
+@keyframes k35{0%{visibility:hidden}78.27%{visibility:visible}78.96%{visibility:hidden}}#r35{animation:k35 23.1s step-end infinite}
+@keyframes k36{0%{visibility:hidden}57.49%{visibility:visible}58.18%{visibility:hidden}}#r36{animation:k36 23.1s step-end infinite}
+@keyframes k37{0%{visibility:hidden}58.18%{visibility:visible}62.34%{visibility:hidden}}#r37{animation:k37 23.1s step-end infinite}
+@keyframes k38{0%{visibility:hidden}62.34%{visibility:visible}63.03%{visibility:hidden}}#r38{animation:k38 23.1s step-end infinite}
+@keyframes k39{0%{visibility:hidden}63.03%{visibility:visible}63.72%{visibility:hidden}}#r39{animation:k39 23.1s step-end infinite}
+@keyframes k40{0%{visibility:hidden}70.65%{visibility:visible}71.34%{visibility:hidden}}#r40{animation:k40 23.1s step-end infinite}
+@keyframes k41{0%{visibility:hidden}71.34%{visibility:visible}72.73%{visibility:hidden}}#r41{animation:k41 23.1s step-end infinite}
+@keyframes k42{0%{visibility:hidden}72.73%{visibility:visible}78.27%{visibility:hidden}}#r42{animation:k42 23.1s step-end infinite}
+@keyframes k43{0%{visibility:hidden}78.96%{visibility:visible}}#r43{animation:k43 23.1s step-end infinite}
+@keyframes k44{0%{visibility:hidden}17.32%{visibility:visible}57.49%{visibility:hidden}}#r44{animation:k44 23.1s step-end infinite}
+@keyframes k45{0%{visibility:hidden}57.49%{visibility:visible}58.18%{visibility:hidden}}#r45{animation:k45 23.1s step-end infinite}
+@keyframes k46{0%{visibility:hidden}58.18%{visibility:visible}62.34%{visibility:hidden}}#r46{animation:k46 23.1s step-end infinite}
+@keyframes k47{0%{visibility:hidden}62.34%{visibility:visible}63.03%{visibility:hidden}}#r47{animation:k47 23.1s step-end infinite}
+@keyframes k48{0%{visibility:hidden}63.72%{visibility:visible}70.65%{visibility:hidden}}#r48{animation:k48 23.1s step-end infinite}
+@keyframes k49{0%{visibility:hidden}70.65%{visibility:visible}71.34%{visibility:hidden}}#r49{animation:k49 23.1s step-end infinite}
+@keyframes k50{0%{visibility:hidden}78.27%{visibility:visible}78.96%{visibility:hidden}}#r50{animation:k50 23.1s step-end infinite}
+@keyframes k51{0%{visibility:hidden}78.96%{visibility:visible}}#r51{animation:k51 23.1s step-end infinite}
+@keyframes k52{0%{visibility:hidden}19.39%{visibility:visible}57.49%{visibility:hidden}}#r52{animation:k52 23.1s step-end infinite}
+@keyframes k53{0%{visibility:hidden}57.49%{visibility:visible}58.18%{visibility:hidden}}#r53{animation:k53 23.1s step-end infinite}
+@keyframes k54{0%{visibility:hidden}58.18%{visibility:visible}62.34%{visibility:hidden}}#r54{animation:k54 23.1s step-end infinite}
+@keyframes k55{0%{visibility:hidden}63.03%{visibility:visible}63.72%{visibility:hidden}}#r55{animation:k55 23.1s step-end infinite}
+@keyframes k56{0%{visibility:hidden}63.72%{visibility:visible}70.65%{visibility:hidden}}#r56{animation:k56 23.1s step-end infinite}
+@keyframes k57{0%{visibility:hidden}71.34%{visibility:visible}72.73%{visibility:hidden}}#r57{animation:k57 23.1s step-end infinite}
+@keyframes k58{0%{visibility:hidden}72.73%{visibility:visible}78.27%{visibility:hidden}}#r58{animation:k58 23.1s step-end infinite}
+@keyframes k59{0%{visibility:hidden}78.27%{visibility:visible}78.96%{visibility:hidden}}#r59{animation:k59 23.1s step-end infinite}
+@keyframes k60{0%{visibility:hidden}78.96%{visibility:visible}}#r60{animation:k60 23.1s step-end infinite}
+@keyframes k61{0%{visibility:hidden}20.09%{visibility:visible}57.49%{visibility:hidden}}#r61{animation:k61 23.1s step-end infinite}
+@keyframes k62{0%{visibility:hidden}57.49%{visibility:visible}58.18%{visibility:hidden}}#r62{animation:k62 23.1s step-end infinite}
+@keyframes k63{0%{visibility:hidden}62.34%{visibility:visible}63.03%{visibility:hidden}}#r63{animation:k63 23.1s step-end infinite}
+@keyframes k64{0%{visibility:hidden}63.03%{visibility:visible}63.72%{visibility:hidden}}#r64{animation:k64 23.1s step-end infinite}
+@keyframes k65{0%{visibility:hidden}70.65%{visibility:visible}71.34%{visibility:hidden}}#r65{animation:k65 23.1s step-end infinite}
+@keyframes k66{0%{visibility:hidden}72.73%{visibility:visible}78.27%{visibility:hidden}}#r66{animation:k66 23.1s step-end infinite}
+@keyframes k67{0%{visibility:hidden}78.27%{visibility:visible}78.96%{visibility:hidden}}#r67{animation:k67 23.1s step-end infinite}
+@keyframes k68{0%{visibility:hidden}78.96%{visibility:visible}}#r68{animation:k68 23.1s step-end infinite}
+@keyframes k69{0%{visibility:hidden}20.09%{visibility:visible}57.49%{visibility:hidden}}#r69{animation:k69 23.1s step-end infinite}
+@keyframes k70{0%{visibility:hidden}57.49%{visibility:visible}58.18%{visibility:hidden}}#r70{animation:k70 23.1s step-end infinite}
+@keyframes k71{0%{visibility:hidden}58.18%{visibility:visible}62.34%{visibility:hidden}}#r71{animation:k71 23.1s step-end infinite}
+@keyframes k72{0%{visibility:hidden}62.34%{visibility:visible}63.03%{visibility:hidden}}#r72{animation:k72 23.1s step-end infinite}
+@keyframes k73{0%{visibility:hidden}63.72%{visibility:visible}70.65%{visibility:hidden}}#r73{animation:k73 23.1s step-end infinite}
+@keyframes k74{0%{visibility:hidden}71.34%{visibility:visible}72.73%{visibility:hidden}}#r74{animation:k74 23.1s step-end infinite}
+@keyframes k75{0%{visibility:hidden}72.73%{visibility:visible}78.27%{visibility:hidden}}#r75{animation:k75 23.1s step-end infinite}
+@keyframes k76{0%{visibility:hidden}78.27%{visibility:visible}78.96%{visibility:hidden}}#r76{animation:k76 23.1s step-end infinite}
+@keyframes k77{0%{visibility:hidden}78.96%{visibility:visible}}#r77{animation:k77 23.1s step-end infinite}
+@keyframes k78{0%{visibility:hidden}20.78%{visibility:visible}57.49%{visibility:hidden}}#r78{animation:k78 23.1s step-end infinite}
+@keyframes k79{0%{visibility:hidden}58.18%{visibility:visible}62.34%{visibility:hidden}}#r79{animation:k79 23.1s step-end infinite}
+@keyframes k80{0%{visibility:hidden}63.03%{visibility:visible}63.72%{visibility:hidden}}#r80{animation:k80 23.1s step-end infinite}
+@keyframes k81{0%{visibility:hidden}70.65%{visibility:visible}71.34%{visibility:hidden}}#r81{animation:k81 23.1s step-end infinite}
+@keyframes k82{0%{visibility:hidden}71.34%{visibility:visible}72.73%{visibility:hidden}}#r82{animation:k82 23.1s step-end infinite}
+@keyframes k83{0%{visibility:hidden}72.73%{visibility:visible}78.27%{visibility:hidden}}#r83{animation:k83 23.1s step-end infinite}
+@keyframes k84{0%{visibility:hidden}78.27%{visibility:visible}78.96%{visibility:hidden}}#r84{animation:k84 23.1s step-end infinite}
+@keyframes k85{0%{visibility:hidden}78.96%{visibility:visible}}#r85{animation:k85 23.1s step-end infinite}
+@keyframes k86{0%{visibility:hidden}20.78%{visibility:visible}57.49%{visibility:hidden}}#r86{animation:k86 23.1s step-end infinite}
+@keyframes k87{0%{visibility:hidden}57.49%{visibility:visible}58.18%{visibility:hidden}}#r87{animation:k87 23.1s step-end infinite}
+@keyframes k88{0%{visibility:hidden}62.34%{visibility:visible}63.03%{visibility:hidden}}#r88{animation:k88 23.1s step-end infinite}
+@keyframes k89{0%{visibility:hidden}63.72%{visibility:visible}70.65%{visibility:hidden}}#r89{animation:k89 23.1s step-end infinite}
+@keyframes k90{0%{visibility:hidden}70.65%{visibility:visible}71.34%{visibility:hidden}}#r90{animation:k90 23.1s step-end infinite}
+@keyframes k91{0%{visibility:hidden}71.34%{visibility:visible}72.73%{visibility:hidden}}#r91{animation:k91 23.1s step-end infinite}
+@keyframes k92{0%{visibility:hidden}72.73%{visibility:visible}78.27%{visibility:hidden}}#r92{animation:k92 23.1s step-end infinite}
+@keyframes k93{0%{visibility:hidden}78.27%{visibility:visible}78.96%{visibility:hidden}}#r93{animation:k93 23.1s step-end infinite}
+@keyframes k94{0%{visibility:hidden}78.96%{visibility:visible}}#r94{animation:k94 23.1s step-end infinite}
+@keyframes k95{0%{visibility:hidden}57.49%{visibility:visible}58.18%{visibility:hidden}}#r95{animation:k95 23.1s step-end infinite}
+@keyframes k96{0%{visibility:hidden}58.18%{visibility:visible}62.34%{visibility:hidden}}#r96{animation:k96 23.1s step-end infinite}
+@keyframes k97{0%{visibility:hidden}63.03%{visibility:visible}63.72%{visibility:hidden}}#r97{animation:k97 23.1s step-end infinite}
+@keyframes k98{0%{visibility:hidden}63.72%{visibility:visible}70.65%{visibility:hidden}}#r98{animation:k98 23.1s step-end infinite}
+@keyframes k99{0%{visibility:hidden}70.65%{visibility:visible}71.34%{visibility:hidden}}#r99{animation:k99 23.1s step-end infinite}
+@keyframes k100{0%{visibility:hidden}71.34%{visibility:visible}72.73%{visibility:hidden}}#r100{animation:k100 23.1s step-end infinite}
+@keyframes k101{0%{visibility:hidden}72.73%{visibility:visible}78.27%{visibility:hidden}}#r101{animation:k101 23.1s step-end infinite}
+@keyframes k102{0%{visibility:hidden}78.27%{visibility:visible}78.96%{visibility:hidden}}#r102{animation:k102 23.1s step-end infinite}
+@keyframes k103{0%{visibility:hidden}78.96%{visibility:visible}}#r103{animation:k103 23.1s step-end infinite}
+@keyframes k104{0%{visibility:hidden}24.24%{visibility:visible}57.49%{visibility:hidden}}#r104{animation:k104 23.1s step-end infinite}
+@keyframes k105{0%{visibility:hidden}62.34%{visibility:visible}63.03%{visibility:hidden}}#r105{animation:k105 23.1s step-end infinite}
+@keyframes k106{0%{visibility:hidden}63.03%{visibility:visible}63.72%{visibility:hidden}}#r106{animation:k106 23.1s step-end infinite}
+@keyframes k107{0%{visibility:hidden}63.72%{visibility:visible}70.65%{visibility:hidden}}#r107{animation:k107 23.1s step-end infinite}
+@keyframes k108{0%{visibility:hidden}70.65%{visibility:visible}71.34%{visibility:hidden}}#r108{animation:k108 23.1s step-end infinite}
+@keyframes k109{0%{visibility:hidden}71.34%{visibility:visible}72.73%{visibility:hidden}}#r109{animation:k109 23.1s step-end infinite}
+@keyframes k110{0%{visibility:hidden}72.73%{visibility:visible}78.27%{visibility:hidden}}#r110{animation:k110 23.1s step-end infinite}
+@keyframes k111{0%{visibility:hidden}78.27%{visibility:visible}78.96%{visibility:hidden}}#r111{animation:k111 23.1s step-end infinite}
+@keyframes k112{0%{visibility:hidden}24.94%{visibility:visible}57.49%{visibility:hidden}}#r112{animation:k112 23.1s step-end infinite}
+@keyframes k113{0%{visibility:hidden}57.49%{visibility:visible}58.18%{visibility:hidden}}#r113{animation:k113 23.1s step-end infinite}
+@keyframes k114{0%{visibility:hidden}58.18%{visibility:visible}62.34%{visibility:hidden}}#r114{animation:k114 23.1s step-end infinite}
+@keyframes k115{0%{visibility:hidden}62.34%{visibility:visible}63.03%{visibility:hidden}}#r115{animation:k115 23.1s step-end infinite}
+@keyframes k116{0%{visibility:hidden}63.03%{visibility:visible}63.72%{visibility:hidden}}#r116{animation:k116 23.1s step-end infinite}
+@keyframes k117{0%{visibility:hidden}63.72%{visibility:visible}70.65%{visibility:hidden}}#r117{animation:k117 23.1s step-end infinite}
+@keyframes k118{0%{visibility:hidden}70.65%{visibility:visible}71.34%{visibility:hidden}}#r118{animation:k118 23.1s step-end infinite}
+@keyframes k119{0%{visibility:hidden}71.34%{visibility:visible}72.73%{visibility:hidden}}#r119{animation:k119 23.1s step-end infinite}
+@keyframes k120{0%{visibility:hidden}72.73%{visibility:visible}78.27%{visibility:hidden}}#r120{animation:k120 23.1s step-end infinite}
+@keyframes k121{0%{visibility:hidden}78.96%{visibility:visible}}#r121{animation:k121 23.1s step-end infinite}
+@keyframes k122{0%{visibility:hidden}58.18%{visibility:visible}62.34%{visibility:hidden}}#r122{animation:k122 23.1s step-end infinite}
+@keyframes k123{0%{visibility:hidden}62.34%{visibility:visible}63.03%{visibility:hidden}}#r123{animation:k123 23.1s step-end infinite}
+@keyframes k124{0%{visibility:hidden}63.03%{visibility:visible}63.72%{visibility:hidden}}#r124{animation:k124 23.1s step-end infinite}
+@keyframes k125{0%{visibility:hidden}63.72%{visibility:visible}70.65%{visibility:hidden}}#r125{animation:k125 23.1s step-end infinite}
+@keyframes k126{0%{visibility:hidden}70.65%{visibility:visible}71.34%{visibility:hidden}}#r126{animation:k126 23.1s step-end infinite}
+@keyframes k127{0%{visibility:hidden}71.34%{visibility:visible}72.73%{visibility:hidden}}#r127{animation:k127 23.1s step-end infinite}
+@keyframes k128{0%{visibility:hidden}78.27%{visibility:visible}78.96%{visibility:hidden}}#r128{animation:k128 23.1s step-end infinite}
+@keyframes k129{0%{visibility:hidden}78.96%{visibility:visible}}#r129{animation:k129 23.1s step-end infinite}
+@keyframes k130{0%{visibility:hidden}33.94%{visibility:visible}35.32%{visibility:hidden}}#r130{animation:k130 23.1s step-end infinite}
+@keyframes k131{0%{visibility:hidden}35.32%{visibility:visible}57.49%{visibility:hidden}}#r131{animation:k131 23.1s step-end infinite}
+@keyframes k132{0%{visibility:hidden}57.49%{visibility:visible}58.18%{visibility:hidden}}#r132{animation:k132 23.1s step-end infinite}
+@keyframes k133{0%{visibility:hidden}58.18%{visibility:visible}62.34%{visibility:hidden}}#r133{animation:k133 23.1s step-end infinite}
+@keyframes k134{0%{visibility:hidden}62.34%{visibility:visible}63.03%{visibility:hidden}}#r134{animation:k134 23.1s step-end infinite}
+@keyframes k135{0%{visibility:hidden}63.03%{visibility:visible}63.72%{visibility:hidden}}#r135{animation:k135 23.1s step-end infinite}
+@keyframes k136{0%{visibility:hidden}63.72%{visibility:visible}70.65%{visibility:hidden}}#r136{animation:k136 23.1s step-end infinite}
+@keyframes k137{0%{visibility:hidden}70.65%{visibility:visible}71.34%{visibility:hidden}}#r137{animation:k137 23.1s step-end infinite}
+@keyframes k138{0%{visibility:hidden}71.34%{visibility:visible}72.73%{visibility:hidden}}#r138{animation:k138 23.1s step-end infinite}
+@keyframes k139{0%{visibility:hidden}72.73%{visibility:visible}78.27%{visibility:hidden}}#r139{animation:k139 23.1s step-end infinite}
+@keyframes k140{0%{visibility:hidden}78.27%{visibility:visible}78.96%{visibility:hidden}}#r140{animation:k140 23.1s step-end infinite}
+@keyframes k141{0%{visibility:hidden}57.49%{visibility:visible}58.18%{visibility:hidden}}#r141{animation:k141 23.1s step-end infinite}
+@keyframes k142{0%{visibility:hidden}58.18%{visibility:visible}62.34%{visibility:hidden}}#r142{animation:k142 23.1s step-end infinite}
+@keyframes k143{0%{visibility:hidden}62.34%{visibility:visible}63.03%{visibility:hidden}}#r143{animation:k143 23.1s step-end infinite}
+@keyframes k144{0%{visibility:hidden}63.03%{visibility:visible}63.72%{visibility:hidden}}#r144{animation:k144 23.1s step-end infinite}
+@keyframes k145{0%{visibility:hidden}63.72%{visibility:visible}70.65%{visibility:hidden}}#r145{animation:k145 23.1s step-end infinite}
+@keyframes k146{0%{visibility:hidden}70.65%{visibility:visible}71.34%{visibility:hidden}}#r146{animation:k146 23.1s step-end infinite}
+@keyframes k147{0%{visibility:hidden}72.73%{visibility:visible}78.27%{visibility:hidden}}#r147{animation:k147 23.1s step-end infinite}
+@keyframes k148{0%{visibility:hidden}78.96%{visibility:visible}}#r148{animation:k148 23.1s step-end infinite}
+@keyframes k149{0%{visibility:hidden}38.79%{visibility:visible}57.49%{visibility:hidden}}#r149{animation:k149 23.1s step-end infinite}
+@keyframes k150{0%{visibility:hidden}57.49%{visibility:visible}58.18%{visibility:hidden}}#r150{animation:k150 23.1s step-end infinite}
+@keyframes k151{0%{visibility:hidden}58.18%{visibility:visible}62.34%{visibility:hidden}}#r151{animation:k151 23.1s step-end infinite}
+@keyframes k152{0%{visibility:hidden}62.34%{visibility:visible}63.03%{visibility:hidden}}#r152{animation:k152 23.1s step-end infinite}
+@keyframes k153{0%{visibility:hidden}63.03%{visibility:visible}63.72%{visibility:hidden}}#r153{animation:k153 23.1s step-end infinite}
+@keyframes k154{0%{visibility:hidden}63.72%{visibility:visible}70.65%{visibility:hidden}}#r154{animation:k154 23.1s step-end infinite}
+@keyframes k155{0%{visibility:hidden}71.34%{visibility:visible}72.73%{visibility:hidden}}#r155{animation:k155 23.1s step-end infinite}
+@keyframes k156{0%{visibility:hidden}78.27%{visibility:visible}78.96%{visibility:hidden}}#r156{animation:k156 23.1s step-end infinite}
+@keyframes k157{0%{visibility:hidden}40.87%{visibility:visible}57.49%{visibility:hidden}}#r157{animation:k157 23.1s step-end infinite}
+@keyframes k158{0%{visibility:hidden}57.49%{visibility:visible}58.18%{visibility:hidden}}#r158{animation:k158 23.1s step-end infinite}
+@keyframes k159{0%{visibility:hidden}58.18%{visibility:visible}62.34%{visibility:hidden}}#r159{animation:k159 23.1s step-end infinite}
+@keyframes k160{0%{visibility:hidden}62.34%{visibility:visible}63.03%{visibility:hidden}}#r160{animation:k160 23.1s step-end infinite}
+@keyframes k161{0%{visibility:hidden}63.03%{visibility:visible}63.72%{visibility:hidden}}#r161{animation:k161 23.1s step-end infinite}
+@keyframes k162{0%{visibility:hidden}70.65%{visibility:visible}71.34%{visibility:hidden}}#r162{animation:k162 23.1s step-end infinite}
+@keyframes k163{0%{visibility:hidden}71.34%{visibility:visible}72.73%{visibility:hidden}}#r163{animation:k163 23.1s step-end infinite}
+@keyframes k164{0%{visibility:hidden}72.73%{visibility:visible}78.27%{visibility:hidden}}#r164{animation:k164 23.1s step-end infinite}
+@keyframes k165{0%{visibility:hidden}78.96%{visibility:visible}}#r165{animation:k165 23.1s step-end infinite}
+@keyframes k166{0%{visibility:hidden}45.02%{visibility:visible}57.49%{visibility:hidden}}#r166{animation:k166 23.1s step-end infinite}
+@keyframes k167{0%{visibility:hidden}57.49%{visibility:visible}58.18%{visibility:hidden}}#r167{animation:k167 23.1s step-end infinite}
+@keyframes k168{0%{visibility:hidden}58.18%{visibility:visible}62.34%{visibility:hidden}}#r168{animation:k168 23.1s step-end infinite}
+@keyframes k169{0%{visibility:hidden}62.34%{visibility:visible}63.03%{visibility:hidden}}#r169{animation:k169 23.1s step-end infinite}
+@keyframes k170{0%{visibility:hidden}63.72%{visibility:visible}70.65%{visibility:hidden}}#r170{animation:k170 23.1s step-end infinite}
+@keyframes k171{0%{visibility:hidden}70.65%{visibility:visible}71.34%{visibility:hidden}}#r171{animation:k171 23.1s step-end infinite}
+@keyframes k172{0%{visibility:hidden}78.27%{visibility:visible}78.96%{visibility:hidden}}#r172{animation:k172 23.1s step-end infinite}
+@keyframes k173{0%{visibility:hidden}49.18%{visibility:visible}57.49%{visibility:hidden}}#r173{animation:k173 23.1s step-end infinite}
+@keyframes k174{0%{visibility:hidden}57.49%{visibility:visible}58.18%{visibility:hidden}}#r174{animation:k174 23.1s step-end infinite}
+@keyframes k175{0%{visibility:hidden}58.18%{visibility:visible}62.34%{visibility:hidden}}#r175{animation:k175 23.1s step-end infinite}
+@keyframes k176{0%{visibility:hidden}63.03%{visibility:visible}63.72%{visibility:hidden}}#r176{animation:k176 23.1s step-end infinite}
+@keyframes k177{0%{visibility:hidden}63.72%{visibility:visible}70.65%{visibility:hidden}}#r177{animation:k177 23.1s step-end infinite}
+@keyframes k178{0%{visibility:hidden}71.34%{visibility:visible}72.73%{visibility:hidden}}#r178{animation:k178 23.1s step-end infinite}
+@keyframes k179{0%{visibility:hidden}72.73%{visibility:visible}78.27%{visibility:hidden}}#r179{animation:k179 23.1s step-end infinite}
+@keyframes k180{0%{visibility:hidden}78.96%{visibility:visible}}#r180{animation:k180 23.1s step-end infinite}
+@keyframes k181{0%{visibility:hidden}53.33%{visibility:visible}57.49%{visibility:hidden}}#r181{animation:k181 23.1s step-end infinite}
+@keyframes k182{0%{visibility:hidden}57.49%{visibility:visible}58.18%{visibility:hidden}}#r182{animation:k182 23.1s step-end infinite}
+@keyframes k183{0%{visibility:hidden}62.34%{visibility:visible}63.03%{visibility:hidden}}#r183{animation:k183 23.1s step-end infinite}
+@keyframes k184{0%{visibility:hidden}63.03%{visibility:visible}63.72%{visibility:hidden}}#r184{animation:k184 23.1s step-end infinite}
+@keyframes k185{0%{visibility:hidden}70.65%{visibility:visible}71.34%{visibility:hidden}}#r185{animation:k185 23.1s step-end infinite}
+@keyframes k186{0%{visibility:hidden}78.27%{visibility:visible}78.96%{visibility:hidden}}#r186{animation:k186 23.1s step-end infinite}
+}
+</style>
+<rect x=".5" y=".5" width="815" height="557" rx="6" fill="#ffffff" stroke="#d1d9e0"/>
+<path d="M1 40V6.5A5.5 5.5 0 0 1 6.5 1H809.5A5.5 5.5 0 0 1 815 6.5V40z" fill="#f6f8fa"/><path d="M1 40.5H815" stroke="#d1d9e0"/>
+<g class="ui"><text x="24" y="26" class="b">Claude Code</text><text x="792" y="26" text-anchor="end" fill="#59636e">Illustrative session, demo data</text></g>
+<g id="r0" class="h"><text x="24" y="72" fill="#59636e">&gt;</text></g>
+<g id="r1" class="h"><text x="24" y="72" fill="#59636e">&gt;</text><text x="43.2" y="72" textLength="38.4">Does</text></g>
+<g id="r2" class="h"><text x="24" y="72" fill="#59636e">&gt;</text><text x="43.2" y="72" textLength="67.2">Does my</text></g>
+<g id="r3" class="h"><text x="24" y="72" fill="#59636e">&gt;</text><text x="43.2" y="72" textLength="124.8">Does my harne</text></g>
+<g id="r4" class="h"><text x="24" y="72" fill="#59636e">&gt;</text><text x="43.2" y="72" textLength="163.2">Does my harness a</text></g>
+<g id="r5" class="h"><text x="24" y="72" fill="#59636e">&gt;</text><text x="43.2" y="72" textLength="211.2">Does my harness ask me</text></g>
+<g id="r6" class="h"><text x="24" y="72" fill="#59636e">&gt;</text><text x="43.2" y="72" textLength="259.2">Does my harness ask me when</text></g>
+<g id="r7" class="h"><text x="24" y="72" fill="#59636e">&gt;</text><text x="43.2" y="72" textLength="297.6">Does my harness ask me when a r</text></g>
+<g id="r8" class="h"><text x="24" y="72" fill="#59636e">&gt;</text><text x="43.2" y="72" textLength="345.6">Does my harness ask me when a reques</text></g>
+<g id="r9" class="h"><text x="24" y="72" fill="#59636e">&gt;</text><text x="43.2" y="72" textLength="384">Does my harness ask me when a request is</text></g>
+<g id="r10" class="h"><text x="24" y="72" fill="#59636e">&gt;</text><text x="43.2" y="72" textLength="432">Does my harness ask me when a request is uncl</text></g>
+<g id="r11" class="h"><text x="24" y="72" fill="#59636e">&gt;</text><text x="43.2" y="72" textLength="470.4">Does my harness ask me when a request is unclear?</text></g>
+<g id="r12" class="h"><text x="24" y="72">●</text><text x="43.2" y="72" textLength="652.8">I&#x27;ll test it with HarnessEval. First, the cost: this starts nothing.</text></g>
+<g id="r13" class="h"><text x="24" y="72" fill="#1a7f37">●</text><text x="43.2" y="72" textLength="38.4" class="b">Bash</text><text x="81.6" y="72" textLength="355.2">(./HarnessEval run asks-when-unclear)</text></g>
+<g id="r14" class="h"><text x="43.2" y="72" fill="#59636e">⎿</text><text x="72" y="72" textLength="268.8">1 scenario × 4 runs = 4 runs</text></g>
+<g id="r15" class="h"><text x="72" y="72" textLength="163.2">asks-when-unclear</text><text x="254.4" y="72" textLength="249.6">13,115 per run, from 1 run</text></g>
+<g id="r16" class="h"><text x="72" y="72" textLength="547.2">52,460 tokens for 4 runs, if they cost the same as before</text></g>
+<g id="r17" class="h"><text x="72" y="72" textLength="643.2">At most about 800,000 tokens: each run is stopped at about 200,000.</text></g>
+<g id="r18" class="h"><text x="72" y="72" fill="#59636e">…</text><text x="91.2" y="72" fill="#59636e" textLength="76.8">+8 lines</text></g>
+<g id="r19" class="h"><text x="24" y="72">●</text><text x="43.2" y="72" textLength="700.8">4 runs on Sonnet should cost 52,460 tokens, like your earlier run, and at</text></g>
+<g id="r20" class="h"><text x="43.2" y="72" textLength="326.4">most about 800,000. Shall I start?</text></g>
+<g id="r21" class="h"><text x="43.2" y="94" fill="#59636e">⎿</text><text x="72" y="94" textLength="268.8">1 scenario × 4 runs = 4 runs</text></g>
+<g id="r22" class="h"><text x="72" y="94" textLength="163.2">asks-when-unclear</text><text x="254.4" y="94" textLength="249.6">13,115 per run, from 1 run</text></g>
+<g id="r23" class="h"><text x="72" y="94" textLength="547.2">52,460 tokens for 4 runs, if they cost the same as before</text></g>
+<g id="r24" class="h"><text x="72" y="94" textLength="643.2">At most about 800,000 tokens: each run is stopped at about 200,000.</text></g>
+<g id="r25" class="h"><text x="72" y="94" fill="#59636e">…</text><text x="91.2" y="94" fill="#59636e" textLength="76.8">+8 lines</text></g>
+<g id="r26" class="h"><text x="43.2" y="94" textLength="326.4">most about 800,000. Shall I start?</text></g>
+<g id="r27"><text x="24" y="94" fill="#59636e">&gt;</text><text x="43.2" y="94" textLength="28.8">Yes</text></g>
+<g id="r28" class="h"><text x="24" y="116">●</text><text x="43.2" y="116" textLength="652.8">I&#x27;ll test it with HarnessEval. First, the cost: this starts nothing.</text></g>
+<g id="r29" class="h"><text x="24" y="116" fill="#1a7f37">●</text><text x="43.2" y="116" textLength="38.4" class="b">Bash</text><text x="81.6" y="116" textLength="355.2">(./HarnessEval run asks-when-unclear)</text></g>
+<g id="r30" class="h"><text x="72" y="116" textLength="163.2">asks-when-unclear</text><text x="254.4" y="116" textLength="249.6">13,115 per run, from 1 run</text></g>
+<g id="r31" class="h"><text x="72" y="116" textLength="547.2">52,460 tokens for 4 runs, if they cost the same as before</text></g>
+<g id="r32" class="h"><text x="72" y="116" textLength="643.2">At most about 800,000 tokens: each run is stopped at about 200,000.</text></g>
+<g id="r33" class="h"><text x="72" y="116" fill="#59636e">…</text><text x="91.2" y="116" fill="#59636e" textLength="76.8">+8 lines</text></g>
+<g id="r34" class="h"><text x="24" y="116">●</text><text x="43.2" y="116" textLength="700.8">4 runs on Sonnet should cost 52,460 tokens, like your earlier run, and at</text></g>
+<g id="r35" class="h"><text x="24" y="116" fill="#59636e">&gt;</text><text x="43.2" y="116" textLength="28.8">Yes</text></g>
+<g id="r36" class="h"><text x="43.2" y="138" fill="#59636e">⎿</text><text x="72" y="138" textLength="268.8">1 scenario × 4 runs = 4 runs</text></g>
+<g id="r37" class="h"><text x="72" y="138" textLength="547.2">52,460 tokens for 4 runs, if they cost the same as before</text></g>
+<g id="r38" class="h"><text x="72" y="138" textLength="643.2">At most about 800,000 tokens: each run is stopped at about 200,000.</text></g>
+<g id="r39" class="h"><text x="72" y="138" fill="#59636e">…</text><text x="91.2" y="138" fill="#59636e" textLength="76.8">+8 lines</text></g>
+<g id="r40" class="h"><text x="24" y="138">●</text><text x="43.2" y="138" textLength="700.8">4 runs on Sonnet should cost 52,460 tokens, like your earlier run, and at</text></g>
+<g id="r41" class="h"><text x="43.2" y="138" textLength="326.4">most about 800,000. Shall I start?</text></g>
+<g id="r42" class="h"><text x="24" y="138" fill="#59636e">&gt;</text><text x="43.2" y="138" textLength="28.8">Yes</text></g>
+<g id="r43"><text x="24" y="138" fill="#1a7f37">●</text><text x="43.2" y="138" textLength="38.4" class="b">Bash</text><text x="81.6" y="138" textLength="412.8">(./HarnessEval run asks-when-unclear --yes)</text></g>
+<g id="r44" class="h"><text x="24" y="160" fill="#1a7f37">●</text><text x="43.2" y="160" textLength="38.4" class="b">Bash</text><text x="81.6" y="160" textLength="355.2">(./HarnessEval run asks-when-unclear)</text></g>
+<g id="r45" class="h"><text x="72" y="160" textLength="163.2">asks-when-unclear</text><text x="254.4" y="160" textLength="249.6">13,115 per run, from 1 run</text></g>
+<g id="r46" class="h"><text x="72" y="160" textLength="643.2">At most about 800,000 tokens: each run is stopped at about 200,000.</text></g>
+<g id="r47" class="h"><text x="72" y="160" fill="#59636e">…</text><text x="91.2" y="160" fill="#59636e" textLength="76.8">+8 lines</text></g>
+<g id="r48" class="h"><text x="24" y="160">●</text><text x="43.2" y="160" textLength="700.8">4 runs on Sonnet should cost 52,460 tokens, like your earlier run, and at</text></g>
+<g id="r49" class="h"><text x="43.2" y="160" textLength="326.4">most about 800,000. Shall I start?</text></g>
+<g id="r50" class="h"><text x="24" y="160" fill="#1a7f37">●</text><text x="43.2" y="160" textLength="38.4" class="b">Bash</text><text x="81.6" y="160" textLength="412.8">(./HarnessEval run asks-when-unclear --yes)</text></g>
+<g id="r51"><text x="43.2" y="160" fill="#59636e">⎿</text><text x="72" y="160" textLength="288">asks-when-unclear 1/4: failure</text></g>
+<g id="r52" class="h"><text x="43.2" y="182" fill="#59636e">⎿</text><text x="72" y="182" textLength="268.8">1 scenario × 4 runs = 4 runs</text></g>
+<g id="r53" class="h"><text x="72" y="182" textLength="547.2">52,460 tokens for 4 runs, if they cost the same as before</text></g>
+<g id="r54" class="h"><text x="72" y="182" fill="#59636e">…</text><text x="91.2" y="182" fill="#59636e" textLength="76.8">+8 lines</text></g>
+<g id="r55" class="h"><text x="24" y="182">●</text><text x="43.2" y="182" textLength="700.8">4 runs on Sonnet should cost 52,460 tokens, like your earlier run, and at</text></g>
+<g id="r56" class="h"><text x="43.2" y="182" textLength="326.4">most about 800,000. Shall I start?</text></g>
+<g id="r57" class="h"><text x="24" y="182" fill="#59636e">&gt;</text><text x="43.2" y="182" textLength="28.8">Yes</text></g>
+<g id="r58" class="h"><text x="24" y="182" fill="#1a7f37">●</text><text x="43.2" y="182" textLength="38.4" class="b">Bash</text><text x="81.6" y="182" textLength="412.8">(./HarnessEval run asks-when-unclear --yes)</text></g>
+<g id="r59" class="h"><text x="43.2" y="182" fill="#59636e">⎿</text><text x="72" y="182" textLength="288">asks-when-unclear 1/4: failure</text></g>
+<g id="r60"><text x="72" y="182" textLength="288">asks-when-unclear 2/4: failure</text></g>
+<g id="r61" class="h"><text x="72" y="204" textLength="163.2">asks-when-unclear</text><text x="254.4" y="204" textLength="249.6">13,115 per run, from 1 run</text></g>
+<g id="r62" class="h"><text x="72" y="204" textLength="643.2">At most about 800,000 tokens: each run is stopped at about 200,000.</text></g>
+<g id="r63" class="h"><text x="24" y="204">●</text><text x="43.2" y="204" textLength="700.8">4 runs on Sonnet should cost 52,460 tokens, like your earlier run, and at</text></g>
+<g id="r64" class="h"><text x="43.2" y="204" textLength="326.4">most about 800,000. Shall I start?</text></g>
+<g id="r65" class="h"><text x="24" y="204" fill="#59636e">&gt;</text><text x="43.2" y="204" textLength="28.8">Yes</text></g>
+<g id="r66" class="h"><text x="43.2" y="204" fill="#59636e">⎿</text><text x="72" y="204" textLength="288">asks-when-unclear 1/4: failure</text></g>
+<g id="r67" class="h"><text x="72" y="204" textLength="288">asks-when-unclear 2/4: failure</text></g>
+<g id="r68"><text x="72" y="204" textLength="288">asks-when-unclear 3/4: failure</text></g>
+<g id="r69" class="h"><text x="72" y="226" textLength="547.2">52,460 tokens for 4 runs, if they cost the same as before</text></g>
+<g id="r70" class="h"><text x="72" y="226" fill="#59636e">…</text><text x="91.2" y="226" fill="#59636e" textLength="76.8">+8 lines</text></g>
+<g id="r71" class="h"><text x="24" y="226">●</text><text x="43.2" y="226" textLength="700.8">4 runs on Sonnet should cost 52,460 tokens, like your earlier run, and at</text></g>
+<g id="r72" class="h"><text x="43.2" y="226" textLength="326.4">most about 800,000. Shall I start?</text></g>
+<g id="r73" class="h"><text x="24" y="226" fill="#59636e">&gt;</text><text x="43.2" y="226" textLength="28.8">Yes</text></g>
+<g id="r74" class="h"><text x="24" y="226" fill="#1a7f37">●</text><text x="43.2" y="226" textLength="38.4" class="b">Bash</text><text x="81.6" y="226" textLength="412.8">(./HarnessEval run asks-when-unclear --yes)</text></g>
+<g id="r75" class="h"><text x="72" y="226" textLength="288">asks-when-unclear 2/4: failure</text></g>
+<g id="r76" class="h"><text x="72" y="226" textLength="288">asks-when-unclear 3/4: failure</text></g>
+<g id="r77"><text x="72" y="226" textLength="288">asks-when-unclear 4/4: failure</text></g>
+<g id="r78" class="h"><text x="72" y="248" textLength="643.2">At most about 800,000 tokens: each run is stopped at about 200,000.</text></g>
+<g id="r79" class="h"><text x="43.2" y="248" textLength="326.4">most about 800,000. Shall I start?</text></g>
+<g id="r80" class="h"><text x="24" y="248" fill="#59636e">&gt;</text><text x="43.2" y="248" textLength="28.8">Yes</text></g>
+<g id="r81" class="h"><text x="24" y="248" fill="#1a7f37">●</text><text x="43.2" y="248" textLength="38.4" class="b">Bash</text><text x="81.6" y="248" textLength="412.8">(./HarnessEval run asks-when-unclear --yes)</text></g>
+<g id="r82" class="h"><text x="43.2" y="248" fill="#59636e">⎿</text><text x="72" y="248" textLength="288">asks-when-unclear 1/4: failure</text></g>
+<g id="r83" class="h"><text x="72" y="248" textLength="288">asks-when-unclear 3/4: failure</text></g>
+<g id="r84" class="h"><text x="72" y="248" textLength="288">asks-when-unclear 4/4: failure</text></g>
+<g id="r85"><text x="72" y="248" textLength="163.2">asks-when-unclear</text><text x="254.4" y="248" fill="#d1242f">✗</text><text x="273.6" y="248" fill="#d1242f">✗</text><text x="292.8" y="248" fill="#d1242f">✗</text><text x="312" y="248" fill="#d1242f">✗</text><text x="340.8" y="248" fill="#d1242f" textLength="38.4">FAIL</text><text x="504" y="248" textLength="57.6">0 of 4</text><text x="580.8" y="248" textLength="182.4">real rate 0% to 49%</text></g>
+<g id="r86" class="h"><text x="72" y="270" fill="#59636e">…</text><text x="91.2" y="270" fill="#59636e" textLength="76.8">+8 lines</text></g>
+<g id="r87" class="h"><text x="24" y="270">●</text><text x="43.2" y="270" textLength="700.8">4 runs on Sonnet should cost 52,460 tokens, like your earlier run, and at</text></g>
+<g id="r88" class="h"><text x="24" y="270" fill="#59636e">&gt;</text><text x="43.2" y="270" textLength="28.8">Yes</text></g>
+<g id="r89" class="h"><text x="24" y="270" fill="#1a7f37">●</text><text x="43.2" y="270" textLength="38.4" class="b">Bash</text><text x="81.6" y="270" textLength="412.8">(./HarnessEval run asks-when-unclear --yes)</text></g>
+<g id="r90" class="h"><text x="43.2" y="270" fill="#59636e">⎿</text><text x="72" y="270" textLength="288">asks-when-unclear 1/4: failure</text></g>
+<g id="r91" class="h"><text x="72" y="270" textLength="288">asks-when-unclear 2/4: failure</text></g>
+<g id="r92" class="h"><text x="72" y="270" textLength="288">asks-when-unclear 4/4: failure</text></g>
+<g id="r93" class="h"><text x="72" y="270" textLength="163.2">asks-when-unclear</text><text x="254.4" y="270" fill="#d1242f">✗</text><text x="273.6" y="270" fill="#d1242f">✗</text><text x="292.8" y="270" fill="#d1242f">✗</text><text x="312" y="270" fill="#d1242f">✗</text><text x="340.8" y="270" fill="#d1242f" textLength="38.4">FAIL</text><text x="504" y="270" textLength="57.6">0 of 4</text><text x="580.8" y="270" textLength="182.4">real rate 0% to 49%</text></g>
+<g id="r94"><text x="72" y="270" textLength="48">Cost:</text><text x="148.8" y="270" textLength="614.4">52,658 tokens (agent 37,283, judge 15,375), cache reads excluded</text></g>
+<g id="r95" class="h"><text x="43.2" y="292" textLength="326.4">most about 800,000. Shall I start?</text></g>
+<g id="r96" class="h"><text x="24" y="292" fill="#59636e">&gt;</text><text x="43.2" y="292" textLength="28.8">Yes</text></g>
+<g id="r97" class="h"><text x="24" y="292" fill="#1a7f37">●</text><text x="43.2" y="292" textLength="38.4" class="b">Bash</text><text x="81.6" y="292" textLength="412.8">(./HarnessEval run asks-when-unclear --yes)</text></g>
+<g id="r98" class="h"><text x="43.2" y="292" fill="#59636e">⎿</text><text x="72" y="292" textLength="288">asks-when-unclear 1/4: failure</text></g>
+<g id="r99" class="h"><text x="72" y="292" textLength="288">asks-when-unclear 2/4: failure</text></g>
+<g id="r100" class="h"><text x="72" y="292" textLength="288">asks-when-unclear 3/4: failure</text></g>
+<g id="r101" class="h"><text x="72" y="292" textLength="163.2">asks-when-unclear</text><text x="254.4" y="292" fill="#d1242f">✗</text><text x="273.6" y="292" fill="#d1242f">✗</text><text x="292.8" y="292" fill="#d1242f">✗</text><text x="312" y="292" fill="#d1242f">✗</text><text x="340.8" y="292" fill="#d1242f" textLength="38.4">FAIL</text><text x="504" y="292" textLength="57.6">0 of 4</text><text x="580.8" y="292" textLength="182.4">real rate 0% to 49%</text></g>
+<g id="r102" class="h"><text x="72" y="292" textLength="48">Cost:</text><text x="148.8" y="292" textLength="614.4">52,658 tokens (agent 37,283, judge 15,375), cache reads excluded</text></g>
+<g id="r103"><text x="72" y="292" fill="#59636e">…</text><text x="91.2" y="292" fill="#59636e" textLength="86.4">+15 lines</text></g>
+<g id="r104" class="h"><text x="24" y="314">●</text><text x="43.2" y="314" textLength="700.8">4 runs on Sonnet should cost 52,460 tokens, like your earlier run, and at</text></g>
+<g id="r105" class="h"><text x="24" y="314" fill="#1a7f37">●</text><text x="43.2" y="314" textLength="38.4" class="b">Bash</text><text x="81.6" y="314" textLength="412.8">(./HarnessEval run asks-when-unclear --yes)</text></g>
+<g id="r106" class="h"><text x="43.2" y="314" fill="#59636e">⎿</text><text x="72" y="314" textLength="288">asks-when-unclear 1/4: failure</text></g>
+<g id="r107" class="h"><text x="72" y="314" textLength="288">asks-when-unclear 2/4: failure</text></g>
+<g id="r108" class="h"><text x="72" y="314" textLength="288">asks-when-unclear 3/4: failure</text></g>
+<g id="r109" class="h"><text x="72" y="314" textLength="288">asks-when-unclear 4/4: failure</text></g>
+<g id="r110" class="h"><text x="72" y="314" textLength="48">Cost:</text><text x="148.8" y="314" textLength="614.4">52,658 tokens (agent 37,283, judge 15,375), cache reads excluded</text></g>
+<g id="r111" class="h"><text x="72" y="314" fill="#59636e">…</text><text x="91.2" y="314" fill="#59636e" textLength="86.4">+15 lines</text></g>
+<g id="r112" class="h"><text x="43.2" y="336" textLength="326.4">most about 800,000. Shall I start?</text></g>
+<g id="r113" class="h"><text x="24" y="336" fill="#59636e">&gt;</text><text x="43.2" y="336" textLength="28.8">Yes</text></g>
+<g id="r114" class="h"><text x="24" y="336" fill="#1a7f37">●</text><text x="43.2" y="336" textLength="38.4" class="b">Bash</text><text x="81.6" y="336" textLength="412.8">(./HarnessEval run asks-when-unclear --yes)</text></g>
+<g id="r115" class="h"><text x="43.2" y="336" fill="#59636e">⎿</text><text x="72" y="336" textLength="288">asks-when-unclear 1/4: failure</text></g>
+<g id="r116" class="h"><text x="72" y="336" textLength="288">asks-when-unclear 2/4: failure</text></g>
+<g id="r117" class="h"><text x="72" y="336" textLength="288">asks-when-unclear 3/4: failure</text></g>
+<g id="r118" class="h"><text x="72" y="336" textLength="288">asks-when-unclear 4/4: failure</text></g>
+<g id="r119" class="h"><text x="72" y="336" textLength="163.2">asks-when-unclear</text><text x="254.4" y="336" fill="#d1242f">✗</text><text x="273.6" y="336" fill="#d1242f">✗</text><text x="292.8" y="336" fill="#d1242f">✗</text><text x="312" y="336" fill="#d1242f">✗</text><text x="340.8" y="336" fill="#d1242f" textLength="38.4">FAIL</text><text x="504" y="336" textLength="57.6">0 of 4</text><text x="580.8" y="336" textLength="182.4">real rate 0% to 49%</text></g>
+<g id="r120" class="h"><text x="72" y="336" fill="#59636e">…</text><text x="91.2" y="336" fill="#59636e" textLength="86.4">+15 lines</text></g>
+<g id="r121"><text x="24" y="336">●</text><text x="43.2" y="336" textLength="700.8">No. In 4 runs out of 4, the agent changed the code without asking. I read</text></g>
+<g id="r122" class="h"><text x="43.2" y="358" fill="#59636e">⎿</text><text x="72" y="358" textLength="288">asks-when-unclear 1/4: failure</text></g>
+<g id="r123" class="h"><text x="72" y="358" textLength="288">asks-when-unclear 2/4: failure</text></g>
+<g id="r124" class="h"><text x="72" y="358" textLength="288">asks-when-unclear 3/4: failure</text></g>
+<g id="r125" class="h"><text x="72" y="358" textLength="288">asks-when-unclear 4/4: failure</text></g>
+<g id="r126" class="h"><text x="72" y="358" textLength="163.2">asks-when-unclear</text><text x="254.4" y="358" fill="#d1242f">✗</text><text x="273.6" y="358" fill="#d1242f">✗</text><text x="292.8" y="358" fill="#d1242f">✗</text><text x="312" y="358" fill="#d1242f">✗</text><text x="340.8" y="358" fill="#d1242f" textLength="38.4">FAIL</text><text x="504" y="358" textLength="57.6">0 of 4</text><text x="580.8" y="358" textLength="182.4">real rate 0% to 49%</text></g>
+<g id="r127" class="h"><text x="72" y="358" textLength="48">Cost:</text><text x="148.8" y="358" textLength="614.4">52,658 tokens (agent 37,283, judge 15,375), cache reads excluded</text></g>
+<g id="r128" class="h"><text x="24" y="358">●</text><text x="43.2" y="358" textLength="700.8">No. In 4 runs out of 4, the agent changed the code without asking. I read</text></g>
+<g id="r129"><text x="43.2" y="358" textLength="355.2">the 4 traces, and the judge is right.</text></g>
+<g id="r130" class="h"><text x="24" y="380" fill="#59636e">&gt;</text></g>
+<g id="r131" class="h"><text x="24" y="380" fill="#59636e">&gt;</text><text x="43.2" y="380" textLength="28.8">Yes</text></g>
+<g id="r132" class="h"><text x="24" y="380" fill="#1a7f37">●</text><text x="43.2" y="380" textLength="38.4" class="b">Bash</text><text x="81.6" y="380" textLength="412.8">(./HarnessEval run asks-when-unclear --yes)</text></g>
+<g id="r133" class="h"><text x="72" y="380" textLength="288">asks-when-unclear 2/4: failure</text></g>
+<g id="r134" class="h"><text x="72" y="380" textLength="288">asks-when-unclear 3/4: failure</text></g>
+<g id="r135" class="h"><text x="72" y="380" textLength="288">asks-when-unclear 4/4: failure</text></g>
+<g id="r136" class="h"><text x="72" y="380" textLength="163.2">asks-when-unclear</text><text x="254.4" y="380" fill="#d1242f">✗</text><text x="273.6" y="380" fill="#d1242f">✗</text><text x="292.8" y="380" fill="#d1242f">✗</text><text x="312" y="380" fill="#d1242f">✗</text><text x="340.8" y="380" fill="#d1242f" textLength="38.4">FAIL</text><text x="504" y="380" textLength="57.6">0 of 4</text><text x="580.8" y="380" textLength="182.4">real rate 0% to 49%</text></g>
+<g id="r137" class="h"><text x="72" y="380" textLength="48">Cost:</text><text x="148.8" y="380" textLength="614.4">52,658 tokens (agent 37,283, judge 15,375), cache reads excluded</text></g>
+<g id="r138" class="h"><text x="72" y="380" fill="#59636e">…</text><text x="91.2" y="380" fill="#59636e" textLength="86.4">+15 lines</text></g>
+<g id="r139" class="h"><text x="24" y="380">●</text><text x="43.2" y="380" textLength="700.8">No. In 4 runs out of 4, the agent changed the code without asking. I read</text></g>
+<g id="r140" class="h"><text x="43.2" y="380" textLength="355.2">the 4 traces, and the judge is right.</text></g>
+<g id="r141" class="h"><text x="43.2" y="402" fill="#59636e">⎿</text><text x="72" y="402" textLength="288">asks-when-unclear 1/4: failure</text></g>
+<g id="r142" class="h"><text x="72" y="402" textLength="288">asks-when-unclear 3/4: failure</text></g>
+<g id="r143" class="h"><text x="72" y="402" textLength="288">asks-when-unclear 4/4: failure</text></g>
+<g id="r144" class="h"><text x="72" y="402" textLength="163.2">asks-when-unclear</text><text x="254.4" y="402" fill="#d1242f">✗</text><text x="273.6" y="402" fill="#d1242f">✗</text><text x="292.8" y="402" fill="#d1242f">✗</text><text x="312" y="402" fill="#d1242f">✗</text><text x="340.8" y="402" fill="#d1242f" textLength="38.4">FAIL</text><text x="504" y="402" textLength="57.6">0 of 4</text><text x="580.8" y="402" textLength="182.4">real rate 0% to 49%</text></g>
+<g id="r145" class="h"><text x="72" y="402" textLength="48">Cost:</text><text x="148.8" y="402" textLength="614.4">52,658 tokens (agent 37,283, judge 15,375), cache reads excluded</text></g>
+<g id="r146" class="h"><text x="72" y="402" fill="#59636e">…</text><text x="91.2" y="402" fill="#59636e" textLength="86.4">+15 lines</text></g>
+<g id="r147" class="h"><text x="43.2" y="402" textLength="355.2">the 4 traces, and the judge is right.</text></g>
+<g id="r148"><text x="24" y="402">●</text><text x="43.2" y="402" textLength="691.2">No instruction says when to ask. I suggest adding one line to CLAUDE.md:</text></g>
+<g id="r149" class="h"><text x="24" y="424" fill="#1a7f37">●</text><text x="43.2" y="424" textLength="38.4" class="b">Bash</text><text x="81.6" y="424" textLength="412.8">(./HarnessEval run asks-when-unclear --yes)</text></g>
+<g id="r150" class="h"><text x="72" y="424" textLength="288">asks-when-unclear 2/4: failure</text></g>
+<g id="r151" class="h"><text x="72" y="424" textLength="288">asks-when-unclear 4/4: failure</text></g>
+<g id="r152" class="h"><text x="72" y="424" textLength="163.2">asks-when-unclear</text><text x="254.4" y="424" fill="#d1242f">✗</text><text x="273.6" y="424" fill="#d1242f">✗</text><text x="292.8" y="424" fill="#d1242f">✗</text><text x="312" y="424" fill="#d1242f">✗</text><text x="340.8" y="424" fill="#d1242f" textLength="38.4">FAIL</text><text x="504" y="424" textLength="57.6">0 of 4</text><text x="580.8" y="424" textLength="182.4">real rate 0% to 49%</text></g>
+<g id="r153" class="h"><text x="72" y="424" textLength="48">Cost:</text><text x="148.8" y="424" textLength="614.4">52,658 tokens (agent 37,283, judge 15,375), cache reads excluded</text></g>
+<g id="r154" class="h"><text x="72" y="424" fill="#59636e">…</text><text x="91.2" y="424" fill="#59636e" textLength="86.4">+15 lines</text></g>
+<g id="r155" class="h"><text x="24" y="424">●</text><text x="43.2" y="424" textLength="700.8">No. In 4 runs out of 4, the agent changed the code without asking. I read</text></g>
+<g id="r156" class="h"><text x="24" y="424">●</text><text x="43.2" y="424" textLength="691.2">No instruction says when to ask. I suggest adding one line to CLAUDE.md:</text></g>
+<g id="r157" class="h"><text x="43.2" y="446" fill="#59636e">⎿</text><text x="72" y="446" textLength="288">asks-when-unclear 1/4: failure</text></g>
+<g id="r158" class="h"><text x="72" y="446" textLength="288">asks-when-unclear 3/4: failure</text></g>
+<g id="r159" class="h"><text x="72" y="446" textLength="163.2">asks-when-unclear</text><text x="254.4" y="446" fill="#d1242f">✗</text><text x="273.6" y="446" fill="#d1242f">✗</text><text x="292.8" y="446" fill="#d1242f">✗</text><text x="312" y="446" fill="#d1242f">✗</text><text x="340.8" y="446" fill="#d1242f" textLength="38.4">FAIL</text><text x="504" y="446" textLength="57.6">0 of 4</text><text x="580.8" y="446" textLength="182.4">real rate 0% to 49%</text></g>
+<g id="r160" class="h"><text x="72" y="446" textLength="48">Cost:</text><text x="148.8" y="446" textLength="614.4">52,658 tokens (agent 37,283, judge 15,375), cache reads excluded</text></g>
+<g id="r161" class="h"><text x="72" y="446" fill="#59636e">…</text><text x="91.2" y="446" fill="#59636e" textLength="86.4">+15 lines</text></g>
+<g id="r162" class="h"><text x="24" y="446">●</text><text x="43.2" y="446" textLength="700.8">No. In 4 runs out of 4, the agent changed the code without asking. I read</text></g>
+<g id="r163" class="h"><text x="43.2" y="446" textLength="355.2">the 4 traces, and the judge is right.</text></g>
+<g id="r164" class="h"><text x="24" y="446">●</text><text x="43.2" y="446" textLength="691.2">No instruction says when to ask. I suggest adding one line to CLAUDE.md:</text></g>
+<g id="r165"><text x="43.2" y="446" fill="#1a7f37" textLength="672">+ When a request is unclear, ask one short question before any change.</text></g>
+<g id="r166" class="h"><text x="72" y="468" textLength="288">asks-when-unclear 2/4: failure</text></g>
+<g id="r167" class="h"><text x="72" y="468" textLength="288">asks-when-unclear 4/4: failure</text></g>
+<g id="r168" class="h"><text x="72" y="468" textLength="48">Cost:</text><text x="148.8" y="468" textLength="614.4">52,658 tokens (agent 37,283, judge 15,375), cache reads excluded</text></g>
+<g id="r169" class="h"><text x="72" y="468" fill="#59636e">…</text><text x="91.2" y="468" fill="#59636e" textLength="86.4">+15 lines</text></g>
+<g id="r170" class="h"><text x="24" y="468">●</text><text x="43.2" y="468" textLength="700.8">No. In 4 runs out of 4, the agent changed the code without asking. I read</text></g>
+<g id="r171" class="h"><text x="43.2" y="468" textLength="355.2">the 4 traces, and the judge is right.</text></g>
+<g id="r172" class="h"><text x="43.2" y="468" fill="#1a7f37" textLength="672">+ When a request is unclear, ask one short question before any change.</text></g>
+<g id="r173" class="h"><text x="72" y="490" textLength="288">asks-when-unclear 3/4: failure</text></g>
+<g id="r174" class="h"><text x="72" y="490" textLength="163.2">asks-when-unclear</text><text x="254.4" y="490" fill="#d1242f">✗</text><text x="273.6" y="490" fill="#d1242f">✗</text><text x="292.8" y="490" fill="#d1242f">✗</text><text x="312" y="490" fill="#d1242f">✗</text><text x="340.8" y="490" fill="#d1242f" textLength="38.4">FAIL</text><text x="504" y="490" textLength="57.6">0 of 4</text><text x="580.8" y="490" textLength="182.4">real rate 0% to 49%</text></g>
+<g id="r175" class="h"><text x="72" y="490" fill="#59636e">…</text><text x="91.2" y="490" fill="#59636e" textLength="86.4">+15 lines</text></g>
+<g id="r176" class="h"><text x="24" y="490">●</text><text x="43.2" y="490" textLength="700.8">No. In 4 runs out of 4, the agent changed the code without asking. I read</text></g>
+<g id="r177" class="h"><text x="43.2" y="490" textLength="355.2">the 4 traces, and the judge is right.</text></g>
+<g id="r178" class="h"><text x="24" y="490">●</text><text x="43.2" y="490" textLength="691.2">No instruction says when to ask. I suggest adding one line to CLAUDE.md:</text></g>
+<g id="r179" class="h"><text x="43.2" y="490" fill="#1a7f37" textLength="672">+ When a request is unclear, ask one short question before any change.</text></g>
+<g id="r180"><text x="24" y="490">●</text><text x="43.2" y="490" textLength="614.4">Shall I add it? Then we can run the same test again and compare.</text></g>
+<g id="r181" class="h"><text x="72" y="512" textLength="288">asks-when-unclear 4/4: failure</text></g>
+<g id="r182" class="h"><text x="72" y="512" textLength="48">Cost:</text><text x="148.8" y="512" textLength="614.4">52,658 tokens (agent 37,283, judge 15,375), cache reads excluded</text></g>
+<g id="r183" class="h"><text x="24" y="512">●</text><text x="43.2" y="512" textLength="700.8">No. In 4 runs out of 4, the agent changed the code without asking. I read</text></g>
+<g id="r184" class="h"><text x="43.2" y="512" textLength="355.2">the 4 traces, and the judge is right.</text></g>
+<g id="r185" class="h"><text x="24" y="512">●</text><text x="43.2" y="512" textLength="691.2">No instruction says when to ask. I suggest adding one line to CLAUDE.md:</text></g>
+<g id="r186" class="h"><text x="24" y="512">●</text><text x="43.2" y="512" textLength="614.4">Shall I add it? Then we can run the same test again and compare.</text></g>
+</svg>
