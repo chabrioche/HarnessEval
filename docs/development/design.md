@@ -23,7 +23,7 @@ agentic-testbench/
 ├── harness/                    the user's harness (ignored by git)
 ├── workspace/                  the fictional project, with an example
 ├── scenarios/                  one TOML file per scenario
-├── guidelines/                 scenarios.md, rubrics.md and workspaces.md
+├── guidelines/                 scenarios.md, rubrics.md and workspace.md
 ├── results/                    the reports (ignored by git)
 ├── testbench/
 │   ├── cli.py                  the commands and the questions to the user
