@@ -58,6 +58,11 @@ quotes. Ask yourself:
 
 These are leads, not proofs. The report shows what went wrong, not why.
 
+`./HarnessEval diagnose` goes further: a model reads the findings and the harness, and names the
+passage that may explain each one. It adds its leads to the report. It costs one call to the model
+of the judge. Read the passage before you change it: a convincing hypothesis can be wrong. When the
+lead says that the cause is not in the harness, check the setup and the scenario first.
+
 ## 5. Change one thing, then compare
 
 1. Write what you expect: "with this sentence, the agent asks before calling the builder".

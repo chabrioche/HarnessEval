@@ -396,12 +396,12 @@ def _usage(models):
 # The judge
 
 
-def ask_judge(instructions, model, wrap, hidden, text):
-    """Asks the judge once. Returns its answer, or None, and the tokens used."""
+def ask_judge(instructions, model, wrap, hidden, text, schema=SCHEMA):
+    """Asks a model without tools once, in an empty folder: the judge, or the diagnosis. Returns its answer, or None, and the tokens used."""
     command = [
         "claude", "-p", "--output-format", "json", "--safe-mode", "--tools", "",
         "--strict-mcp-config", "--no-session-persistence", "--model", model,
-        "--system-prompt", instructions, "--json-schema", json.dumps(SCHEMA),
+        "--system-prompt", instructions, "--json-schema", json.dumps(schema),
     ]
     with tempfile.TemporaryDirectory() as folder:
         process = subprocess.Popen(

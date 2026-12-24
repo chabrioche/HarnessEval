@@ -48,6 +48,9 @@ The report is in `outputs/`, and the guidelines explain [how to read it](guideli
 grade the same runs again, for example after a change in a rubric, use `./HarnessEval judge`: it
 does not run the agent again.
 
+To know which instruction of your harness may explain what failed, use `./HarnessEval diagnose`. It
+adds its leads to the report.
+
 ## Compare two versions of your harness
 
 Each campaign keeps a copy of the harness that it tested, in its folder of `outputs/`. Change one

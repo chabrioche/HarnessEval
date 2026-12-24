@@ -40,14 +40,14 @@ HarnessEval/
 │   ├── report.py                   computes the verdict, writes results.json, then report.md
 │   ├── terminal.py                 shows the progress and the summary in the terminal
 │   ├── compare.py                  compares two campaigns, and the copies of their harness
-│   └── diagnose.py                 looks for the instruction behind a finding (not written yet)
+│   └── diagnose.py                 looks for the instruction behind each finding
 ├── guidelines/                     how to prepare an evaluation, and read its report
 ├── docs/development/               these documents
 ├── CLAUDE.md                       the rules for an agent that works in this repository
 ├── .claude/skills/
 │   ├── populate-workspace/         fills in the project
 │   ├── populate-scenarios/         fills in the scenarios
-│   └── run-harness-eval/           runs the tool, explains the report and compares
+│   └── run-harness-eval/           runs the tool, explains the report, diagnoses and compares
 └── .github/
     ├── tests/                      the tests, with a fake Claude Code that costs nothing
     └── workflows/                  runs the tests on Linux and macOS
@@ -205,6 +205,21 @@ and the cut is visible in the text.
 
 `results.json` contains the SHA-256 fingerprint of the file of the judge, its model and the number
 of judges. `compare` warns when they are not the same.
+
+## Looking for the cause
+
+`diagnose.py` sends the findings, with the evidence of the judge, and the Markdown files of the copy
+of the harness. The settings stay out, because they can contain secrets. The call is isolated like
+the one of the judge. Its instructions are in the code: unlike the judge, it gives no verdict, so
+there is nothing to adapt.
+
+The answer must give one lead for each finding, and each quote must be in the file that it names,
+line breaks aside. If not, the script asks once more, then writes nothing. The leads are kept in
+`results.json`, and `report.md` is written again with them. Continuing a campaign removes them,
+because they did not see the new runs.
+
+The model can also answer that the cause is not in the harness. Otherwise, it would always find an
+instruction to blame, even when a tool was refused by the setup.
 
 ## Comparing two campaigns
 

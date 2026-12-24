@@ -5,6 +5,7 @@ import math
 import re
 from collections import Counter
 
+from .diagnose import CAUSES
 from .scenario import LEVELS
 
 Z = 1.959964  # 95% confidence
@@ -102,8 +103,8 @@ def write_markdown(results):
               f"- **Date:** {results['date']}, with Claude Code {versions['claude_code']}"]
 
     lines += ["", "## Findings", ""]
-    findings = _findings(runs)
-    lines += findings or ["No criterion was graded `fail` or `partial`."]
+    lines += _findings(runs) or ["No criterion was graded `fail` or `partial`."]
+    lines += _leads(results.get("diagnosis"))
 
     excluded = [run for run in runs if run["status"] in EXCLUDED]
     if excluded:
@@ -142,7 +143,7 @@ def _skills(scenarios, runs):
     return ["", "## Skills used", "", "| Scenario | Skill | Runs |", "| --- | --- | --- |", *rows]
 
 
-def _findings(runs):
+def findings(runs):
     """One finding per criterion that was not always graded `pass`, the most frequent first."""
     found = {}
     counted = Counter(run["scenario"] for run in runs if run["status"] in ("success", "failure"))
@@ -152,19 +153,45 @@ def _findings(runs):
         for item in run["grades"]:
             if item["grade"] != "pass":
                 key = (run["scenario"], item["level"], item["criterion"], item["grade"])
-                found.setdefault(key, []).append((run, item))
+                # Quote a judge that gave this grade.
+                given = next((g for g in item["judges"] if g["grade"] == item["grade"]), item["judges"][0])
+                found.setdefault(key, []).append({
+                    "run": run["number"], "folder": run["folder"],
+                    "reason": given["reason"], "evidence": given["evidence"]})
     order = {"fail": 0, "undecided": 1, "partial": 2}
+    return [
+        {"scenario": scenario, "level": level, "criterion": criterion, "grade": grade,
+         "runs": f"{len(cases)} of {counted[scenario]}", "cases": cases}
+        for (scenario, level, criterion, grade), cases
+        in sorted(found.items(), key=lambda pair: (order[pair[0][3]], -len(pair[1])))]
+
+
+def _findings(runs):
     lines = []
-    for key, cases in sorted(found.items(), key=lambda pair: (order[pair[0][3]], -len(pair[1]))):
-        scenario, level, criterion, grade = key
-        lines.append(f"- **{_clean(criterion)}** ({scenario}, {level}): `{grade}` in "
-                     f"{len(cases)} of {counted[scenario]} runs")
-        for run, item in cases:
-            # Quote a judge that gave this grade.
-            given = next((g for g in item["judges"] if g["grade"] == grade), item["judges"][0])
-            lines.append(f"  - [Run {run['number']}]({run['folder']}/grades.json): "
-                         f"{_clean(given['reason'])} Evidence: {_clean(given['evidence'])}")
+    for item in findings(runs):
+        lines.append(f"- **{_clean(item['criterion'])}** ({item['scenario']}, {item['level']}): "
+                     f"`{item['grade']}` in {item['runs']} runs")
+        lines += [f"  - [Run {case['run']}]({case['folder']}/grades.json): "
+                  f"{_clean(case['reason'])} Evidence: {_clean(case['evidence'])}" for case in item["cases"]]
     return lines
+
+
+def _leads(diagnosis):
+    """Where the cause of each finding may be."""
+    if not diagnosis:
+        return []
+    lines = ["", "## Leads", "",
+             "A model compared the findings with the harness that was tested. These are hypotheses, not facts: "
+             "change one thing, then compare.", ""]
+    for lead in diagnosis["leads"]:
+        lines.append(f"- **{_clean(lead['criterion'])}** ({lead['scenario']}): {CAUSES[lead['cause']]}")
+        if lead["cause"] != "elsewhere":
+            quote = f": “{_clean(lead['instruction'])}”" if lead["cause"] != "missing" else ""
+            lines.append(f"  - Where: {_clean(lead['file'])}{quote}")
+        lines.append(f"  - Why: {_clean(lead['hypothesis'], 600)}")
+        if lead["change"].strip():
+            lines.append(f"  - To try: {_clean(lead['change'], 600)}")
+    return [*lines, "", f"This diagnosis cost {diagnosis['tokens']:,} tokens with {diagnosis['model']}."]
 
 
 def _clean(text, longest=300):

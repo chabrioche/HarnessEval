@@ -184,6 +184,17 @@ def costs(known, counts):
         print("  * with another version of the harness or workspace")
 
 
+def leads(found, causes):
+    """Where the cause of each finding may be."""
+    title("Leads, to check before you change anything")
+    for lead in found:
+        where = f", in {clean(lead['file'])}" if lead["cause"] != "elsewhere" else ""
+        print(f"  {clean(lead['criterion'])} {paint('(' + lead['scenario'] + ')', DIM)}")
+        print(f"    {paint(causes[lead['cause']] + where, YELLOW)}")
+        print(f"    {clean(lead['hypothesis'])}")
+    print()
+
+
 def between(low, high):
     return f"{low:,}" if low == high else f"{low:,} to {high:,}"
 

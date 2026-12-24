@@ -9,7 +9,7 @@ from datetime import datetime
 from pathlib import Path
 
 from . import (
-    INPUTS, OUTPUTS, ROOT, UserError, __version__, claude_code, compare, config, cost, protect, report,
+    INPUTS, OUTPUTS, ROOT, UserError, __version__, claude_code, compare, config, cost, diagnose, protect, report,
     runner, scenario, terminal,
 )
 
@@ -52,6 +52,12 @@ def _parser():
     comparison.add_argument("before", nargs="?", help="folder in outputs/ (default: the one before the latest)")
     comparison.add_argument("after", nargs="?", help="folder in outputs/ (default: the latest)")
     comparison.set_defaults(action=_compare)
+
+    diagnosis = commands.add_parser("diagnose", help="look for the instruction behind each finding")
+    diagnosis.add_argument("results", nargs="?", help="folder in outputs/ (default: the latest)")
+    diagnosis.add_argument("--token-limit", type=int, help="above this size, the diagnosis does not start")
+    diagnosis.add_argument("--yes", action="store_true", help="accept the cost that is shown")
+    diagnosis.set_defaults(action=_diagnose, accept_any_cost=False)
 
     for command in (run, judge):
         command.add_argument("--continue", dest="resume", nargs="?", const="", metavar="campaign",
@@ -205,7 +211,8 @@ def _same(old, new):
     if changes:
         raise UserError("This campaign cannot continue, because something changed since it started: "
                         f"{'; '.join(changes)}. Put it back, or start a new campaign.")
-    return {**old, "stopped": ""}
+    # Its diagnosis, if any, did not see the runs to come.
+    return {**{key: value for key, value in old.items() if key != "diagnosis"}, "stopped": ""}
 
 
 def _spend(options, settings, data, jobs, known, begin, one, folder=None):
@@ -382,6 +389,45 @@ def _compare(options):
     text, worse = compare.write_markdown(before, report.read(before), after, report.read(after))
     print(text)
     return 1 if worse else 0
+
+
+def _diagnose(options):
+    if not (recorded := _recorded()):
+        raise UserError("There is no campaign to diagnose.")
+    folder = _campaign(options.results) if options.results else recorded[-1]
+    data = report.read(folder)
+    findings = [{**item, "request": data["prompts"][item["scenario"]]} for item in report.findings(data["runs"])]
+    if not findings:
+        print(f"{folder.name} has no finding: there is nothing to diagnose.")
+        return 0
+    # The harness that was tested, which may not be the one of today.
+    harness = diagnose.instructions(folder / "harness")
+    if not harness:
+        raise UserError(f"{folder.name} has no copy of the instructions of its harness.")
+    setup = Setup(token_limit=options.token_limit)
+    settings, model = setup.settings, setup.settings.judge_model
+    size = len(diagnose.INSTRUCTIONS + diagnose.material(findings, harness))
+    if size > diagnose.LONGEST or size // 4 > settings.token_limit:
+        raise UserError(f"The findings and the harness exceed the limit: about {size // 4:,} tokens.")
+
+    terminal.title(f"{terminal.plural(len(findings), 'finding')} of {folder.name}, "
+                   f"{terminal.plural(len(harness), 'file')} of instructions, with {model}")
+    print()
+    terminal.costs({"diagnosis": cost.of_diagnosis(cost.recorded(OUTPUTS), model)}, {"diagnosis": 1})
+    print("  One call to the model, and a second one if its answer is not valid.\n")
+    _agree(options)
+    leads, wrong, tokens = diagnose.find(
+        lambda text: claude_code.ask_judge(
+            diagnose.INSTRUCTIONS, model, setup.wrap, setup.hidden, text, diagnose.SCHEMA),
+        findings, harness)
+    if wrong:
+        raise UserError(f"{wrong} Nothing was written. This cost {tokens:,} tokens.")
+    data["diagnosis"] = {"model": model, "tokens": tokens, "leads": leads}
+    report.write(folder, data)
+    terminal.leads(leads, diagnose.CAUSES)
+    print(f"Cost:   {tokens:,} tokens, cache reads excluded")
+    print(f"Report: {terminal.paint(str(folder.relative_to(ROOT) / 'report.md'), terminal.BOLD)}")
+    return 0
 
 
 def _recorded():
