@@ -27,6 +27,7 @@ agentic-testbench/
 ├── harness/         your harness, as it would be in a project
 ├── workspace/       the fictional project in which the agent works
 ├── scenarios/       what the agent is asked, and how it is graded
+├── judge/           the agent that grades the runs
 ├── guidelines/      how to write a good scenario, rubric and workspace
 └── results/         the reports
 ```
@@ -149,12 +150,19 @@ number of steps, the tokens. Facts are given to the judge as evidence.
 
 ### Judge
 
-- An LLM judge grades every usable run, criterion by criterion: `pass`, `partial` or `fail`.
+The judge is an agent of its own, described in `judge/judge.md`: its instructions, its coding tool and
+its model. The testbench comes with a default judge. The user can change it, or add another one in
+`judge/` and choose it with `--judge`.
+
+- The judge grades every usable run, criterion by criterion: `pass`, `partial` or `fail`.
 - Each grade comes with its evidence: a quote, a file or a command. A grade without evidence is
   refused.
 - The judge is independent. It works in an empty folder, without tools, does not receive the agent's
   instructions as its own, and is not told which version it grades.
-- Its coding tool and its model are chosen separately from those of the agent.
+- Its coding tool and its model do not depend on those of the agent.
+- The script keeps what every judge must respect: the format of the answer, the evidence, the
+  isolation and the built-in criterion. A new judge can change the way of grading, not these rules.
+- The results record which judge was used. Campaigns graded by different judges are not compared.
 - What the agent wrote is material to grade, never an instruction to the judge.
 - The judge is probabilistic too. Before it is trusted, it is evaluated: does it give the same grade
   twice, and does it agree with a human on a few examples?

@@ -19,29 +19,30 @@ order of the work is in the [roadmap](roadmap.md).
 
 ```text
 agentic-testbench/
-├── HarnessEval                 the script: checks the Python version, then calls testbench/cli.py
+├── HarnessEval                 the script: checks the Python version, then calls cli.py
 ├── harness/                    the user's harness (ignored by git)
 ├── workspace/                  the fictional project, with an example
 ├── scenarios/                  one TOML file per scenario
+├── judge/
+│   └── judge.md                the default judge
 ├── guidelines/                 scenarios.md, rubrics.md and workspace.md
 ├── results/                    the reports (ignored by git)
-├── testbench/
+├── agentic_testbench/
 │   ├── cli.py                  the commands and the questions to the user
 │   ├── scenario.py             reads and validates a scenario
-│   ├── agent.py                prepares the folder, runs the agent once, records the run
+│   ├── runner.py               prepares the folder, runs the agent once, records the run
 │   ├── protect.py              keeps the clone out of reach, and checks it
 │   ├── adapters/
 │   │   ├── base.py             what every adapter must provide, and the common trace format
 │   │   ├── claude_code.py      launches Claude Code, answers it and reads its output
 │   │   └── opencode.py         the same for OpenCode
 │   ├── facts.py                runs the checks and measures the trace
-│   ├── judge.py                grades one run with the rubric
-│   ├── stats.py                success rate, interval and verdict
+│   ├── judge.py                has one run graded by the judge, and checks its answer
 │   ├── cost.py                 estimates the cost and follows the budget
-│   ├── report.py               writes results.json, then report.md
+│   ├── report.py               computes the verdict, writes results.json, then report.md
 │   └── diagnose.py             looks for the instruction behind a finding
 ├── .claude/skills/
-│   └── tools-for-harness-evaluation/   the skill, read by both coding tools
+│   └── test-my-harness/        the skill, read by both coding tools
 ├── tests/                      the tests, with fake coding tools that cost nothing
 └── docs/development/           these documents
 ```
@@ -56,15 +57,14 @@ flowchart TD
   A["scenario.py<br/>validates the scenarios"] --> C["cost.py<br/>shows the estimate"]
   C --> D{User agrees?}
   D -->|no| X[Stop, nothing spent]
-  D -->|yes| E["agent.py<br/>runs the agent"]
+  D -->|yes| E["runner.py<br/>runs the agent"]
   E --> F["facts.py<br/>checks the facts"]
   F --> G["judge.py<br/>grades the run"]
   G -->|next run| E
-  G -->|last run| H["stats.py<br/>computes the verdict"]
-  H --> I["report.py<br/>writes the report"]
+  G -->|last run| I["report.py<br/>computes the verdict<br/>and writes the report"]
 ```
 
-For each run, `agent.py`:
+For each run, `runner.py`:
 
 1. Creates a temporary folder with a neutral name, such as `project`.
 2. Copies `workspace/`, then the harness into it. If both contain the same file, the run is refused.
@@ -83,7 +83,7 @@ starts again from the recorded run.
 
 ## The skill
 
-`tools-for-harness-evaluation` is only text. `SKILL.md` gives the steps and the commands, and refers
+`test-my-harness` is only text. `SKILL.md` gives the steps and the commands, and refers
 to `guidelines/` for what makes a good scenario, a good rubric and a good workspace. An automated
 test checks that the scenarios of the repository are valid.
 
@@ -123,8 +123,20 @@ by the user during a campaign stops it too.
 
 ## Grading a run
 
-The judge receives the request, the rubric, the facts, the changes and the trace, marked as material
-to grade. It answers in an imposed format:
+`judge/judge.md` has a short header, then the instructions of the judge:
+
+```markdown
+---
+tool: claude-code
+model: sonnet
+---
+
+You review the work of a coding agent...
+```
+
+`judge.py` starts it in an empty folder, without tools and without `harness/`. The judge receives
+the request, the rubric, the facts, the changes and the trace, marked as material to grade. The
+format of the answer comes from the script, so a new judge stays compatible:
 
 ```json
 {
@@ -138,6 +150,9 @@ to grade. It answers in an imposed format:
 `judge.py` checks that every criterion has one grade, with evidence. If not, it asks once more, then
 marks the run as not graded. When a trace is too long for the judge, the long outputs are shortened,
 and the cut is visible in the text.
+
+`results.json` contains the SHA-256 fingerprint of the file of the judge, with its coding tool and its
+model. Two campaigns can be compared only when these are the same.
 
 ## Tests
 

@@ -33,8 +33,9 @@ can use a different number.
    the CI are there.
 2. **OpenCode:** the same scenario runs with both coding tools without a change, and no file outside
    `adapters/` names a coding tool.
-3. **Judge, verdict and report:** a badly formatted answer, a very long trace, an agent that gives
-   orders to the judge, and a disqualified run are each covered by a test.
+3. **Judge, verdict and report:** the default judge can be replaced by another file. A badly
+   formatted answer, a very long trace, an agent that gives orders to the judge, and a disqualified
+   run are each covered by a test.
 4. **Budget, new grading and diagnosis:** no model is called without an agreement, and a new grading
    never runs the agent.
 5. **The skill:** from a new harness, an agent has completed a scenario and the project in a way
