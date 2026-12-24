@@ -71,8 +71,7 @@ name = "tool.py is unchanged"
 check = "git diff --exit-code tool.py"
 ```
 
-- The rubric is written before the runs. For each criterion, it says what each grade looks
-  like.
+- The rubric is written before the runs. For each criterion, it says what each grade looks like.
 - Each criterion belongs to one level:
 
   | Level | The question | Examples |
@@ -82,56 +81,51 @@ check = "git diff --exit-code tool.py"
   | `result` | Is the work done, and at what price? | Accuracy, how often a human was needed, latency, cost in tokens |
 
 - The agent receives the request, never the rubric or the facts to check.
-- `prompt`, `workspace` and at least one criterion are required. `partial` and `facts` are
-  optional.
-- An invalid scenario is refused before any model is called: unknown field, empty rubric,
-  unknown level, missing folder. The message names the file and the field.
+- `prompt`, `workspace` and at least one criterion are required. `partial` and `facts` are optional.
+- An invalid scenario is refused before any model is called: unknown field, empty rubric, unknown
+  level, missing folder. The message names the file and the field.
 
 ## 5. Runs
 
-- A scenario is run several times. Each run is a new session, in a new copy of the
-  starting folder.
-- The first version runs Claude Code only. The harness under test is loaded as a plugin,
-  and the user's personal settings and instructions are ignored. An agent that is only a `CLAUDE.md`
-  in a repository cannot be tested yet.
-- The agent is confined: its file tools stay in the run's folder, and it has no shell
-  unless the scenario asks for one. There is no container, so a scenario with a shell runs commands
-  with the rights of the user. The README says so.
-- The user chooses the model. The other models are blocked, subagents included, and the
-  models that really ran are recorded.
-- A run is **unusable** when the setup is at fault: time limit reached, Claude Code
-  missing or signed out, plugin not loaded, wrong model. It is reported, and never counted as a
-  failure of the agent.
+- A scenario is run several times. Each run is a new session, in a new copy of the starting folder.
+- The first version runs Claude Code only. The harness under test is loaded as a plugin, and the
+  user's personal settings and instructions are ignored. An agent that is only a `CLAUDE.md` in a
+  repository cannot be tested yet.
+- The agent is confined: its file tools stay in the run's folder, and it has no shell unless the
+  scenario asks for one. There is no container, so a scenario with a shell runs commands with the
+  rights of the user. The README says so.
+- The user chooses the model. The other models are blocked, subagents included, and the models that
+  really ran are recorded.
+- A run is **unusable** when the setup is at fault: time limit reached, Claude Code missing or
+  signed out, plugin not loaded, wrong model. It is reported, and never counted as a failure of the
+  agent.
 - Every run is recorded, so that it can be graded again without paying for it again.
 
 ## 6. Grading
 
 ### Facts
 
-- What a script can establish is measured by a script: a file did not change, the tests
-  pass, the number of steps, the tokens.
+- What a script can establish is measured by a script: a file did not change, the tests pass, the
+  number of steps, the tokens.
 - Facts are given to the judge as evidence. The judge does not guess them.
 
 ### Judge
 
-- An LLM judge grades every usable run, criterion by criterion: `pass`, `partial` or
-  `fail`.
-- Each grade comes with its evidence: a quote, a file or a command. A grade without
-  evidence is refused.
-- The judge is independent. It works in an empty folder, without tools, does not receive
-  the agent's instructions as its own, and is not told which version it grades.
+- An LLM judge grades every usable run, criterion by criterion: `pass`, `partial` or `fail`.
+- Each grade comes with its evidence: a quote, a file or a command. A grade without evidence is
+  refused.
+- The judge is independent. It works in an empty folder, without tools, does not receive the agent's
+  instructions as its own, and is not told which version it grades.
 - What the agent wrote is material to grade, never an instruction to the judge.
-- The judge is probabilistic too. Before it is trusted, it is evaluated: does it give the
-  same grade twice, and does it agree with a human on a few examples?
-- A run that the judge could not grade is reported, and never counted as a success or a
-  failure.
+- The judge is probabilistic too. Before it is trusted, it is evaluated: does it give the same grade
+  twice, and does it agree with a human on a few examples?
+- A run that the judge could not grade is reported, and never counted as a success or a failure.
 
 ### Verdict
 
-- A run succeeds when no criterion is graded `fail`. `partial` grades are shown
-  separately.
-- Each scenario gets its success rate, with a 95% confidence interval (Wilson), and a
-  verdict against a target:
+- A run succeeds when no criterion is graded `fail`. `partial` grades are shown separately.
+- Each scenario gets its success rate, with a 95% confidence interval (Wilson), and a verdict
+  against a target:
 
   | Verdict | When |
   | --- | --- |
@@ -144,10 +138,9 @@ check = "git diff --exit-code tool.py"
 
 ### Cost
 
-- Before calling a model, the testbench shows the number of runs and the estimated cost,
-  judge included, and waits for the user's agreement.
-- The user can set a budget. The testbench does not start a run that is expected to exceed
-  it.
+- Before calling a model, the testbench shows the number of runs and the estimated cost, judge
+  included, and waits for the user's agreement.
+- The user can set a budget. The testbench does not start a run that is expected to exceed it.
 - The report gives the cost of the agent and the cost of the judge.
 - The testbench's own automated tests use a fake Claude Code, and cost nothing.
 
@@ -165,17 +158,16 @@ results/2026-12-24-1530/
         └── changes.diff   what the agent changed
 ```
 
-- **TB-60**: `report.md` starts with the verdict, the success rate and the cost, and fits on one
-  screen.
-- **TB-61**: It then lists the findings: what went wrong, how often, at which level, and a link to
-  the evidence.
-- **TB-62**: The default agent can use the report to improve its subagents or its `AGENTS.md`.
-- **TB-63**: The diagnosis is a separate step, after the grading: another agent compares the findings
-  with the instructions of the harness. The instruction it names and its hypothesis are leads, not
-  facts, and the report says so.
-- **TB-64**: The diagnosis changes no file.
-- **TB-65**: `results.json` records the versions used: the testbench, Claude Code, the models, the
-  scenario and the harness.
+- `report.md` starts with the verdict, the success rate and the cost, and fits on one screen.
+- It then lists the findings: what went wrong, how often, at which level, and a link to the
+  evidence.
+- The default agent can use the report to improve its subagents or its `AGENTS.md`.
+- The diagnosis is a separate step, after the grading: another agent compares the findings with the
+  instructions of the harness. The instruction it names and its hypothesis are leads, not facts, and
+  the report says so.
+- The diagnosis changes no file.
+- `results.json` records the versions used: the testbench, Claude Code, the models, the scenario and
+  the harness.
 
 ## 8. Open questions
 

@@ -1,7 +1,5 @@
 # Design
 
-Status: **draft**, to be reviewed.
-
 How the testbench is built. What it must do is in the [specification](testbench-specs.md), and the
 order of the work is in the [roadmap](roadmap.md).
 
@@ -20,7 +18,7 @@ order of the work is in the [roadmap](roadmap.md).
 
 ```text
 agentic-testbench/
-├── pyproject.toml              package, version and the `testbench` command
+├── pyproject.toml              package, version and the `HarnessEval` command
 ├── src/agentic_testbench/
 │   ├── cli.py                  the commands, the questions to the user, the exit codes
 │   ├── scenario.py             reads and validates a scenario
@@ -50,7 +48,7 @@ later means adding a file next to it, not changing the others.
 | `judge.py` | `grade(scenario, run, facts) -> list[Grade]` |
 | `stats.py` | `verdict(successes, runs, target) -> Verdict` |
 
-## What happens during `testbench run`
+## What happens during `HarnessEval run`
 
 ```mermaid
 flowchart TD
@@ -67,7 +65,7 @@ flowchart TD
 ```
 
 Each step writes its files before the next one starts. If the judge fails, the run of the agent is
-not lost: `testbench judge` starts again from the recorded files.
+not lost: `HarnessEval judge` starts again from the recorded files.
 
 ## Running the agent
 

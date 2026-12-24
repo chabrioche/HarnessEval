@@ -1,7 +1,7 @@
 # Roadmap
 
-Status: **draft**, to be reviewed. The rules (`TB-xx`) are in the
-[specification](testbench-specs.md), and the technical choices in the [design](design.md).
+What the testbench must do is in the [specification](testbench-specs.md), and the technical choices
+are in the [design](design.md).
 
 The first version is ready when the testbench notices a rule removed on purpose from a harness, and
 when its report lets the default agent find which one.
@@ -12,9 +12,9 @@ Each step is one pull request or one trial, and starts when the previous one is 
 
 | Step | What we get | Agent tokens | Status |
 | --- | --- | --- | --- |
-| 1. Scenarios and runs | `testbench check` and `testbench run`, with recorded traces | 0 | In progress |
+| 1. Scenarios and runs | `HarnessEval check` and `HarnessEval run`, with recorded traces | 0 | In progress |
 | 2. Judge, verdict and report | Grades with evidence, `results.json` and `report.md` | 0 | To do |
-| 3. Budget, new grading and diagnosis | Cost estimate and budget, `testbench judge` and `testbench diagnose` | 0 | To do |
+| 3. Budget, new grading and diagnosis | Cost estimate and budget, `HarnessEval judge` and `HarnessEval diagnose` | 0 | To do |
 | 4. First real run | Proof that the whole chain works with Claude Code | about 44,000, plus the judge | To do |
 | 5. The removed rule | Proof that the testbench finds a defect | about 350,000, plus the judge | To do |
 
@@ -26,7 +26,7 @@ Opus. Another harness or another model can use a different number.
 
 ### 1. Scenarios and runs
 
-Rules: TB-01 to TB-15.
+Covers [Scenario and rubric](testbench-specs.md#4-scenario-and-rubric) and [Runs](testbench-specs.md#5-runs).
 
 - Read and validate a scenario.
 - Run Claude Code in a new copy of the starting folder, and record the trace and the changes.
@@ -38,7 +38,7 @@ wrong model are each covered by a test.
 
 ### 2. Judge, verdict and report
 
-Rules: TB-20 to TB-33, TB-35, TB-40 to TB-42, TB-52, TB-60 to TB-62 and TB-65.
+Covers [Grading](testbench-specs.md#6-grading) and [Outputs](testbench-specs.md#7-outputs), except the budget and the diagnosis.
 
 - Check the facts, then grade each run with the rubric.
 - Compute the success rate, its interval and the verdict.
@@ -49,7 +49,7 @@ orders to the judge are each covered by a test.
 
 ### 3. Budget, new grading and diagnosis
 
-Rules: TB-50, TB-51, TB-63 and TB-64.
+Covers [Cost](testbench-specs.md#cost), and the diagnosis in [Outputs](testbench-specs.md#7-outputs).
 
 - Show the estimated cost, wait for an agreement, and respect the budget.
 - Grade a recorded campaign again.
@@ -66,7 +66,7 @@ fake Claude Code.
 
 The same scenario, 4 runs with the complete harness and 4 runs without one of its rules.
 
-The recorded runs are then used to evaluate the judge (TB-34): grade them twice, and compare with the
+The recorded runs are then used to evaluate the judge: grade them twice, and compare with the
 grades of a human.
 
 Done when: the version without the rule gets worse grades on the criterion that covers it, and the
