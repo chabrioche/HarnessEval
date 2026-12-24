@@ -40,8 +40,10 @@ HarnessEval/
 │   ├── cost.py                 estimates the cost and follows the budget
 │   ├── report.py               computes the verdict, writes results.json, then report.md
 │   └── diagnose.py             looks for the instruction behind a finding
+├── CLAUDE.md                   how an agent runs the tool and explains the report
 ├── .claude/skills/
-│   └── populate-tool/          the skill
+│   ├── populate-workspace/     fills in the project
+│   └── populate-scenarios/     fills in the scenarios
 ├── tests/                      the tests, with a fake Claude Code that costs nothing
 └── docs/development/           these documents
 ```
@@ -80,16 +82,18 @@ For each run, `runner.py`:
 Each step writes its files before the next one starts. If the judge fails, `./HarnessEval judge`
 starts again from the recorded run.
 
-## The skill
+## The skills
 
-`populate-tool` is only text. Its description says when to use it: to fill in the scenarios and the
-project, and whenever the user asks to test or evaluate their harness, which the name alone does not
-say. `SKILL.md` gives the steps and the commands, and refers to `guidelines/` for what makes a good
-scenario, a good rubric and a good workspace. An automated test checks that the scenarios of the
-repository are valid.
+`populate-workspace` and `populate-scenarios` are only text. Each `SKILL.md` gives the steps, and
+refers to `guidelines/` for what makes a good workspace, a good scenario and a good rubric. Their
+descriptions say when to use them, and in which order. An automated test checks that the scenarios of
+the repository are valid.
 
-The estimate and the question of `./HarnessEval run` remain when an agent starts it: the skill says
-to pass `--yes` only once the user has seen the cost and agreed.
+The `CLAUDE.md` of the repository explains how to run the tool and read the report. A run cannot load
+it: the temporary folder is outside the clone, which is out of reach. The tests check it.
+
+The estimate and the question of `./HarnessEval run` remain when an agent starts it: `CLAUDE.md`
+says to pass `--yes` only once the user has seen the cost and agreed.
 
 ## Launching Claude Code
 
@@ -162,9 +166,9 @@ of judges. Two campaigns can be compared only when these are the same.
 ## Tests
 
 The automated tests replace Claude Code with a small program that replays recorded output. They run
-in CI on every pull request, and cost nothing. Another script launches the real Claude Code against
-a local server that plays the part of the model, to check its options after an update, without any
-token.
+in CI on every pull request, and cost nothing. `tests/check_claude_code.py` launches the real Claude Code
+against a local server that plays the part of the model, to check its options after an update,
+without any token.
 
 Neither proves that the judge grades well: this takes the real runs planned in the
 [roadmap](roadmap.md).

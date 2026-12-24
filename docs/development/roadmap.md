@@ -12,12 +12,11 @@ Each step is one pull request or one trial, and starts when the previous one is 
 
 | Step | What we get | Agent tokens |
 | --- | --- | --- |
-| 1. Clone, fill, run | `./HarnessEval check` and `./HarnessEval run`, and recorded runs | 0 |
-| 2. Judge, verdict and report | Grades with evidence, `results.json` and `report.md` | 0 |
-| 3. Budget, new grading and diagnosis | Cost estimate, `./HarnessEval judge` and `./HarnessEval diagnose` | 0 |
-| 4. The skill | An agent knows how to use the testbench, and completes the scenarios and the project | One session to try it, not measured yet |
-| 5. First real run | Proof that the whole chain works, with one run | About 44,000, plus the judge |
-| 6. The removed rule | Proof that the testbench finds a defect: 4 runs with the rule, 4 without | About 350,000, plus the judge |
+| 1. The whole chain | `./HarnessEval check`, `run` and `judge`: recorded runs, grades with evidence, verdict, report, estimate and budget | 0 |
+| 2. The two skills | An agent fills in the project and the scenarios for a new harness | One session to try them, not measured yet |
+| 3. First real run | Proof that the whole chain works, with one run | About 44,000, plus the judge |
+| 4. The diagnosis | `./HarnessEval diagnose` | 0 |
+| 5. The removed rule | Proof that the testbench finds a defect: 4 runs with the rule, 4 without | About 350,000, plus the judge |
 
 No real run starts without an estimate and an explicit agreement. The estimates assume about 44,000
 tokens per agent run, the average of 12 runs of one harness on Opus. Another harness or another
@@ -25,20 +24,21 @@ model can use a different number.
 
 ## Done when
 
-1. **Clone, fill, run:** right after a clone, one command runs the example scenarios on the example
-   agents, without changing `config.toml`. It also works once `harness/` is replaced. Each cause of
-   an unusable run is covered by a test. An agent that tries to read, change or delete the clone
-   fails, on macOS and on Linux. Nothing that the agent can see mentions the testbench. The README,
-   the MIT licence and the CI are there.
-2. **Judge, verdict and report:** the default judge can be replaced by another file, and several
-   judges can grade the same run. A badly formatted answer, a very long trace, an agent that gives
-   orders to the judge, and a disqualified run are each covered by a test.
-3. **Budget, new grading and diagnosis:** no model is called without an agreement, and a new grading
-   never runs the agent.
-4. **The skill:** from a new harness, an agent has completed a scenario and the project in a way
+1. **The whole chain:** right after a clone, one command runs the example scenarios on the example
+   agents, without changing `config.toml`. It also works once `harness/` is replaced.
+   - Each cause of an unusable run is covered by a test.
+   - An agent that tries to read, change or delete the clone fails, on macOS and on Linux.
+   - Nothing that the agent can see mentions the testbench.
+   - The default judge can be replaced, and several judges can grade the same run.
+   - A badly formatted answer, a very long trace, an agent that gives orders to the judge, and a
+     disqualified run are each covered by a test.
+   - No model is called without an agreement, and a new grading never runs the agent.
+   - The README, the MIT licence and the CI are there.
+2. **The two skills:** from a new harness, an agent has filled in the project and a scenario in a way
    that the user accepts.
-5. **First real run:** the recorded traces replace the made-up data of the tests.
-6. **The removed rule:** without the rule, the criterion that covers it gets worse grades, and the
+3. **First real run:** the recorded traces replace the made-up data of the tests.
+4. **The diagnosis:** each finding comes with the instruction that may cause it, given as a lead.
+5. **The removed rule:** without the rule, the criterion that covers it gets worse grades, and the
    diagnosis names the rule. The same runs are then graded twice, and compared with the grades of a
    human, to evaluate the judge.
 
