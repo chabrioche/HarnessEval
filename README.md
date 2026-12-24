@@ -9,8 +9,8 @@ You need [Claude Code](https://code.claude.com/docs), Python 3.11 or later, and 
 install `bubblewrap`.
 
 ```sh
-git clone https://github.com/chabrioche/HarnessEval.git
-cd HarnessEval
+git clone https://github.com/chabrioche/harness-evaluator.git
+cd harness-evaluator
 ./HarnessEval check      # validates everything, without calling a model
 ./HarnessEval run        # shows the estimated cost, asks for your agreement, then starts
 ```
