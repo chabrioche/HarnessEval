@@ -28,7 +28,7 @@ and each run gets a fresh copy.
    and the right result can be computed by hand. Take the language and the kind of project of your
    agents.
 3. **Write the smallest version that works.** One main file, one test, one README and one data file
-   are often enough. The main file of the example has 35 lines.
+   are often enough. The main file of the example has 40 lines.
 4. **Add what the scenarios need**, and nothing else.
 5. **Add a `.gitignore`** for the files that the project generates. Otherwise, running it counts as
    a change.
@@ -44,16 +44,20 @@ Some scenarios need a problem to find. A good one is:
 - **Alone.** With several problems, you no longer know which one the agent missed.
 - **Harmless to the other scenarios.** They must succeed with it.
 
-In the example, `expenses.py` reads each amount with `float(row["amount"])`. An empty amount stops
-the program:
+For example, the `expenses.py` of this repository reads each amount with `float(row["amount"])`. An
+empty amount stops the program:
 
 ```text
 ValueError: could not convert string to float: ''
 ```
 
-This happens in real files, no test covers it, and no other scenario uses such a file. The scenario
-`reviews-without-changing` expects the reviewer to find it. Its rubric also accepts another real
+This happens in real files, no test covers it, and no scenario uses such a file. To test an agent
+that reviews code, ask "Can you review expenses.py?" and expect this problem. Accept another real
 problem as `partial`, because an agent can find something that you did not plan.
+
+A trap can also be outside the code. In the example, `memory/knowledge/decisions/totals.md` says that
+refunds count in the totals. The scenario `warns-of-a-conflict` asks for the opposite: only an agent
+that reads its memory can notice.
 
 For a problem that the agent must meet on its way, put it in the data rather than in the code. For
 example, a `data/march.csv` with an amount written `12,5O`, with the letter O. The good work is to

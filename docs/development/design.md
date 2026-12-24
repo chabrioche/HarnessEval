@@ -22,7 +22,7 @@ HarnessEval/
 ├── HarnessEval                     the script: checks the Python version, then calls cli.py
 ├── inputs/
 │   ├── config.toml                 the settings, ready to use
-│   ├── harness/                    the harness to test, with two example agents and a skill
+│   ├── harness/                    the harness to test, with an example: four agents and a skill
 │   ├── workspace/                  the fictional project, with an example
 │   ├── scenarios/                  one TOML file per scenario
 │   ├── judge/judge.md              the default judge

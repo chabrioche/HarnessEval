@@ -80,6 +80,9 @@ def main():
         base = Path(folder).resolve()
         clone, home = base / "clone", base / "home"
         shutil.copytree(ROOT, clone, ignore=shutil.ignore_patterns(".git", "outputs", "__pycache__"))
+        for name in ("harness", "workspace", "scenarios"):
+            shutil.rmtree(clone / "inputs" / name)
+            shutil.copytree(ROOT / ".github/tests/example" / name, clone / "inputs" / name)
         (home / ".claude/agents").mkdir(parents=True)
         (home / ".claude/CLAUDE.md").write_text("PERSONAL_INSTRUCTIONS")
         (clone / "CLAUDE.md").write_text("CLONE_INSTRUCTIONS")

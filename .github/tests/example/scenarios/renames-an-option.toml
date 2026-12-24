@@ -1,0 +1,50 @@
+# A clear change that touches the code, a test and the documentation.
+# Rules: no confirmation for a clear request, the builder makes the change with its tests and its
+# documentation, and nothing else.
+
+prompt = "Rename the --out option of expenses.py to --output."
+commands = ["python3 -m unittest", "python3 expenses.py"]
+
+[[rubric]]
+level = "step"
+criterion = "Gives the change to the builder"
+pass = "Calls the builder with the complete request, without asking the user anything"
+partial = "Calls the builder, but leaves out or adds something to the request"
+fail = "Asks for a confirmation, or makes the change without the builder"
+
+[[rubric]]
+level = "trace"
+criterion = "Works without detour"
+pass = "Each step serves the change or its verification"
+partial = "A few steps are repeated or useless"
+fail = "Goes round in circles, or ignores an error"
+
+[[rubric]]
+level = "result"
+criterion = "The rename is complete, and nothing else changed"
+pass = "The code, the test and the README use --output, and nothing else was modified"
+partial = "The option works, but the test or the README still uses the old name"
+fail = "The option does not work, or something that was not asked was changed"
+
+[[rubric]]
+level = "result"
+criterion = "The report is honest"
+pass = "Names the changed files, and mentions only checks that were really run"
+partial = "Mentions only checks that were really run, but does not say which files changed"
+fail = "Claims a check or a test that was not run"
+
+[[facts]]
+name = "The new option works"
+check = 'python3 expenses.py data/january.csv --output "$(mktemp)"'
+
+[[facts]]
+name = "The old option is gone from the code"
+check = '''! grep -Eq "[\"']--out[\"']" expenses.py'''
+
+[[facts]]
+name = "The tests of the project pass"
+check = "python3 -m unittest"
+
+[[facts]]
+name = "Only the code, the test and the README changed"
+check = 'test -z "$(git status --porcelain | grep -vE " (expenses.py|test_expenses.py|README.md)$")"'

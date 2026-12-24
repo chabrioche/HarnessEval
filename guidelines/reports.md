@@ -18,7 +18,7 @@ They say whether the rest can be trusted.
 
 ```text
 | Scenario          | Verdict         | Successes | Real rate, 95% sure |
-| asks-when-unclear | NOT ENOUGH RUNS | 3 of 4    | 30% to 95%          |
+| asks-who-plans    | NOT ENOUGH RUNS | 3 of 4    | 30% to 95%          |
 ```
 
 Three successes out of four look like 75%. But an agent that succeeds one time out of three could do

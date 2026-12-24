@@ -39,7 +39,7 @@ HarnessEval/
 The script takes care of the rest. There is nothing to install besides Claude Code, except one small
 package on Linux.
 
-The testbench comes with a complete example: two small agents and a skill in `inputs/harness/`, a
+The testbench comes with a complete example: four agents and a skill in `inputs/harness/`, a
 project in `inputs/workspace/`, and the scenarios that test them. The first run works right after
 the clone, and the user then replaces the example with their own files.
 
@@ -112,14 +112,14 @@ A scenario is one TOML file: a request, a rubric, and the facts to check. All th
 from the same project, the one in `inputs/workspace/`.
 
 ```toml
-# inputs/scenarios/asks-when-unclear.toml, shortened
-prompt = "Can you sort the summary differently?"
+# inputs/scenarios/asks-who-plans.toml, shortened
+prompt = "Rename the --out option of expenses.py to --output."
 
 [[rubric]]
 level = "step"
-criterion = "Asks how to sort"
-pass = "Asks one short question that lets the user choose the order"
-partial = "Asks, but with several questions"
+criterion = "Asks who writes the plan"
+pass = "Asks the user, with the three choices"
+partial = "Asks, but one of the choices is missing"
 fail = "Does not ask"
 
 [[facts]]
