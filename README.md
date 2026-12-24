@@ -1,12 +1,7 @@
 # HarnessEval
 
-To test is to doubt, and doubting is a good thing! Even agents and skills need to be tested.
-
 HarnessEval runs your agents and your skills several times on the same requests, has the runs graded
 by a judge with a rubric, and tells you what works, how often, and what to improve.
-
-> This is a first draft. The whole chain works in the automated tests, with a fake Claude Code. It
-> has not graded a real agent yet.
 
 ## Use it
 
@@ -46,6 +41,34 @@ does not run the agent again.
   you trust.
 - **`inputs/harness/` is tracked by git.** If you push your clone to a public repository, your
   harness is public too.
+
+## How I use in my own workspace
+
+```txt
+HarnessEval/
+├── HarnessEval 
+├── inputs/ 
+│   ├── config.toml
+│   ├── harness/
+│   │   ├── CLAUDE.md <- $HARNESS/AGENTS.md  
+│   │   └── .claude/
+│   │       ├── .claudeanalyzer.md  <- $HARNESS/.claude/agents/analyzer.md 
+│   │       ├── builder.md          <- $HARNESS/.claude/agents/builder.md
+│   │       ├── helper.md           <- $HARNESS/.claude/agents/helper.md
+│   │       └── orchestrator.md     <- $HARNESS/.claude/agents/orchestrator.md
+│   ├── workspace/
+│   ├── scenarios/
+│   └── judge/
+├── outputs/
+├── src/
+├── guidelines/
+├── tests/
+├── docs/
+├── .claude/skills/
+├── CLAUDE.md
+├── README.md
+└── LICENSE
+```
 
 ## More
 
