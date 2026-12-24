@@ -1,0 +1,89 @@
+"""Reads config.toml. The options of a command take precedence over it."""
+
+import re
+import tomllib
+from dataclasses import dataclass
+from pathlib import Path
+
+from . import UserError
+
+KNOWN = {
+    "": {"runs", "target", "time_limit", "budget", "models", "judge"},
+    "models": {"default", "main", "agents"},
+    "judge": {"file", "model", "count"},
+}
+
+
+@dataclass(frozen=True)
+class Settings:
+    runs: int
+    target: int
+    time_limit: int
+    budget: int | None
+    main_model: str
+    default_model: str
+    agent_models: dict[str, str]
+    judge_file: Path
+    judge_model: str
+    judge_count: int
+
+
+def load(root, agents, runs=None, target=None, budget=None, model=None, judges=None):
+    """Reads the settings. `agents` contains the names of the subagents of the harness."""
+    path = Path(root) / "config.toml"
+    try:
+        data = tomllib.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        raise UserError(f"config.toml is missing in {root}.") from None
+    except (tomllib.TOMLDecodeError, UnicodeDecodeError) as error:
+        raise UserError(f"config.toml cannot be read: {error}") from None
+
+    models, judge = _table(data, "models"), _table(data, "judge")
+    assigned = _table(models, "agents", "models.agents")
+    for prefix, table in (("", data), ("models", models), ("judge", judge)):
+        for key in table:
+            if key not in KNOWN[prefix]:
+                name = f"{prefix}.{key}" if prefix else key
+                raise UserError(f"config.toml: unknown setting `{name}`.")
+    for name in assigned:
+        if name not in agents:
+            raise UserError(f"config.toml: `models.agents` names `{name}`, which is not a subagent of harness/.")
+
+    default = _model("models.default", model or models.get("default", "sonnet"))
+    judge_file = Path(root) / judge.get("file", "judge/judge.md")
+    if not judge_file.is_file():
+        raise UserError(f"config.toml: the file of the judge does not exist: {judge_file}")
+    budget = data.get("budget") if budget is None else budget
+    return Settings(
+        runs=_number("runs", data.get("runs", 4) if runs is None else runs, 1, 1000),
+        target=_number("target", data.get("target", 50) if target is None else target, 1, 99),
+        time_limit=_number("time_limit", data.get("time_limit", 15), 1, 1000),
+        budget=None if budget is None else _number("budget", budget, 1, 10**12),
+        main_model=_model("models.main", model or models.get("main", default)),
+        default_model=default,
+        agent_models={
+            name: _model(f"models.agents.{name}", assigned.get(name, default)) for name in agents
+        },
+        judge_file=judge_file,
+        judge_model=_model("judge.model", judge.get("model", "sonnet")),
+        judge_count=_number("judge.count", judge.get("count", 1) if judges is None else judges, 1, 9),
+    )
+
+
+def _table(data, key, name=None):
+    table = data.get(key, {})
+    if not isinstance(table, dict):
+        raise UserError(f"config.toml: `{name or key}` must be a table.")
+    return table
+
+
+def _number(name, value, low, high):
+    if type(value) is not int or not low <= value <= high:
+        raise UserError(f"`{name}` must be a whole number from {low} to {high}, not {value!r}.")
+    return value
+
+
+def _model(name, value):
+    if not isinstance(value, str) or not re.search("sonnet|opus|haiku|fable", value):
+        raise UserError(f"`{name}` is not a Claude model: {value!r}. For example: sonnet, opus, haiku.")
+    return value

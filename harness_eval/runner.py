@@ -1,0 +1,104 @@
+"""Prepares the folder, runs the agent once and records the run."""
+
+import json
+import shutil
+import tempfile
+from contextlib import contextmanager
+from pathlib import Path
+
+from . import UserError, claude_code, facts, judge
+
+GIT = ["git", "-c", "user.name=Developer", "-c", "user.email=developer@example.com",
+       "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null", "-c", "core.fsmonitor=false",
+       "-c", "init.defaultBranch=main"]
+
+
+@contextmanager
+def project(root, agent_models, hidden):
+    """A temporary project: a copy of workspace/ and of the harness, with one commit."""
+    base = Path(tempfile.mkdtemp()).resolve()
+    try:
+        if any(base.is_relative_to(folder) for folder in hidden):
+            raise UserError(f"The temporary folder is inside the clone: {base}. Change TMPDIR.")
+        folder = base / "project"
+        workspace, harness = Path(root) / "workspace", Path(root) / "harness"
+        for source in (workspace, harness):
+            if not source.is_dir():
+                raise UserError(f"The folder {source.name}/ is missing.")
+        ignored = shutil.ignore_patterns(".git", "__pycache__", ".DS_Store")
+        shutil.copytree(workspace, folder, ignore=ignored)
+        for name in claude_code.HARNESS_FILES:
+            if (folder / name).exists() and (harness / name).exists():
+                raise UserError(f"{name} is in both workspace/ and harness/. Keep only one.")
+        claude_code.install_harness(harness, folder, agent_models)
+        for path in folder.rglob("*"):
+            if path.is_file() and any(str(h).encode() in path.read_bytes() for h in hidden):
+                raise UserError(f"{path.relative_to(folder)} contains the path of this clone. "
+                                "The agent would see it: remove it.")
+        for command in (["init", "-q"], ["add", "-A", "-f"], ["commit", "-q", "-m", "Initial commit"]):
+            code, output = facts.run(GIT + command, folder, list)
+            if code != 0:
+                raise UserError(f"git failed: {output}")
+        yield folder
+    finally:
+        shutil.rmtree(base, ignore_errors=True)
+
+
+def run_once(root, scenario, settings, folder, wrap, hidden):
+    """Runs the agent once, then checks the facts. Returns the record of the run."""
+    folder.mkdir(parents=True)
+    trace = []
+    with project(root, settings.agent_models, hidden) as copy, \
+            open(folder / "trace.jsonl", "w", encoding="utf-8") as file:
+        _, first = facts.run(GIT + ["rev-parse", "HEAD"], copy, list)
+
+        def record(step):
+            trace.append(step)
+            file.write(json.dumps(step, ensure_ascii=False) + "\n")
+            file.flush()
+
+        outcome = claude_code.run_agent(
+            copy, scenario.prompt, scenario.commands, settings.main_model, settings.agent_models,
+            settings.time_limit * 60, wrap, hidden, record)
+        # The agent may have changed the settings of git: these commands are protected too.
+        checks = facts.check(copy, scenario.facts, wrap)
+        facts.run(GIT + ["add", "-A"], copy, wrap)
+        _, changes = facts.run(GIT + ["diff", "--cached", "--no-ext-diff", first.strip()], copy, wrap)
+    (folder / "changes.diff").write_text(changes, encoding="utf-8")
+    _write(folder / "facts.json", {"checks": checks, "measured": facts.measure(trace, outcome)})
+    return {
+        "scenario": scenario.name,
+        "status": "unusable" if outcome["problem"] else "",
+        "reason": outcome["problem"],
+        "tokens": outcome["tokens"],
+        "cache_reads": outcome["cache_reads"],
+        "judge_tokens": 0,
+        "seconds": outcome["seconds"],
+        "models": outcome["models"],
+        "claude_code": outcome["claude_code"],
+        "grades": [],
+    }
+
+
+def grade(scenario, settings, folder, wrap, hidden):
+    """Has a recorded run graded, and returns what changes in its record."""
+    trace = [json.loads(line) for line in (folder / "trace.jsonl").read_text(encoding="utf-8").splitlines()]
+    text = judge.material(
+        scenario.prompt, scenario.rubric, json.loads((folder / "facts.json").read_text(encoding="utf-8")),
+        (folder / "changes.diff").read_text(encoding="utf-8"), trace)
+    if text is None:
+        result = {"status": "not graded", "reason": "The trace is too long for the judge.",
+                  "grades": [], "tokens": 0}
+    else:
+        instructions = settings.judge_file.read_text(encoding="utf-8") + judge.FORMAT
+        result = judge.grade(
+            lambda material: claude_code.ask_judge(
+                instructions, settings.judge_model, wrap, hidden, material),
+            text, scenario.rubric, settings.judge_count)
+    _write(folder / "grades.json", {key: result[key] for key in ("status", "reason", "grades")})
+    return {"status": result["status"], "reason": result["reason"], "grades": result["grades"],
+            "judge_tokens": result["tokens"]}
+
+
+def _write(path, data):
+    path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

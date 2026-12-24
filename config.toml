@@ -2,6 +2,7 @@
 
 runs = 4                  # runs per scenario
 target = 50               # success rate to prove, in %
+time_limit = 15           # minutes per run
 # budget = 1000000        # in tokens, no limit by default
 
 [models]

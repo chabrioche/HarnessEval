@@ -1,0 +1,86 @@
+import tempfile
+import unittest
+from pathlib import Path
+
+from harness_eval import UserError, config
+
+COMPLETE = """
+runs = 4
+target = 50
+time_limit = 15
+
+[models]
+default = "sonnet"
+
+[models.agents]
+reviewer = "opus"
+
+[judge]
+file = "judge/judge.md"
+model = "sonnet"
+count = 1
+"""
+
+
+class ConfigTest(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+        (self.root / "judge").mkdir()
+        (self.root / "judge/judge.md").write_text("Judge.")
+
+    def load(self, text=COMPLETE, agents=("builder", "reviewer"), **options):
+        (self.root / "config.toml").write_text(text)
+        return config.load(self.root, agents, **options)
+
+    def assertRefused(self, message, *args, **kwargs):
+        with self.assertRaises(UserError) as caught:
+            self.load(*args, **kwargs)
+        self.assertIn(message, str(caught.exception))
+
+    def test_reads_the_settings(self):
+        settings = self.load()
+        self.assertEqual((settings.runs, settings.target, settings.time_limit), (4, 50, 15))
+        self.assertIsNone(settings.budget)
+        self.assertEqual((settings.judge_model, settings.judge_count), ("sonnet", 1))
+        self.assertEqual(settings.judge_file, self.root / "judge/judge.md")
+
+    def test_a_subagent_without_a_model_gets_the_default_one(self):
+        settings = self.load()
+        self.assertEqual(settings.agent_models, {"builder": "sonnet", "reviewer": "opus"})
+
+    def test_the_main_agent_gets_the_default_model(self):
+        self.assertEqual(self.load().main_model, "sonnet")
+
+    def test_the_main_agent_can_have_its_own_model(self):
+        settings = self.load(COMPLETE.replace('default = "sonnet"', 'default = "sonnet"\nmain = "opus"'))
+        self.assertEqual(settings.main_model, "opus")
+        self.assertEqual(settings.agent_models["builder"], "sonnet")
+
+    def test_an_option_wins_over_the_file(self):
+        settings = self.load(runs=16, target=80, model="haiku", judges=3)
+        self.assertEqual((settings.runs, settings.target, settings.judge_count), (16, 80, 3))
+        self.assertEqual(settings.main_model, "haiku")
+
+    def test_refuses_an_unknown_setting(self):
+        self.assertRefused("rnus", COMPLETE.replace("runs", "rnus"))
+        self.assertRefused("judge.colour", COMPLETE + 'colour = "red"\n')
+
+    def test_refuses_a_subagent_that_is_not_in_the_harness(self):
+        self.assertRefused("reviewer", agents=("builder",))
+
+    def test_refuses_an_unknown_model(self):
+        self.assertRefused("gpt", COMPLETE.replace('reviewer = "opus"', 'reviewer = "gpt"'))
+
+    def test_refuses_values_that_make_no_sense(self):
+        self.assertRefused("runs", runs=0)
+        self.assertRefused("target", target=100)
+        self.assertRefused("runs", COMPLETE.replace("runs = 4", 'runs = "4"'))
+        self.assertRefused("runs", COMPLETE.replace("runs = 4", "runs = true"))
+
+    def test_refuses_a_missing_judge(self):
+        self.assertRefused("other.md", COMPLETE.replace("judge/judge.md", "judge/other.md"))
+
+    def test_says_where_the_file_is_badly_written(self):
+        self.assertRefused("config.toml", "runs = ")
