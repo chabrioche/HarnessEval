@@ -146,6 +146,8 @@ def run_agent(project, prompt, commands, main_model, agent_models, seconds, wrap
     command = [
         "claude", "-p",
         "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
+        # Without it, the work of a subagent called by another subagent is not in the output.
+        "--forward-subagent-text",
         "--setting-sources", "project",
         "--permission-mode", "acceptEdits", "--permission-prompt-tool", "stdio",
         "--strict-mcp-config", "--no-session-persistence",

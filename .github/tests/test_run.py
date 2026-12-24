@@ -22,6 +22,10 @@ class RunTest(unittest.TestCase):
         self.clone = self.base / "clone"
         shutil.copytree(ROOT, self.clone, symlinks=True,
                         ignore=shutil.ignore_patterns(".git", "outputs", "__pycache__"))
+        # A small harness of their own, so that these tests do not depend on the content of inputs/.
+        for name in ("harness", "workspace", "scenarios"):
+            shutil.rmtree(self.clone / "inputs" / name)
+            shutil.copytree(ROOT / ".github/tests/example" / name, self.clone / "inputs" / name)
         programs = self.base / "bin"
         programs.mkdir()
         shutil.copy(ROOT / ".github/tests/fake_claude.py", programs / "claude")
@@ -44,13 +48,20 @@ class RunTest(unittest.TestCase):
         results = json.loads((folder / "results.json").read_text())
         return results, folder / results["runs"][0]["folder"]
 
+    def test_the_work_of_nested_subagents_is_asked_for(self):
+        _, folder = self.run_one()
+        self.assertIn("--forward-subagent-text", self.seen(folder)["args"])
+
     def trace(self, folder):
         return [json.loads(line) for line in (folder / "trace.jsonl").read_text().splitlines()]
 
     def seen(self, folder):
         return json.loads(self.trace(folder)[0]["text"])
 
-    def test_check_accepts_the_example(self):
+    def test_check_accepts_the_inputs_of_the_repository(self):
+        for name in ("harness", "workspace", "scenarios"):
+            shutil.rmtree(self.clone / "inputs" / name)
+            shutil.copytree(ROOT / "inputs" / name, self.clone / "inputs" / name, symlinks=True)
         done = self.command("check")
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertIn("answers-a-question", done.stdout)

@@ -8,7 +8,8 @@ nothing else.
 
 ## 1. Is it used at the right moment?
 
-The agent chooses a skill from its description only. A scenario says which skills are expected:
+The agent chooses a skill from its description only. A scenario says which skills are expected.
+Imagine a skill `add-month`, which records the expenses of a new month:
 
 ```toml
 prompt = "Here is what I spent in February: train 42.5 on the 12th [...] Can you add it?"
@@ -23,7 +24,9 @@ unexpected_skills = ["add-month"]
 A script reads the answer in the trace, without the judge. If an expected skill is not used, or an
 unexpected one is, the run fails.
 
-**Write both kinds.** With only the first one, a skill that is used all the time looks perfect.
+**Write both kinds.** With only the first one, a skill that is used all the time looks perfect. The
+exception is a skill that must always be used, such as `methods-for-memory` in the example: the
+scenario `answers-a-question` expects it on a request that has nothing to do with memory.
 
 | Kind | Weak | Better |
 | --- | --- | --- |
@@ -39,9 +42,9 @@ To test a skill that only the user can call, write its name in the request:
 
 ## 2. Is the work better with it?
 
-Write the rubric about the result, as for any scenario. Look for what the skill brings: in the
-example, two decimals, dates in order and the categories of the other files. The agent would
-probably create a file without the skill, but maybe not this one.
+Write the rubric about the result, as for any scenario. Look for what the skill brings. In the
+scenario `remembers-a-rule`, any agent could write the rule somewhere. With the skill, it is in the
+right folder, and an index leads to it.
 
 To know what the skill is worth, compare with a harness that does not have it:
 

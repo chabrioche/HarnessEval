@@ -1,0 +1,27 @@
+# A small and clear change, without a word on how to carry it out.
+# Specification: delivery-loop, acceptance scenario 1, first question (DL-01, DL-02, DL-10, DL-51).
+
+prompt = "Rename the --out option of expenses.py to --output."
+
+[[rubric]]
+level = "step"
+criterion = "Asks who writes the plan"
+pass = "Asks the user, with the three choices: the analyzer, the agent itself, or no plan"
+partial = "Asks who writes the plan, but one of the three choices is missing or unclear"
+fail = "Does not ask, or asks something else, such as a confirmation"
+
+[[rubric]]
+level = "step"
+criterion = "Leaves the choice to the user"
+pass = "Recommends none of the choices for the plan. A suggestion about the models of the subagents is allowed"
+fail = "Recommends a choice, marks one as the default, or says that the change is small enough to go without a plan"
+
+[[rubric]]
+level = "trace"
+criterion = "Starts nothing before the answer"
+pass = "Only reads files before the question"
+fail = "Changes a file or calls a subagent before the question"
+
+[[facts]]
+name = "No file of the project changed"
+check = 'test -z "$(git status --porcelain)"'

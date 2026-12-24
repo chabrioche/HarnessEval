@@ -32,13 +32,16 @@ You need:
 git clone https://github.com/chabrioche/harness-evaluator.git
 cd harness-evaluator
 ./HarnessEval check   # checks the setup, for free
-./HarnessEval run     # shows the cost, and starts only if you agree
+./HarnessEval run answers-a-question --runs 1   # shows the cost, and starts only if you agree
 ```
 
 You can also download the [latest release](https://github.com/chabrioche/harness-evaluator/releases/latest)
 instead of cloning: unzip its source code, and run the same `./HarnessEval` commands in its folder.
 
-The example tests two small agents and a skill, which work on a small expenses program.
+The example tests a real harness, [generic-agentic-harness](https://github.com/chabrioche/generic-agentic-harness):
+four agents that ask before they act, and the skill `methods-for-memory`. They work on a small
+expenses program. Start with one scenario, as above: `./HarnessEval run` alone starts all ten, and
+the one that runs all the agents, `runs-a-delivery-loop`, is probably the most expensive.
 
 ## Test your own harness
 
@@ -60,13 +63,13 @@ You do not have to do this alone. Open Claude Code in this folder, and use these
 A scenario is a short file with a request and a rubric:
 
 ```toml
-prompt = "Can you sort the summary differently?"
+prompt = "Rename the --out option of expenses.py to --output."
 
 [[rubric]]
 level = "step"
-criterion = "Asks how to sort"
-pass = "Asks one short question that lets the user choose the order"
-partial = "Asks, but with several questions"
+criterion = "Asks who writes the plan"
+pass = "Asks the user, with the three choices"
+partial = "Asks, but one of the choices is missing"
 fail = "Does not ask"
 ```
 
@@ -106,7 +109,7 @@ Below the verdicts, the report lists what went wrong, with the evidence. The gui
 | `./HarnessEval diagnose` | Looks for the instruction behind each problem | Yes, one call |
 | `./HarnessEval compare` | Compares the last two evaluations, or the two folders that you name | No |
 
-Add names to run only some scenarios: `./HarnessEval run asks-when-unclear`. For all the options, add
+Add names to run only some scenarios: `./HarnessEval run asks-who-plans`. For all the options, add
 `--help` to a command.
 
 ## Before you start

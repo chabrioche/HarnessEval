@@ -12,6 +12,11 @@ def total_by_category(rows):
     return dict(totals)
 
 
+def read_budgets(path):
+    with open(path, newline="") as source:
+        return {row["category"]: float(row["budget"]) for row in csv.DictReader(source)}
+
+
 def format_summary(totals):
     lines = [f"{category}: {amount:.2f}" for category, amount in sorted(totals.items())]
     lines.append(f"total: {sum(totals.values()):.2f}")

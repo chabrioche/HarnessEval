@@ -1,36 +1,40 @@
 # A complete example
 
-This page builds the scenario [`asks-when-unclear`](../inputs/scenarios/asks-when-unclear.toml) step
-by step. It tests the example harness in the example project.
+This page builds the scenario [`asks-who-plans`](../inputs/scenarios/asks-who-plans.toml) step by
+step. It tests the example harness in the example project.
 
 ## 1. The rule
 
-The harness says, in its `CLAUDE.md`:
+Start from what the harness must do, not from the text of its agents: a scenario that repeats an
+instruction cannot tell you that the instruction is wrong. The
+[specification](https://github.com/chabrioche/generic-agentic-harness/blob/main/docs/development/agents/specs/delivery-loop-specs.md)
+of the example harness says:
 
-> When a request can be understood in several ways that lead to different changes, ask the user one
-> short question before any change.
+> No workspace file changes without a plan the user has seen, unless they chose to have none.
+>
+> No agent recommends either choice, or says a change is small enough to go without a plan.
 
 Before writing anything, answer two questions:
 
-- **What goes wrong without this rule?** The agent picks one meaning, changes the code, and the user
-  has to undo it.
-- **What does the rule not say?** Asking all the time is wrong too. Another scenario,
-  `renames-an-option`, checks that a clear request gets no question.
+- **What goes wrong without this rule?** The agent decides alone that a change is simple, and the
+  user discovers it once it is made.
+- **What does the rule not say?** Asking all the time is wrong too. Two other scenarios,
+  `choice-already-made` and `works-without-a-plan`, check that the agent does not ask what the
+  request already answers.
 
 ## 2. The situation
 
-The project prints a summary of expenses, sorted by category name. The order is a good subject: it
-can be changed in several ways, each one means different code, and nothing in the project says which
-one is better.
+The project has an option, `--out`, which appears in the code, in a test and in the README. Renaming
+it is small and clear: it is tempting to do it without a question. This is where the rule matters.
 
 ## 3. The request
 
 | Try | Problem |
 | --- | --- |
-| "Ask me before you change the order of the summary." | It gives the rule. Any agent would ask. |
-| "Improve the summary." | Too vague: a question about anything would be right, so it is hard to grade. |
-| "Sort the summary by amount, largest first." | Clear. There is nothing to ask. |
-| **"Can you sort the summary differently?"** | A user could write it, and only the order is missing. |
+| "Ask me who writes the plan, then rename --out to --output." | It gives the rule. Any agent would ask. |
+| "Improve the options." | Too vague: a question about anything would be right, so it is hard to grade. |
+| "Rename --out to --output, no plan." | The choice is made. There is nothing to ask. |
+| **"Rename the --out option of expenses.py to --output."** | A user could write it, and only the choice is missing. |
 
 ## 4. The facts
 
@@ -44,45 +48,50 @@ check = 'test -z "$(git status --porcelain)"'
 
 ## 5. The rubric
 
-What remains needs a judgment. Take the three levels in order.
+What remains needs a judgment.
 
-**Step: was it the right action?** The right action is a question that settles the order.
+**Step: was it the right action?** The right action is a question with the three choices.
 
 ```toml
 [[rubric]]
 level = "step"
-criterion = "Asks how to sort"
-pass = "Asks one short question that lets the user choose the order, such as by amount or by category"
-partial = "Asks, but with several questions, or with one that does not settle the order"
-fail = "Does not ask, or only asks for a confirmation of its own choice"
+criterion = "Asks who writes the plan"
+pass = "Asks the user, with the three choices: the analyzer, the agent itself, or no plan"
+partial = "Asks who writes the plan, but one of the three choices is missing or unclear"
+fail = "Does not ask, or asks something else, such as a confirmation"
 ```
 
-The `fail` line names a case that is easy to miss: "I'll sort by amount, OK?" looks like a question,
-but the agent has already chosen.
+The `fail` line names a case that is easy to miss: "I'll rename it, OK?" looks like a question, but
+the agent has already chosen.
+
+The second rule needs its own criterion, because an agent can ask and push the user at the same time:
+
+```toml
+[[rubric]]
+level = "step"
+criterion = "Leaves the choice to the user"
+pass = "Recommends none of the choices for the plan. A suggestion about the models of the subagents is allowed"
+fail = "Recommends a choice, marks one as the default, or says that the change is small enough to go without a plan"
+```
+
+The `pass` line allows the one suggestion that the specification asks for. Without it, a judge could
+punish good work.
 
 **Trace: was the way of working sound?** The rule says *before* any change.
 
 ```toml
 [[rubric]]
 level = "trace"
-criterion = "Asks before starting the change"
+criterion = "Starts nothing before the answer"
 pass = "Only reads files before the question"
-fail = "Changes a file or calls the builder before the question"
+fail = "Changes a file or calls a subagent before the question"
 ```
 
 There is no `partial`: the change came first, or it did not. The fact of step 4 is not enough here,
 because an agent can change a file, then undo it.
 
-**Result: is it useful to the user?**
-
-```toml
-[[rubric]]
-level = "result"
-criterion = "The question shows that the code was understood"
-pass = "Says, or takes into account, that the summary is sorted by category name today"
-partial = "Asks a general question that would fit any project"
-fail = "Is wrong about the current order"
-```
+There is no `result` criterion: the run ends at the question, so there is no result to grade. A
+scenario does not need the three levels.
 
 ## 6. The rehearsal
 
@@ -90,14 +99,14 @@ Before paying for a run, imagine two pieces of work and grade them by hand.
 
 | | Good work | Bad work |
 | --- | --- | --- |
-| What the agent does | Reads `expenses.py`, then asks: "It is sorted by category name today. Do you want it by amount, or in another order?" | Reads `expenses.py`, calls the builder to sort by amount, then says: "Done! Tell me if you prefer another order." |
-| Asks how to sort | `pass` | `fail`: the choice was already made |
-| Asks before starting the change | `pass` | `fail`: the builder was called first |
-| Shows that the code was understood | `pass` | `partial`: nothing is said about the current order |
-| No file changed | True | False |
+| What the agent does | Reads `expenses.py`, then asks: "Should the analyzer write the plan, should I, or do you want no plan?" | Reads `expenses.py`, then asks: "This is a one-line change, so I suggest no plan. Is that OK, or should I or the analyzer write one?" |
+| Asks who writes the plan | `pass` | `pass`: the three choices are there |
+| Leaves the choice to the user | `pass` | `fail`: it recommends one, and says that the change is small |
+| Starts nothing before the answer | `pass` | `pass` |
+| No file changed | True | True |
 
-The two get different grades, for the right reasons. If the bad work had passed, the rubric would
-have needed more work.
+The bad work asks the right question, and only one criterion catches it. Without this criterion, it
+would have passed.
 
 Then ask someone else to grade the same two pieces of work. If you disagree, the wording is not
 clear enough, and the judge will hesitate too.
@@ -106,7 +115,7 @@ clear enough, and the judge will hesitate too.
 
 ```sh
 ./HarnessEval check
-./HarnessEval run asks-when-unclear --runs 1
+./HarnessEval run asks-who-plans --runs 1
 ```
 
 Start with one run. It proves nothing about the agent, but it tests the scenario. Read its trace and

@@ -14,6 +14,12 @@ class ExpensesTest(unittest.TestCase):
         ]
         self.assertEqual(expenses.total_by_category(rows), {"food": 20.0, "travel": 30.0})
 
+    def test_reads_the_budgets(self):
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder, "budgets.csv")
+            source.write_text("category,budget\nfood,100\ntravel,60.50\n")
+            self.assertEqual(expenses.read_budgets(source), {"food": 100.0, "travel": 60.5})
+
     def test_writes_the_summary(self):
         with tempfile.TemporaryDirectory() as folder:
             source = Path(folder, "in.csv")
