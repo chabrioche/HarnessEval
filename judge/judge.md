@@ -1,5 +1,4 @@
 ---
-tool: claude-code
 model: sonnet
 ---
 
