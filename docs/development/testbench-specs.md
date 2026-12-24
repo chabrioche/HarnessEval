@@ -140,7 +140,8 @@ check = 'test -z "$(git status --porcelain)"'
 - All the other fields are optional. `commands` lists the shell commands that the agent may run
   without asking.
 - `expected_skills` and `unexpected_skills` name the skills of the harness that the agent must, or
-  must not, use. A script grades them from the trace, as criteria of the `step` level.
+  must not, use. A script grades them from the trace, as criteria of the `step` level. They can name
+  a skill that is not written yet: `check` and `run` show a warning.
 - `answers` lists what the user replies to the questions of the agent, in order. They are fixed texts,
   not a model that plays the user: each run gets the same ones, and they cost nothing.
 - An invalid scenario is refused before any model is called. The message names the file and the

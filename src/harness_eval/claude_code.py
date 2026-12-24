@@ -68,13 +68,14 @@ def skills(harness):
 def copy_harness(harness, folder):
     """Copies the files of the harness, without the personal ones. Links become files."""
     folder = Path(folder)
+    # An empty harness has a copy too: it is where a harness built from a spec starts.
+    folder.mkdir(parents=True, exist_ok=True)
     ignored = shutil.ignore_patterns(*PERSONAL_FILES)
     for name in HARNESS_FILES:
         source, target = Path(harness) / name, folder / name
         if source.is_dir():
             shutil.copytree(source, target, ignore=ignored, dirs_exist_ok=True)
         elif source.is_file():
-            folder.mkdir(parents=True, exist_ok=True)
             shutil.copy(source, target)
 
 

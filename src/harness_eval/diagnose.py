@@ -2,6 +2,9 @@
 
 import json
 import secrets
+from pathlib import PurePosixPath
+
+from .claude_code import HARNESS_FILES
 
 ATTEMPTS = 2
 CAUSES = {
@@ -26,7 +29,8 @@ Give one lead for each numbered finding:
   - `ignored`: an instruction covers this case clearly, and the agent did not follow it;
   - `elsewhere`: the evidence points to something else than the harness.
 - `file`: the path of the file, as it is given. For `missing`, the file where the instruction
-  belongs. Empty for `elsewhere`.
+  belongs: one that is given, or a new one, which is `CLAUDE.md`, `AGENTS.md` or a Markdown file in
+  `.claude/`. The harness can be empty. Empty for `elsewhere`.
 - `instruction`: the passage of this file, copied exactly and as short as possible. Empty for
   `missing` and `elsewhere`.
 - `hypothesis`: in one or two sentences, how this explains the evidence.
@@ -104,12 +108,21 @@ def problem(answer, findings, harness):
             return "The diagnosis gives a lead without a hypothesis."
         if cause == "elsewhere":
             continue
+        if cause == "missing" and file not in harness:
+            if not _can_be_added(file):
+                return f"The diagnosis names a new file that cannot belong to the harness: {file or 'none'}."
+            continue
         if file not in harness:
             return f"The diagnosis names a file that is not in the harness: {file or 'none'}."
         quote = _flat(lead["instruction"])
         if cause != "missing" and (not quote or quote not in _flat(harness[file])):
             return f"The diagnosis quotes an instruction that is not in {file}."
     return ""
+
+
+def _can_be_added(file):
+    path = PurePosixPath(file)
+    return path.suffix == ".md" and ".." not in path.parts and path.parts[0] in HARNESS_FILES
 
 
 def _flat(text):

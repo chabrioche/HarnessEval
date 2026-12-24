@@ -65,9 +65,11 @@ def diagnosis():
     parts = json.loads(text.split(">\n", 1)[1].rsplit("\n</", 1)[0])
     how = os.environ.get("FAKE_DIAGNOSIS", "good")
     told = args[args.index("--system-prompt") + 1][:20]
-    file, content = next(iter(parts["harness"].items()))
-    leads = [{"number": item["number"], "cause": "ignored", "file": file,
-              "instruction": "Never written" if how == "invented" else content.strip().splitlines()[0],
+    file, content = next(iter(parts["harness"].items()), ("CLAUDE.md", ""))
+    quotes = {"invented": "Never written", "missing": ""}
+    quote = quotes[how] if how in quotes else content.strip().splitlines()[0]
+    leads = [{"number": item["number"], "cause": "missing" if how == "missing" else "ignored", "file": file,
+              "instruction": quote,
               "hypothesis": f"Seen {len(parts['harness'])} files, told: {told}", "change": "Say it first"}
              for item in parts["findings"]]
     print(json.dumps({"is_error": False, "structured_output": {"leads": leads}, "modelUsage": {

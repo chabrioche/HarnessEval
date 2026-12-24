@@ -36,6 +36,15 @@ class DiagnoseTest(unittest.TestCase):
         self.assertEqual(self.problem(lead(1), lead(2, cause="missing", instruction="")), "")
         self.assertTrue(self.problem(lead(1), lead(2, cause="missing", instruction="", file="")))
 
+    def test_a_missing_instruction_can_go_in_a_new_file_of_the_harness(self):
+        def new(file):
+            return self.problem(lead(1), lead(2, cause="missing", instruction="", file=file))
+
+        for file in ("AGENTS.md", ".claude/agents/builder.md", ".claude/skills/add-month/SKILL.md"):
+            self.assertEqual(new(file), "")
+        for file in ("README.md", ".claude/settings.json", ".claude/../../x.md", "/CLAUDE.md", ".claude"):
+            self.assertIn("belong", new(file))
+
     def test_the_cause_can_be_outside_the_harness(self):
         self.assertEqual(self.problem(lead(1), lead(2, cause="elsewhere", file="", instruction="")), "")
         self.assertTrue(self.problem(lead(1), lead(2, cause="elsewhere", hypothesis="")))

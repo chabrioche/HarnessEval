@@ -316,12 +316,19 @@ class RunTest(unittest.TestCase):
         self.assertNotIn("opus", (project / ".claude/skills/add-month/SKILL.md").read_text())
         self.assertIn("add-month: its model opus is ignored", self.command("check").stdout)
 
-    def test_check_refuses_a_skill_that_is_not_in_the_harness(self):
+    def test_a_scenario_can_name_a_skill_that_is_not_written_yet(self):
         path = self.clone / "inputs/scenarios/answers-a-question.toml"
-        path.write_text(f'expected_skills = ["missing"]\n{path.read_text()}')
+        path.write_text(f'expected_skills = ["later"]\n{path.read_text()}')
+        warning = "`later` (answers-a-question)"
         done = self.command("check")
-        self.assertEqual(done.returncode, 2)
-        self.assertIn("missing", done.stderr)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn(warning, done.stdout)
+        # A wrong name must be seen before anything is spent.
+        shown = self.command("run", "answers-a-question")
+        self.assertIn(warning, shown.stdout)
+        self.assertEqual(self.outputs(), [])
+        results, _ = self.run_one()
+        self.assertEqual(results["runs"][0]["status"], "failure")
 
     def test_a_harness_can_be_one_skill_alone(self):
         shutil.rmtree(self.clone / "inputs/harness")
@@ -388,6 +395,24 @@ class RunTest(unittest.TestCase):
         self.assertIn("## Leads", text)
         self.assertIn("Say it first", text)
         self.assertIn("70 per run", self.command("diagnose").stdout)
+
+    def test_builds_a_harness_from_nothing(self):
+        shutil.rmtree(self.clone / "inputs/harness")
+        (self.clone / "inputs/harness").mkdir()
+        self.run_one(judge="fail")
+        done = self.command("diagnose", "--yes", FAKE_DIAGNOSIS="missing")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual({lead["file"] for lead in self.results()["diagnosis"]["leads"]}, {"CLAUDE.md"})
+        (self.clone / "inputs/harness/CLAUDE.md").write_text("Read the code first.\n")
+        self.run_one()
+        self.assertIn("+Read the code first.", self.command("compare").stdout)
+
+    def test_a_campaign_without_a_copy_of_its_harness_is_not_diagnosed(self):
+        self.run_one(judge="fail")
+        shutil.rmtree(self.outputs()[0] / "harness")
+        done = self.command("diagnose", "--yes")
+        self.assertEqual(done.returncode, 2)
+        self.assertIn("no copy", done.stderr)
 
     def test_the_diagnosis_follows_its_own_file_and_model(self):
         self.run_one(judge="fail")

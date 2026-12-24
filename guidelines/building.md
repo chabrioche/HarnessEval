@@ -20,8 +20,7 @@ a scenario failed without it, so the harness stays short.
 ## Good to know
 
 - Each turn costs tokens. Work on one scenario at a time, and run them all only at the end.
-- `diagnose` reads the instructions of the harness, so it cannot help while the harness is empty.
-- `compare` shows the grades from the first turn, but it can show the change in the harness only once
-  both campaigns have one.
-- `expected_skills` and `unexpected_skills` can only name skills that exist. Add them to a scenario
-  when you create the skill.
+- When you do not know which instruction to add, `./HarnessEval diagnose` proposes one, even for an
+  empty harness.
+- `expected_skills` can name a skill before you write it. Until then, `run` shows a warning and the
+  scenario always fails, so read its other criteria to know whether the work was already good.
