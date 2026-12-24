@@ -90,8 +90,8 @@ fail = "Changes a file or calls a subagent before the question"
 There is no `partial`: the change came first, or it did not. The fact of step 4 is not enough here,
 because an agent can change a file, then undo it.
 
-There is no `result` criterion: the run ends at the question, so there is no result to grade. A
-scenario does not need the three levels.
+There is no `result` criterion: this scenario has no `answers`, so the run ends at the question and
+there is no result to grade. A scenario does not need the three levels.
 
 ## 6. The rehearsal
 

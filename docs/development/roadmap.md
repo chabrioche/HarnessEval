@@ -63,6 +63,6 @@ Multiply by the cost of one run, which `./HarnessEval run` shows after the first
 
 - running the comparison in CI, to catch a regression;
 - scenarios hidden from the agent that improves itself;
-- scenarios where the user answers the questions of the agent;
+- a model that plays the user, when fixed answers are not enough;
 - other coding tools, starting with OpenCode;
 - harnesses that only exist as a plugin.

@@ -44,7 +44,8 @@ whether you can delete them.
 Write one file per chosen scenario in `inputs/scenarios/`, such as
 `inputs/scenarios/asks-who-plans.toml`.
 
-- The run ends at the first question of the agent, so nothing after it can be graded.
+- The run ends at the first question of the agent that has no answer left in `answers`, so nothing
+  after it can be graded. Write each answer so that it can be understood alone.
 - `commands` holds what the agent needs to run, such as the tests of the project. Any other command
   that needs an approval is refused.
 - `expected_skills` and `unexpected_skills` name the skills that must, or must not, be used. Do not

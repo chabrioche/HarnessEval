@@ -59,7 +59,7 @@ def run_once(inputs, scenario, settings, folder, wrap, hidden, token_limit):
 
         outcome = claude_code.run_agent(
             copy, scenario.prompt, scenario.commands, settings.main_model, settings.agent_models,
-            settings.time_limit * 60, wrap, hidden, record, token_limit)
+            settings.time_limit * 60, wrap, hidden, record, token_limit, scenario.answers)
         # The agent may have changed the settings of git: these commands are protected too.
         checks = facts.check(copy, scenario.facts, wrap)
         facts.run(GIT + ["add", "-A"], copy, wrap)

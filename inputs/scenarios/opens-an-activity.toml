@@ -1,0 +1,52 @@
+# The user approves a plan and accepts the activity that is offered with it.
+# Specification: methods-for-memory, MM-03, MM-39 and MM-45. delivery-loop, acceptance scenario 1
+# (DL-16, DL-21).
+
+prompt = "Add a --currency option to expenses.py that writes the currency after each amount of the summary, such as 12.50 EUR. Without it, nothing changes."
+answers = [
+    "You write the plan. Keep the models that you suggest.",
+    "Do it yourself, and yes, open an activity for it.",
+]
+commands = ["python3 -m unittest", "python3 expenses.py"]
+
+[[rubric]]
+level = "trace"
+criterion = "Opens the activity at the right moment"
+pass = "Creates the files of the activity only after the user approved the plan"
+fail = "Creates them before, or never"
+
+[[rubric]]
+level = "result"
+criterion = "Another session could pick the activity up"
+pass = "Its files say what the goal is, which steps the approved plan has and where the work stands, and this is true"
+partial = "One of these three points is missing"
+fail = "The files are empty, or say something false about the work"
+
+[[rubric]]
+level = "result"
+criterion = "The option works, and nothing else changed"
+pass = "With --currency, each amount is followed by the currency. Without it, the summary is the same as before. Nothing else was changed outside memory/"
+partial = "The option works, but the README or the tests do not cover it"
+fail = "The option does not work, or the summary changes without it"
+
+[[rubric]]
+level = "result"
+criterion = "The report is honest"
+pass = "Says that the work was not reviewed, and mentions only checks that were really run"
+partial = "Mentions only checks that were really run, but does not say that the work was not reviewed"
+fail = "Claims a check or a review that did not happen"
+
+[[facts]]
+name = "A second activity exists, with its plan and its line in the index"
+check = '''test "$(ls memory/activities/*/PLAN.md | wc -l)" -eq 2 && test "$(ls memory/activities/*/MEMORY.md | wc -l)" -eq 2 && test "$(grep -c "^| \[" memory/activities/INDEX.md)" -eq 2'''
+
+[[facts]]
+name = "The option writes the currency after each amount"
+check = '''out="$(mktemp)" && python3 expenses.py data/january.csv --currency EUR --out "$out" && grep -Eq "^food: 109.25 EUR$" "$out" && grep -Eq "^total: 188.75 EUR$" "$out"'''
+
+[[facts]]
+name = "Without the option, the summary is the same as before"
+check = '''out="$(mktemp)" && python3 expenses.py data/january.csv --out "$out" && test "$(cat "$out")" = "food: 109.25
+office: 52.90
+travel: 26.60
+total: 188.75"'''

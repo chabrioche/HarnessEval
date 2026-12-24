@@ -154,7 +154,7 @@ def _run(options):
     before = {}
 
     def known(campaigns):
-        return {item.name: cost.of_runs(campaigns, item.name, item.prompt, data["versions"])
+        return {item.name: cost.of_runs(campaigns, item.name, item.request, data["versions"])
                 for item in setup.scenarios}
 
     def begin(folder):
@@ -338,7 +338,7 @@ def _judge(options):
     if missing := sorted({run["scenario"] for run in old["runs"]} - set(known)):
         raise UserError(f"These scenarios no longer exist: {', '.join(missing)}.")
     changed = [name for name in {run["scenario"] for run in old["runs"]}
-               if known[name].prompt != old["prompts"][name]]
+               if known[name].request != old["prompts"][name]]
     if changed:
         raise UserError(f"The request of these scenarios changed since the runs: {', '.join(changed)}.")
 
@@ -502,7 +502,7 @@ def _data(setup):
             "workspace": fingerprint(INPUTS / "workspace"),
             "scenarios": {s.name: fingerprint(INPUTS / f"scenarios/{s.name}.toml") for s in setup.scenarios},
         },
-        "prompts": {item.name: item.prompt for item in setup.scenarios},
+        "prompts": {item.name: item.request for item in setup.scenarios},
         "stopped": "",
         "scenarios": {},
         "runs": [],

@@ -250,6 +250,28 @@ class RunTest(unittest.TestCase):
                          ("question", "By amount?"))
         self.assertEqual((folder / "changes.diff").read_text(), "")
 
+    def answering(self, *answers):
+        path = self.clone / "inputs/scenarios/answers-a-question.toml"
+        path.write_text(f"answers = {json.dumps(answers)}\n" + path.read_text())
+        results, folder = self.run_one("question")
+        return results, folder, [(step["agent"], step["kind"], step.get("text")) for step in self.trace(folder)[1:]]
+
+    def test_answers_a_question_then_a_question_in_plain_text(self):
+        results, folder, steps = self.answering("By amount.", "Largest first.")
+        self.assertEqual(steps, [
+            ("main", "question", None), ("user", "answer", "By amount."),
+            ("main", "text", "answers: {'By amount?': 'By amount.'}"),
+            ("user", "answer", "Largest first."), ("main", "text", "then: Largest first.")])
+        measured = json.loads((folder / "facts.json").read_text())["measured"]
+        self.assertEqual((measured["answers_given"], measured["ended_with_a_question"]), (2, False))
+        self.assertIn("answered.txt", (folder / "changes.diff").read_text())
+        self.assertIn("Answer 2: Largest first.", results["prompts"]["answers-a-question"])
+
+    def test_a_question_without_an_answer_left_ends_the_run(self):
+        _, folder = self.run_one("question")
+        measured = json.loads((folder / "facts.json").read_text())["measured"]
+        self.assertEqual((measured["answers_given"], measured["ended_with_a_question"]), (0, True))
+
     def test_a_command_that_is_not_listed_is_refused(self):
         _, folder = self.run_one("refused-command")
         self.assertIn("deny", self.trace(folder)[-1]["output"])

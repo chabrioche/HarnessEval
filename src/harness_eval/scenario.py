@@ -2,14 +2,14 @@
 
 import re
 import tomllib
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import UserError
 
 LEVELS = ("step", "trace", "result")
 GRADES = ("pass", "partial", "fail")
-LISTS = ("facts", "commands", "expected_skills", "unexpected_skills")
+LISTS = ("facts", "commands", "expected_skills", "unexpected_skills", "answers")
 
 
 @dataclass(frozen=True)
@@ -21,6 +21,12 @@ class Scenario:
     commands: list[str]
     expected_skills: list[str]
     unexpected_skills: list[str]
+    answers: list[str] = field(default_factory=list)
+
+    @property
+    def request(self):
+        """All that the user says. Two versions of a scenario are the same work only if it is equal."""
+        return "\n\n".join([self.prompt, *(f"Answer {n}: {text}" for n, text in enumerate(self.answers, 1))])
 
 
 def load_all(folder, names=()):
@@ -63,13 +69,13 @@ def load(path):
     for number, item in enumerate(facts, 1):
         _keys(item, {"name", "check"}, set(), f"facts {number}: ", refuse)
 
-    commands, expected, unexpected = (_texts(data, key, refuse) for key in LISTS[1:])
+    commands, expected, unexpected, answers = (_texts(data, key, refuse) for key in LISTS[1:])
     for command in commands:
         if re.search(r"[()*\n]", command):
             refuse(f"`commands` cannot contain parentheses, `*` or line breaks: {command!r}.")
     if both := set(expected) & set(unexpected):
         refuse(f"`{min(both)}` is in both `expected_skills` and `unexpected_skills`.")
-    return Scenario(path.stem, data["prompt"], rubric, facts, commands, expected, unexpected)
+    return Scenario(path.stem, data["prompt"], rubric, facts, commands, expected, unexpected, answers)
 
 
 def _texts(data, key, refuse):
