@@ -185,6 +185,10 @@ script copies `inputs/workspace/` and `inputs/harness/`.
   model, protected file changed: the setup is at fault. The run is reported, and never counted as a
   failure of the agent.
 - **Recorded runs.** Every run is recorded, so it can be graded again without paying for it again.
+- **Continuing.** `--continue` goes on with a campaign that was stopped, and keeps the runs that it
+  already has. It refuses when the harness, the workspace, a scenario, the judge or a model changed,
+  because the runs would no longer test the same thing. A new version of Claude Code is accepted,
+  and each run records its own.
 - **When something is wrong.** After three unusable runs in a row, the script stops, because the
   setup needs the user.
 
@@ -281,8 +285,8 @@ measures, and never estimates:
 - **A budget for the campaign**, if the user sets one. The script refuses to start runs that can
   exceed it.
 - **Agreements.** `--yes` accepts the cost that is shown, and nothing more: when it was unknown, the
-  script stops after the first runs, or asks if someone is there to answer. `--accept-any-cost`
-  never asks, for a CI. Only the limits then stop the runs.
+  script stops after the first runs, or asks if someone is there to answer. `--continue` then does
+  the others. `--accept-any-cost` never asks, for a CI. Only the limits then stop the runs.
 - The same rules apply to `./HarnessEval judge`, where only the judge costs something.
 - The report gives the cost of the agent and the cost of the judge.
 

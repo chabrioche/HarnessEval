@@ -113,7 +113,6 @@ class RunTest(unittest.TestCase):
         self.assertIn("165 per run", done.stdout)
         self.assertIn("330 tokens", done.stdout)
         self.assertEqual(len(self.results()["runs"]), 1)
-        self.assertIn("--accept-any-cost", self.results()["stopped"])
         # The cost is known now, so the same command goes to the end.
         self.command("run", "answers-a-question", "--runs", "3", "--yes")
         self.assertEqual([run["number"] for run in self.results()["runs"]], [1, 2, 3])
@@ -330,6 +329,80 @@ class RunTest(unittest.TestCase):
                 record=lambda step: None)
         self.assertIn("Time limit", outcome["problem"])
         self.assertGreater(outcome["tokens"], 1000)
+
+    def stop_after_the_first_run(self, *args):
+        self.command("run", "answers-a-question", "--runs", "3", "--yes", *args)
+        self.assertEqual(len(self.results()["runs"]), 1)
+
+    def test_continues_a_campaign_without_paying_its_first_run_again(self):
+        self.stop_after_the_first_run()
+        first = self.results()["runs"][0]
+        self.assertIn("run --continue --yes", self.results()["stopped"])
+        shown = self.command("run", "--continue")
+        self.assertIn("165 per run, from 1 run\n", shown.stdout)
+        self.assertIn("330 tokens", shown.stdout)
+        self.assertEqual(len(self.results()["runs"]), 1)
+        done = self.command("run", "--continue", "--yes")
+        self.assertEqual(len(self.outputs()), 1, done.stderr)
+        results = self.results()
+        self.assertEqual([run["number"] for run in results["runs"]], [1, 2, 3])
+        self.assertEqual((results["runs"][0], results["stopped"]), (first, ""))
+        self.assertIn("3 of 3", (self.outputs()[0] / "report.md").read_text())
+
+    def test_a_finished_campaign_cannot_be_continued(self):
+        self.run_one()
+        done = self.command("run", "--continue", "--yes")
+        self.assertEqual(done.returncode, 2)
+        self.assertIn("finished", done.stderr)
+
+    def test_a_campaign_cannot_be_continued_when_what_it_tests_changed(self):
+        for path, old, new, expected in (
+                ("harness/CLAUDE.md", "\n", "\nx\n", "the harness"),
+                ("workspace/README.md", "\n", "\nx\n", "the workspace"),
+                ("judge/judge.md", "\n", "\nx\n", "the instructions of the judge"),
+                ("scenarios/answers-a-question.toml", "Reads expenses.py", "Reads it", "the scenario"),
+                ("config.toml", 'default = "sonnet"', 'default = "opus"', "the model of the main agent"),
+                ("config.toml", '[models.agents]', '[models.agents]\nbuilder = "opus"', "builder")):
+            with self.subTest(expected):
+                shutil.rmtree(self.clone / "outputs", ignore_errors=True)
+                self.stop_after_the_first_run()
+                path = self.clone / "inputs" / path
+                before = path.read_text()
+                path.write_text(before.replace(old, new, 1))
+                done = self.command("run", "--continue", "--yes")
+                path.write_text(before)
+                self.assertEqual(done.returncode, 2, done.stdout)
+                self.assertIn(expected, done.stderr)
+                self.assertEqual(len(self.results()["runs"]), 1)
+
+    def test_continuing_keeps_the_options_of_the_campaign(self):
+        self.stop_after_the_first_run("--model", "opus", "--judges", "3", "--target", "40")
+        self.command("run", "--continue", self.outputs()[0].name, "--yes")
+        results = self.results()
+        self.assertEqual((len(results["runs"]), results["target"]), (3, 40))
+        self.assertIn("opus", str(results["runs"][2]["models"]["main"]))
+        done = self.command("run", "--continue", "--runs", "9")
+        self.assertIn("--runs", done.stderr)
+
+    def test_continues_after_an_interrupted_run(self):
+        self.stop_after_the_first_run()
+        partial = self.outputs()[0] / "runs/answers-a-question-02"
+        partial.mkdir()
+        (partial / "trace.jsonl").write_text("{")
+        self.command("run", "--continue", "--yes")
+        self.assertEqual(len(self.results()["runs"]), 3)
+
+    def test_continues_to_grade_again(self):
+        self.command("run", "answers-a-question", "--runs", "3", "--accept-any-cost")
+        path = self.clone / "inputs/config.toml"
+        path.write_text(path.read_text().replace('judge.md"\nmodel = "sonnet"', 'judge.md"\nmodel = "opus"'))
+        self.command("judge", "--yes")
+        self.assertEqual(len(self.results()["runs"]), 1)
+        self.assertIn("judge --continue --yes", self.results()["stopped"])
+        self.assertIn("judge", self.command("run", "--continue", "--yes").stderr)
+        self.command("judge", "--continue", "--yes")
+        self.assertEqual(len(self.outputs()), 2)
+        self.assertEqual([run["number"] for run in self.results()["runs"]], [1, 2, 3])
 
     def test_the_agent_cannot_reach_the_clone(self):
         _, folder = self.run_one("attack")

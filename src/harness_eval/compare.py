@@ -28,7 +28,7 @@ def write_markdown(old_folder, old, new_folder, new):
     common = [name for name in new["scenarios"] if name in old["scenarios"]]
     lines = [f"# From {old_name} to {new_name}", ""]
 
-    others = _other_changes(old["versions"], new["versions"], common)
+    others = other_changes(old["versions"], new["versions"], common)
     if others:
         lines += ["**Something else than the harness changed**, and can explain a difference:", ""]
         lines += [*(f"- {change}" for change in others), ""]
@@ -81,7 +81,8 @@ def _tokens(campaign, scenario):
     return f"{round(sum(tokens) / len(tokens)):,}" if tokens else "?"
 
 
-def _other_changes(old, new, scenarios):
+def other_changes(old, new, scenarios):
+    """What changed besides the harness, between two campaigns."""
     changes = []
     for key, label in (("main_model", "the model of the main agent"), ("judge_model", "the model of the judge"),
                        ("judge_count", "the number of judges"), ("claude_code", "Claude Code"),
