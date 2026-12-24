@@ -97,6 +97,11 @@ def main():
         trace = [json.loads(line) for line in (results / run["folder"] / "trace.jsonl").read_text().splitlines()]
         changes = (results / run["folder"] / "changes.diff").read_text()
         seen = list(requests)
+        # Set by a session of Claude Code that does not let its children accept changes.
+        subprocess.run(command, env={**env, "CLAUDE_CODE_BRIDGE_CHILD_HELD_TO_AUTO": "1"},
+                       stdin=subprocess.DEVNULL, capture_output=True, timeout=300)
+        latest = max((clone / "outputs").iterdir())
+        held = json.loads((latest / "results.json").read_text())["runs"][0]
         subprocess.run([*command, "--token-limit", "2500"], env=env, stdin=subprocess.DEVNULL,
                        capture_output=True, timeout=300)
         latest = max((clone / "outputs").iterdir())
@@ -127,6 +132,7 @@ def main():
         "the judge has no tool of its own": bool(judge) and {t["name"] for t in judge[0]["tools"]} <= {"StructuredOutput", "DeferredToolPlaceholder"},
         "a run stops at the token limit": "Token limit" in limited["reason"] and 2500 <= limited["tokens"] < 5000
         and run["tokens"] > 5000,
+        "a run stops when changes would be refused": "refuse every change" in held["reason"] and held["tokens"] == 0,
         "the judge does not see the harness": "two agents help you" not in json.dumps(judge),
     }
     if "--verbose" in sys.argv:

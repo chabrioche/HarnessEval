@@ -65,7 +65,8 @@ def agent():
     names = [path.stem for path in Path(".claude/agents").glob("*.md")]
     if case == "no-harness":
         names = []
-    send(type="system", subtype="init", model=model, agents=names, claude_code_version="2.1.358")
+    send(type="system", subtype="init", model=model, agents=names, claude_code_version="2.1.358",
+         permissionMode="default" if os.environ.get("FAKE_AGENT") == "held" else "acceptEdits")
     if case == "signed-out":
         finish(is_error=True, result="Not logged in")
         return
