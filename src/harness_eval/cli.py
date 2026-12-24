@@ -8,8 +8,8 @@ from datetime import datetime
 from pathlib import Path
 
 from . import (
-    INPUTS, OUTPUTS, ROOT, UserError, __version__, claude_code, config, cost, protect, report, runner,
-    scenario,
+    INPUTS, OUTPUTS, ROOT, UserError, __version__, claude_code, compare, config, cost, protect, report,
+    runner, scenario,
 )
 
 # After this many unusable runs in a row, the setup needs the user.
@@ -46,6 +46,12 @@ def _parser():
     judge = commands.add_parser("judge", help="grade recorded runs again, without running the agent")
     judge.add_argument("results", nargs="?", help="folder in outputs/ (default: the latest)")
     judge.set_defaults(action=_judge)
+
+    comparison = commands.add_parser("compare", help="show what changed between two campaigns")
+    comparison.add_argument("before", nargs="?", help="folder in outputs/ (default: the one before the latest)")
+    comparison.add_argument("after", nargs="?", help="folder in outputs/ (default: the latest)")
+    comparison.set_defaults(action=_compare)
+
     for command in (run, judge):
         command.add_argument("--judges", type=int, help="number of judges")
         command.add_argument("--yes", action="store_true", help="accept the estimated cost")
@@ -126,6 +132,7 @@ def _run(options):
     folder = _new_folder()
     data = _data(setup, folder)
     before = protect.protected(ROOT)
+    claude_code.copy_harness(INPUTS / "harness", folder / "harness")
     spent = unusable = 0
     try:
         for item in setup.scenarios:
@@ -164,12 +171,9 @@ def _one_run(setup, item, number, folder):
 
 
 def _judge(options):
-    recorded = sorted(path.parent for path in OUTPUTS.glob("*/results.json"))
-    if options.results:
-        recorded = [path for path in recorded if path.name == Path(options.results).name]
-    if not recorded:
+    if not (recorded := _recorded()):
         raise UserError("There is no recorded run to grade.")
-    source = recorded[-1]
+    source = _campaign(options.results) if options.results else recorded[-1]
     old = report.read(source)
     setup = Setup(judges=options.judges)
     settings = setup.settings
@@ -189,7 +193,9 @@ def _judge(options):
     _agree(options.yes)
 
     folder = _new_folder()
-    shutil.copytree(source / "runs", folder / "runs")
+    for name in ("runs", "harness"):
+        if (source / name).is_dir():
+            shutil.copytree(source / name, folder / name)
     data = {**_data(setup, folder), "graded_again_from": source.name, "target": old["target"]}
     for name in ("main_model", "agent_models", "claude_code", "harness", "workspace"):
         data["versions"][name] = old["versions"][name]
@@ -205,6 +211,30 @@ def _judge(options):
     except KeyboardInterrupt:
         data["stopped"] = "Interrupted by the user."
     return _finish(folder, data, data["target"])
+
+
+def _compare(options):
+    recorded = _recorded()
+    if len(recorded) < 2:
+        raise UserError("It takes two recorded campaigns to compare them.")
+    before = _campaign(options.before) if options.before else recorded[-2]
+    after = _campaign(options.after) if options.after else recorded[-1]
+    if before == after:
+        raise UserError(f"Choose two different campaigns: {before.name} is the latest.")
+    text, worse = compare.write_markdown(before, report.read(before), after, report.read(after))
+    print(text)
+    return 1 if worse else 0
+
+
+def _recorded():
+    return sorted(path.parent for path in OUTPUTS.glob("*/results.json"))
+
+
+def _campaign(name):
+    folder = OUTPUTS / Path(name).name
+    if folder not in _recorded():
+        raise UserError(f"There is no campaign named {folder.name} in outputs/.")
+    return folder
 
 
 def _agree(yes):

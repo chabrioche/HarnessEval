@@ -15,8 +15,9 @@ Each step is one pull request or one trial, and starts when the previous one is 
 | 1. The whole chain | `./HarnessEval check`, `run` and `judge`: recorded runs, grades with evidence, verdict, report, estimate and budget | 0 |
 | 2. The two skills | An agent fills in the project and the scenarios for a new harness | One session to try them, not measured yet |
 | 3. First real run | Proof that the whole chain works, with one run | About 44,000, plus the judge |
-| 4. The diagnosis | `./HarnessEval diagnose` | 0 |
-| 5. The removed rule | Proof that the testbench finds a defect: 4 runs with the rule, 4 without | About 350,000, plus the judge |
+| 4. The comparison | A copy of the harness in each campaign, and `./HarnessEval compare` | 0 |
+| 5. The diagnosis | `./HarnessEval diagnose` | 0 |
+| 6. The removed rule | Proof that the testbench finds a defect: 4 runs with the rule, 4 without | About 350,000, plus the judge |
 
 No real run starts without an estimate and an explicit agreement. The estimates assume about 44,000
 tokens per agent run, the average of 12 runs of one harness on Opus. Another harness or another
@@ -37,8 +38,10 @@ model can use a different number.
 2. **The two skills:** from a new harness, an agent has filled in the project and a scenario in a
    way that the user accepts.
 3. **First real run:** the recorded traces replace the made-up data of the tests.
-4. **The diagnosis:** each finding comes with the instruction that may cause it, given as a lead.
-5. **The removed rule:** without the rule, the criterion that covers it gets worse grades, and the
+4. **The comparison:** it shows the change in the harness next to the change in the grades, and
+   never calls a gap clear when chance can explain it.
+5. **The diagnosis:** each finding comes with the instruction that may cause it, given as a lead.
+6. **The removed rule:** without the rule, the criterion that covers it gets worse grades, and the
    diagnosis names the rule. The same runs are then graded twice, and compared with the grades of a
    human, to evaluate the judge.
 
@@ -57,7 +60,7 @@ when every run succeeds:
 
 ## Later
 
-- the automatic comparison of two versions, to catch a regression;
+- running the comparison in CI, to catch a regression;
 - scenarios hidden from the agent that improves itself;
 - scenarios where the user answers the questions of the agent;
 - other coding tools, starting with OpenCode;

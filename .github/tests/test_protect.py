@@ -18,6 +18,11 @@ class FingerprintTest(unittest.TestCase):
             names = [Path(p).name for p in protect.changed(before, protect.fingerprints([root]))]
             self.assertEqual(names, ["added", "changed", "deleted"])
 
+    def test_ignores_the_files_that_macos_adds(self):
+        with tempfile.TemporaryDirectory() as folder:
+            (Path(folder) / ".DS_Store").write_text("x")
+            self.assertEqual(protect.fingerprints([folder]), {})
+
     def test_a_deleted_folder_is_a_change(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder) / "harness"

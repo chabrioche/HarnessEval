@@ -65,20 +65,26 @@ def skills(harness):
     return found
 
 
+def copy_harness(harness, folder):
+    """Copies the files of the harness, without the personal ones. Links become files."""
+    folder = Path(folder)
+    ignored = shutil.ignore_patterns(*PERSONAL_FILES)
+    for name in HARNESS_FILES:
+        source, target = Path(harness) / name, folder / name
+        if source.is_dir():
+            shutil.copytree(source, target, ignore=ignored, dirs_exist_ok=True)
+        elif source.is_file():
+            folder.mkdir(parents=True, exist_ok=True)
+            shutil.copy(source, target)
+
+
 def install_harness(harness, project, models):
     """Copies the harness into the project, and applies the chosen models in the copy.
 
     A skill has no model of its own: it uses the one of the agent that calls it.
     """
     project = Path(project)
-    ignored = shutil.ignore_patterns(*PERSONAL_FILES)
-    for name in HARNESS_FILES:
-        source, target = Path(harness) / name, project / name
-        if source.is_dir():
-            shutil.copytree(source, target, ignore=ignored, dirs_exist_ok=True)
-        elif source.is_file():
-            project.mkdir(parents=True, exist_ok=True)
-            shutil.copy(source, target)
+    copy_harness(harness, project)
     for path in (project / ".claude/agents").rglob("*.md"):
         text = path.read_text(encoding="utf-8")
         name = _field(_header(text), "name")

@@ -31,6 +31,19 @@ The report is in `outputs/`, and the guidelines explain [how to read it](guideli
 grade the same runs again, for example after a change in a rubric, use `./HarnessEval judge`: it
 does not run the agent again.
 
+## Compare two versions of your harness
+
+Each campaign keeps a copy of the harness that it tested, in its folder of `outputs/`. Change one
+thing in your harness, run the same scenarios again, then:
+
+```sh
+./HarnessEval compare                  # the last two campaigns
+./HarnessEval compare BEFORE AFTER     # two folders of outputs/
+```
+
+It shows what changed in the harness next to what changed in the grades, and says when chance alone
+can explain the difference. It calls no model.
+
 ## Before you start
 
 - **It uses your Claude account.** A run of an agent takes tens of thousands of tokens. Nothing
