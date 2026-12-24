@@ -17,3 +17,7 @@ default = "sonnet"        # the main agent, and the subagents not listed below
 file = "judge/judge.md"
 model = "sonnet"
 count = 1                 # number of judges
+
+[diagnosis]               # only used by ./HarnessEval diagnose
+file = "diagnosis/diagnosis.md"
+model = "sonnet"

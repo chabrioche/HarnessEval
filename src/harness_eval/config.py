@@ -8,9 +8,10 @@ from pathlib import Path
 from . import UserError
 
 KNOWN = {
-    "": {"runs", "target", "time_limit", "token_limit", "budget", "models", "judge"},
+    "": {"runs", "target", "time_limit", "token_limit", "budget", "models", "judge", "diagnosis"},
     "models": {"default", "main", "agents"},
     "judge": {"file", "model", "count"},
+    "diagnosis": {"file", "model"},
 }
 
 
@@ -27,6 +28,8 @@ class Settings:
     judge_file: Path
     judge_model: str
     judge_count: int
+    diagnosis_file: Path
+    diagnosis_model: str
 
 
 def load(inputs, agents, runs=None, target=None, budget=None, model=None, judges=None,
@@ -40,9 +43,9 @@ def load(inputs, agents, runs=None, target=None, budget=None, model=None, judges
     except (tomllib.TOMLDecodeError, UnicodeDecodeError) as error:
         raise UserError(f"config.toml cannot be read: {error}") from None
 
-    models, judge = _table(data, "models"), _table(data, "judge")
+    models, judge, diagnosis = (_table(data, name) for name in ("models", "judge", "diagnosis"))
     assigned = _table(models, "agents", "models.agents")
-    for prefix, table in (("", data), ("models", models), ("judge", judge)):
+    for prefix, table in (("", data), ("models", models), ("judge", judge), ("diagnosis", diagnosis)):
         for key in table:
             if key not in KNOWN[prefix]:
                 name = f"{prefix}.{key}" if prefix else key
@@ -53,8 +56,10 @@ def load(inputs, agents, runs=None, target=None, budget=None, model=None, judges
 
     default = _model("models.default", model or models.get("default", "sonnet"))
     judge_file = Path(inputs) / judge.get("file", "judge/judge.md")
-    if not judge_file.is_file():
-        raise UserError(f"config.toml: the file of the judge does not exist: {judge_file}")
+    diagnosis_file = Path(inputs) / diagnosis.get("file", "diagnosis/diagnosis.md")
+    for name, file in (("judge", judge_file), ("diagnosis", diagnosis_file)):
+        if not file.is_file():
+            raise UserError(f"config.toml: the file of the {name} does not exist: {file}")
     budget = data.get("budget") if budget is None else budget
     return Settings(
         runs=_number("runs", data.get("runs", 4) if runs is None else runs, 1, 1000),
@@ -71,6 +76,8 @@ def load(inputs, agents, runs=None, target=None, budget=None, model=None, judges
         judge_file=judge_file,
         judge_model=_model("judge.model", judge.get("model", "sonnet")),
         judge_count=_number("judge.count", judge.get("count", 1) if judges is None else judges, 1, 9),
+        diagnosis_file=diagnosis_file,
+        diagnosis_model=_model("diagnosis.model", diagnosis.get("model", "sonnet")),
     )
 
 
