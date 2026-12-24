@@ -143,10 +143,10 @@ The limits apply to everything they start: commands, subagents and hooks.
 | macOS | `sandbox-exec`, with a rule that denies reading and writing the clone | Nothing |
 | Linux | `bwrap`, which shows an empty, read-only folder in its place | The `bubblewrap` package |
 
-If `inputs/harness/` or `inputs/workspace/` is a link to another folder, this folder is protected
-too. The script itself stays outside, so it can write the results. A SHA-256 fingerprint of each
-protected file, before the campaign and after each run, reveals what a blocked path would have
-missed. A change made by the user during a campaign stops it too.
+The files and folders that `inputs/` uses through links are protected too, wherever they are. The
+script itself stays outside, so it can write the results. A SHA-256 fingerprint of each protected
+file, before the campaign and after each run, reveals what a blocked path would have missed. A
+change made by the user during a campaign stops it too.
 
 ## Grading a run
 

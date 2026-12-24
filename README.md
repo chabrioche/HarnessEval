@@ -42,33 +42,56 @@ does not run the agent again.
 - **`inputs/harness/` is tracked by git.** If you push your clone to a public repository, your
   harness is public too.
 
-## How I use in my own workspace
+## How I use it in my own workspace
+
+My harness lives in its own repository. I link its files into `inputs/harness/` instead of copying
+them, so HarnessEval always tests the current version:
 
 ```txt
 HarnessEval/
-├── HarnessEval 
-├── inputs/ 
+├── HarnessEval
+├── inputs/
 │   ├── config.toml
 │   ├── harness/
-│   │   ├── CLAUDE.md <- $HARNESS/AGENTS.md  
+│   │   ├── CLAUDE.md               <- $HARNESS/AGENTS.md
 │   │   └── .claude/
-│   │       ├── .claudeanalyzer.md  <- $HARNESS/.claude/agents/analyzer.md 
-│   │       ├── builder.md          <- $HARNESS/.claude/agents/builder.md
-│   │       ├── helper.md           <- $HARNESS/.claude/agents/helper.md
-│   │       └── orchestrator.md     <- $HARNESS/.claude/agents/orchestrator.md
+│   │       └── agents/
+│   │           ├── analyzer.md     <- $HARNESS/.claude/agents/analyzer.md
+│   │           ├── builder.md      <- $HARNESS/.claude/agents/builder.md
+│   │           ├── helper.md       <- $HARNESS/.claude/agents/helper.md
+│   │           └── orchestrator.md <- $HARNESS/.claude/agents/orchestrator.md
 │   ├── workspace/
 │   ├── scenarios/
 │   └── judge/
 ├── outputs/
 ├── src/
 ├── guidelines/
-├── tests/
 ├── docs/
 ├── .claude/skills/
+├── .github/
 ├── CLAUDE.md
 ├── README.md
 └── LICENSE
 ```
+
+To do the same, from the root of the clone:
+
+```sh
+HARNESS=/path/to/my-harness            # an absolute path
+
+rm -r inputs/harness                   # removes the example
+mkdir -p inputs/harness/.claude/agents
+ln -s "$HARNESS/AGENTS.md" inputs/harness/CLAUDE.md
+ln -s "$HARNESS"/.claude/agents/*.md inputs/harness/.claude/agents/
+
+./HarnessEval check                    # lists the agents that it found
+```
+
+- **Your files are safe.** Each run works on copies, and the originals are out of its reach, like
+  the clone.
+- **Do not edit the harness during a run.** It would stop, because the version under test changed.
+- **Do not commit the links.** They contain a path of your machine, and work nowhere else.
+- **Write your own scenarios.** Those of the example test the agents of the example.
 
 ## More
 

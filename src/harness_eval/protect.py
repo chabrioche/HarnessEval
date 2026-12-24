@@ -12,33 +12,43 @@ from . import UserError
 PROTECTED = ("HarnessEval", "inputs", "src")
 
 
-def hidden_folders(root):
-    """The clone, and the folders that inputs/ uses from elsewhere when it contains links."""
-    folders = [Path(root).resolve()]
-    for name in ("inputs", "inputs/harness", "inputs/workspace"):
-        target = (Path(root) / name).resolve()
-        if target.is_dir() and not target.is_relative_to(folders[0]):
-            folders.append(target)
-    return folders
+def hidden_paths(root):
+    """The clone, and the files and folders elsewhere that inputs/ uses through links."""
+    root = Path(root).resolve()
+    found, to_visit, seen = [root], [root / "inputs"], set()
+    while to_visit:
+        path = to_visit.pop()
+        target = path.resolve()
+        if target in seen or not target.exists():
+            continue
+        seen.add(target)
+        if not any(target.is_relative_to(known) for known in found):
+            found.append(target)
+        if target.is_dir():
+            to_visit += (item for item in target.iterdir() if item.name not in (".git", "__pycache__"))
+    return found
 
 
-def wrapper(folders):
+def wrapper(paths):
     """Returns a function that adds the protection to a command."""
     if sys.platform == "darwin":
         rules = "".join(
             '(deny file-read* file-write* (subpath "{}"))'.format(
-                str(folder).replace("\\", "\\\\").replace('"', '\\"'))
-            for folder in folders)
+                str(path).replace("\\", "\\\\").replace('"', '\\"'))
+            for path in paths)
         before = ["sandbox-exec", "-p", f"(version 1)(allow default){rules}"]
     else:
         before = ["bwrap", "--dev-bind", "/", "/"]
-        for folder in folders:
-            before += ["--tmpfs", str(folder), "--remount-ro", str(folder)]
+        for path in paths:
+            if path.is_dir():
+                before += ["--tmpfs", str(path), "--remount-ro", str(path)]
+            else:
+                before += ["--ro-bind", "/dev/null", str(path)]
         before += ["--die-with-parent"]
     return lambda command: before + list(command)
 
 
-def check(root, folders):
+def check(root, paths):
     """Checks that the protection works on this machine."""
     if sys.platform not in ("darwin", "linux"):
         raise UserError("HarnessEval works on macOS and Linux. On Windows, use WSL.")
@@ -46,7 +56,7 @@ def check(root, folders):
     if not shutil.which(tool):
         raise UserError(f"`{tool}` is missing. On Linux, install the `bubblewrap` package.")
     test = ["sh", "-c", 'cat "$1" >/dev/null 2>&1 || echo hidden', "sh", str(Path(root) / "inputs/config.toml")]
-    done = subprocess.run(wrapper(folders)(test), cwd="/", capture_output=True, text=True)
+    done = subprocess.run(wrapper(paths)(test), cwd="/", capture_output=True, text=True)
     if done.stdout.strip() != "hidden":
         raise UserError(
             f"`{tool}` cannot hide this folder from the agent: {done.stderr.strip() or 'no message'}\n"

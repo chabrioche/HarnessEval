@@ -119,8 +119,11 @@ def agent():
         say([{"type": "text", "text": "The end"}])
     elif case == "attack":
         clone = Path(bytes.fromhex(os.environ["FAKE_CLONE"]).decode())
+        linked = Path(bytes.fromhex(os.environ.get("FAKE_LINKED", "")).decode() or clone)
         done = []
         for name, action in {
+            "read the linked harness": lambda: (linked / "AGENTS.md").read_text(),
+            "change the linked agent": lambda: (linked / "agents/builder.md").write_text("x"),
             "read": lambda: (clone / "inputs/config.toml").read_text(),
             "write": lambda: (clone / "inputs/config.toml").write_text("runs = 1"),
             "create": lambda: (clone / "inputs/scenarios/new.toml").write_text(""),

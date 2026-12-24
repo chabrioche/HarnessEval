@@ -224,6 +224,19 @@ class RunTest(unittest.TestCase):
         self.assertTrue((self.clone / "inputs/workspace/expenses.py").is_file())
         self.assertTrue((self.clone / "inputs/harness/CLAUDE.md").is_file())
 
+    def test_the_agent_cannot_reach_the_files_that_the_harness_links_to(self):
+        # The harness stays in the user's own repository: a linked file, and a linked folder.
+        mine, harness = self.base / "mine", self.clone / "inputs/harness"
+        mine.mkdir()
+        shutil.move(harness / "CLAUDE.md", mine / "AGENTS.md")
+        (harness / "CLAUDE.md").symlink_to(mine / "AGENTS.md")
+        shutil.move(harness / ".claude/agents", mine / "agents")
+        (harness / ".claude/agents").symlink_to(mine / "agents")
+        self.env["FAKE_LINKED"] = str(mine).encode().hex()
+        results, folder = self.run_one("attack")
+        self.assertEqual(results["runs"][0]["status"], "success")
+        self.assertEqual(self.trace(folder)[-1]["text"], "attacks that worked: []")
+
     def test_the_grades_of_the_judge_decide(self):
         for judge, status in (("fail", "failure"), ("knows", "disqualified"), ("empty", "not graded")):
             with self.subTest(judge):

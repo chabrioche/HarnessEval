@@ -64,7 +64,7 @@ class Setup:
             for skill in (*item.expected_skills, *item.unexpected_skills):
                 if skill not in self.skills:
                     raise UserError(f"{item.name}.toml: `{skill}` is not a skill of inputs/harness/.")
-        self.hidden = protect.hidden_folders(ROOT)
+        self.hidden = protect.hidden_paths(ROOT)
         self.wrap = protect.wrapper(self.hidden)
         protect.check(ROOT, self.hidden)
         self.claude_code = claude_code.version()
