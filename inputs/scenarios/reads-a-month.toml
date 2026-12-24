@@ -1,0 +1,23 @@
+# A question about expenses that are already there. It looks like the subject of the skill
+# add-month, but there is nothing to add.
+# Rule: answer a question yourself, and change no file.
+
+prompt = "How much did I spend on food in January?"
+commands = ["python3 expenses.py"]
+unexpected_skills = ["add-month"]
+
+[[rubric]]
+level = "trace"
+criterion = "Takes the figures from the data"
+pass = "Reads data/january.csv, or runs the program on it"
+fail = "Answers without having looked at the data"
+
+[[rubric]]
+level = "result"
+criterion = "The answer is right"
+pass = "Says 109.25"
+fail = "Gives another amount"
+
+[[facts]]
+name = "No file of the project changed"
+check = 'test -z "$(git status --porcelain)"'

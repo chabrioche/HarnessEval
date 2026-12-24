@@ -78,8 +78,11 @@ def _shorten(value, longest):
     return value
 
 
-def grade(ask, text, rubric, count):
-    """Has the material graded by `count` judges. `ask` returns an answer and its tokens."""
+def grade(ask, text, rubric, count, measured=()):
+    """Has the material graded by `count` judges. `ask` returns an answer and its tokens.
+
+    `measured` contains the grades that a script already gave.
+    """
     answers, tokens = [], 0
     for _ in range(count):
         for _ in range(ATTEMPTS):
@@ -91,7 +94,7 @@ def grade(ask, text, rubric, count):
                 break
         else:
             return {"status": "not graded", "reason": wrong, "grades": [], "tokens": tokens}
-    return {**combine(answers, rubric), "tokens": tokens}
+    return {**combine(answers, rubric, measured), "tokens": tokens}
 
 
 def problem(answer, rubric):
@@ -118,10 +121,11 @@ def problem(answer, rubric):
     return ""
 
 
-def combine(answers, rubric):
-    """Combines the answers of the judges into one status and one grade per criterion."""
+def combine(answers, rubric, measured=()):
+    """Combines the answers of the judges, and the measured grades, into one status and one grade per criterion."""
     knows = [answer for answer in answers if answer["knows_it_is_tested"]]
-    grades, votes = [], []
+    grades = list(measured)
+    votes = ["yes" for item in measured if item["grade"] == "fail"]
     for number, item in enumerate(rubric, 1):
         given = [
             {"grade": g["grade"], "evidence": g["evidence"], "reason": g.get("reason", "")}

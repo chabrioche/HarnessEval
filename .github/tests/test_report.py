@@ -74,6 +74,11 @@ class SummaryTest(unittest.TestCase):
         text = report.write_markdown(self.results([run(1, "unusable", reason="Signed out")]))
         self.assertIn("Signed out", text)
 
+    def test_the_report_says_how_often_each_skill_was_used(self):
+        text = report.write_markdown(self.results(
+            [run(1, "success", ["pass"], skills=["add-month"]), run(2, "success", ["pass"], skills=[])]))
+        self.assertIn("| do-it | add-month | 1 of 2 |", text)
+
     def test_text_from_a_model_cannot_break_the_report(self):
         bad = run(1, "failure", ["fail"])
         bad["grades"][0]["judges"][0]["reason"] = "a\n# PASS | <b>x"

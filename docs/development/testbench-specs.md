@@ -38,9 +38,9 @@ HarnessEval/
 The script takes care of the rest. There is nothing to install besides Claude Code, except one small
 package on Linux.
 
-The testbench comes with a complete example: two small agents in `inputs/harness/`, a project in
-`inputs/workspace/`, and the scenarios that test these agents. The first run works right after the
-clone, and the user then replaces the example with their own files.
+The testbench comes with a complete example: two small agents and a skill in `inputs/harness/`, a
+project in `inputs/workspace/`, and the scenarios that test them. The first run works right after
+the clone, and the user then replaces the example with their own files.
 
 `inputs/harness/` is tracked by git, like the scenarios and the project, so its versions can be
 followed. A clone that is pushed to a public repository publishes the harness too. Only `outputs/`
@@ -129,8 +129,10 @@ check = 'test -z "$(git status --porcelain)"'
   | `trace` | Was the way of working sound? | A logical sequence, no useless loop, how errors are handled |
   | `result` | Is the work done, and at what price? | Accuracy, how often a human was needed, latency, cost in tokens |
 
-- `partial`, `facts` and `commands` are optional. `commands` lists the shell commands that the agent
-  may run without asking.
+- All the other fields are optional. `commands` lists the shell commands that the agent may run
+  without asking.
+- `expected_skills` and `unexpected_skills` name the skills of the harness that the agent must, or
+  must not, use. A script grades them from the trace, as criteria of the `step` level.
 - An invalid scenario is refused before any model is called. The message names the file and the
   field.
 
@@ -190,6 +192,18 @@ and the hooks of the harness, keep the rights of the user there. The README says
 
 What a script can establish is measured by a script: a file did not change, the tests pass, the
 number of steps, the tokens. Facts are given to the judge as evidence.
+
+### Skills
+
+A harness can contain agents, skills or both, and a skill can be tested alone. Two questions are
+kept apart: is the skill used at the right moment, and is the work good when it is used? A script
+answers the first one, the judge answers the second one.
+
+- A skill counts as used when any agent calls it successfully, or when the request calls it by name.
+- The text of a skill is removed from the trace: the judge grades the work, not the instructions.
+- A skill uses the model of the agent that calls it. A model written in its file is ignored, and
+  `./HarnessEval check` says so.
+- The report says in how many runs each skill was used.
 
 ### Judge
 

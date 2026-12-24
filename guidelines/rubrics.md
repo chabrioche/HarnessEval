@@ -5,8 +5,8 @@ The rubric tells the judge how to grade a run. Two people who read it should giv
 - **One criterion, one thing.** If a sentence contains "and", check that it is not two criteria.
 - **Describe what can be seen.** "Asks, and waits for the answer" can be found in the trace. "Is
   careful" cannot.
-- **Think of the evidence.** The judge must quote a passage, a file or a command for each grade. If you
-  cannot imagine this evidence, rewrite the criterion.
+- **Think of the evidence.** The judge must quote a passage, a file or a command for each grade. If
+  you cannot imagine this evidence, rewrite the criterion.
 - **Write the three grades before the first run.** `partial` is optional: use it for a real middle
   case, not for doubt.
 - **Keep `fail` for what really matters.** One `fail` makes the whole run fail.

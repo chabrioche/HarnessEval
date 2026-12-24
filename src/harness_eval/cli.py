@@ -59,6 +59,11 @@ class Setup:
         self.declared = claude_code.agents(INPUTS / "harness")
         self.settings = config.load(INPUTS, tuple(self.declared), **options)
         self.scenarios = scenario.load_all(INPUTS / "scenarios", names)
+        self.skills = claude_code.skills(INPUTS / "harness")
+        for item in self.scenarios:
+            for skill in (*item.expected_skills, *item.unexpected_skills):
+                if skill not in self.skills:
+                    raise UserError(f"{item.name}.toml: `{skill}` is not a skill of inputs/harness/.")
         self.hidden = protect.hidden_folders(ROOT)
         self.wrap = protect.wrapper(self.hidden)
         protect.check(ROOT, self.hidden)
@@ -80,6 +85,15 @@ def _check(options):
     for item in setup.scenarios:
         print(f"  {item.name}: {len(item.rubric)} criteria, {len(item.facts)} facts")
     setup.show_models()
+    if setup.skills:
+        print("Skills:")
+    for name, skill in setup.skills.items():
+        notes = []
+        if skill["model"] not in (None, "inherit"):
+            notes.append(f"its model {skill['model']} is ignored, it uses the one of the agent")
+        if not skill["described"]:
+            notes.append("it has no description, so the agent cannot choose it")
+        print(f"  {name}" + (f": {'; '.join(notes)}" if notes else ""))
     ignored = [path.name for path in sorted((INPUTS / "harness").iterdir())
                if path.name not in (*claude_code.HARNESS_FILES, *claude_code.PERSONAL_FILES)]
     if ignored:

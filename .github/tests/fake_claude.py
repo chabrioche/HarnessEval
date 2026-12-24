@@ -71,7 +71,7 @@ def agent():
         return
     seen = {"prompt": prompt, "args": args, "cwd": os.getcwd(), "env": dict(os.environ),
             "files": sorted(str(p) for p in Path(".").rglob("*") if ".git/" not in str(p)),
-            "reviewer": Path(".claude/agents/reviewer.md").read_text(),
+            "reviewer": "".join(p.read_text() for p in Path(".claude/agents").glob("reviewer.md")),
             "log": subprocess.run(["git", "log", "--format=%an %s"], capture_output=True, text=True).stdout}
     say([{"type": "text", "text": json.dumps(seen)}])
 
@@ -98,6 +98,16 @@ def agent():
         send(type="user", parent_tool_use_id=None, message={"content": [
             {"type": "tool_result", "tool_use_id": "t1", "is_error": True,
              "content": response["behavior"] + ": " + response["message"]}]})
+    elif case == "skill":
+        given = {"skill": "add-month"}
+        say([{"type": "tool_use", "id": "t1", "name": "Skill", "input": given}])
+        response = request("Skill", given)
+        done = response["behavior"] == "allow" and response["updatedInput"] == given
+        send(type="user", parent_tool_use_id=None, message={"content": [
+            {"type": "tool_result", "tool_use_id": "t1", "is_error": not done,
+             "content": "Launching skill: add-month" if done else response["message"]}]})
+        send(type="user", parent_tool_use_id=None, isSynthetic=True, message={"content": [
+            {"type": "text", "text": "Base directory for this skill: /x\n\nTHE TEXT OF THE SKILL"}]})
     elif case == "wrong-model":
         say([{"type": "text", "text": "Hello"}], agent="reviewer", by="claude-opus-5")
     elif case == "background":

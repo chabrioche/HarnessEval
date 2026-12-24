@@ -9,6 +9,7 @@ from . import UserError
 
 LEVELS = ("step", "trace", "result")
 GRADES = ("pass", "partial", "fail")
+LISTS = ("facts", "commands", "expected_skills", "unexpected_skills")
 
 
 @dataclass(frozen=True)
@@ -18,6 +19,8 @@ class Scenario:
     rubric: list[dict]
     facts: list[dict]
     commands: list[str]
+    expected_skills: list[str]
+    unexpected_skills: list[str]
 
 
 def load_all(folder, names=()):
@@ -43,7 +46,7 @@ def load(path):
         refuse(f"cannot be read: {error}")
     if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", path.stem):
         refuse("the name of the file must use lowercase letters, digits and hyphens.")
-    _keys(data, {"prompt"}, {"rubric", "facts", "commands"}, "", refuse)
+    _keys(data, {"prompt"}, {"rubric", *LISTS}, "", refuse)
 
     rubric = _tables(data, "rubric", refuse)
     if not rubric:
@@ -60,13 +63,20 @@ def load(path):
     for number, item in enumerate(facts, 1):
         _keys(item, {"name", "check"}, set(), f"facts {number}: ", refuse)
 
-    commands = data.get("commands", [])
-    if not isinstance(commands, list) or not all(isinstance(c, str) and c.strip() for c in commands):
-        refuse("`commands` must be a list of commands.")
+    commands, expected, unexpected = (_texts(data, key, refuse) for key in LISTS[1:])
     for command in commands:
         if re.search(r"[()*\n]", command):
             refuse(f"`commands` cannot contain parentheses, `*` or line breaks: {command!r}.")
-    return Scenario(path.stem, data["prompt"], rubric, facts, commands)
+    if both := set(expected) & set(unexpected):
+        refuse(f"`{min(both)}` is in both `expected_skills` and `unexpected_skills`.")
+    return Scenario(path.stem, data["prompt"], rubric, facts, commands, expected, unexpected)
+
+
+def _texts(data, key, refuse):
+    items = data.get(key, [])
+    if not isinstance(items, list) or not all(isinstance(i, str) and i.strip() for i in items):
+        refuse(f"`{key}` must be a list of texts.")
+    return items
 
 
 def _tables(data, key, refuse):
@@ -85,7 +95,7 @@ def _keys(item, required, optional, where, refuse):
         if key not in item:
             refuse(f"{where}`{key}` is missing.")
     for key, value in item.items():
-        if key in ("rubric", "facts", "commands"):
+        if key in ("rubric", *LISTS):
             continue
         if not isinstance(value, str) or not value.strip():
             refuse(f"{where}`{key}` must be a text.")

@@ -65,7 +65,12 @@ def run_once(inputs, scenario, settings, folder, wrap, hidden):
         facts.run(GIT + ["add", "-A"], copy, wrap)
         _, changes = facts.run(GIT + ["diff", "--cached", "--no-ext-diff", first.strip()], copy, wrap)
     (folder / "changes.diff").write_text(changes, encoding="utf-8")
-    _write(folder / "facts.json", {"checks": checks, "measured": facts.measure(trace, outcome)})
+    known = {name: folder_name
+             for folder_name, skill in claude_code.skills(Path(inputs) / "harness").items()
+             for name in (folder_name, skill["name"])}
+    used = facts.skills_used(trace, scenario.prompt, known)
+    _write(folder / "facts.json", {
+        "checks": checks, "measured": facts.measure(trace, outcome, used)})
     return {
         "scenario": scenario.name,
         "status": "unusable" if outcome["problem"] else "",
@@ -75,6 +80,7 @@ def run_once(inputs, scenario, settings, folder, wrap, hidden):
         "judge_tokens": 0,
         "seconds": outcome["seconds"],
         "models": outcome["models"],
+        "skills": [item["skill"] for item in used],
         "claude_code": outcome["claude_code"],
         "grades": [],
     }
@@ -83,9 +89,10 @@ def run_once(inputs, scenario, settings, folder, wrap, hidden):
 def grade(scenario, settings, folder, wrap, hidden):
     """Has a recorded run graded, and returns what changes in its record."""
     trace = [json.loads(line) for line in (folder / "trace.jsonl").read_text(encoding="utf-8").splitlines()]
+    measured = json.loads((folder / "facts.json").read_text(encoding="utf-8"))
     text = judge.material(
-        scenario.prompt, scenario.rubric, json.loads((folder / "facts.json").read_text(encoding="utf-8")),
-        (folder / "changes.diff").read_text(encoding="utf-8"), trace)
+        scenario.prompt, scenario.rubric, measured, (folder / "changes.diff").read_text(encoding="utf-8"),
+        trace)
     if text is None:
         result = {"status": "not graded", "reason": "The trace is too long for the judge.",
                   "grades": [], "tokens": 0}
@@ -94,7 +101,8 @@ def grade(scenario, settings, folder, wrap, hidden):
         result = judge.grade(
             lambda material: claude_code.ask_judge(
                 instructions, settings.judge_model, wrap, hidden, material),
-            text, scenario.rubric, settings.judge_count)
+            text, scenario.rubric, settings.judge_count,
+            facts.skill_grades(scenario, measured["measured"].get("skills_used", [])))
     _write(folder / "grades.json", {key: result[key] for key in ("status", "reason", "grades")})
     return {"status": result["status"], "reason": result["reason"], "grades": result["grades"],
             "judge_tokens": result["tokens"]}

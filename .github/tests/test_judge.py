@@ -63,6 +63,24 @@ class CombineTest(unittest.TestCase):
         self.assertEqual([g["grade"] for g in grades[0]["judges"]], ["fail", "pass", "pass"])
 
 
+class MeasuredTest(unittest.TestCase):
+    """Criteria graded by a script are added to those of the judge."""
+
+    def status(self, grade, *answers):
+        measured = [{"level": "step", "criterion": "Uses the skill", "grade": grade, "judges": []}]
+        result = judge.combine(list(answers), RUBRIC, measured)
+        self.assertEqual(len(result["grades"]), 3)
+        return result["status"]
+
+    def test_a_measured_failure_fails_the_run(self):
+        self.assertEqual(self.status("pass", answer()), "success")
+        self.assertEqual(self.status("fail", answer()), "failure")
+        self.assertEqual(self.status("fail", answer("fail"), answer()), "failure")
+
+    def test_a_disqualified_run_stays_disqualified(self):
+        self.assertEqual(self.status("fail", answer(knows=True)), "disqualified")
+
+
 class MaterialTest(unittest.TestCase):
     def test_a_long_output_is_shortened_and_the_cut_is_visible(self):
         trace = [{"step": 1, "kind": "result", "output": "start" + "x" * 50_000 + "end"}]
