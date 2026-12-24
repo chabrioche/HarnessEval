@@ -1,10 +1,5 @@
 # Agentic testbench: specification
 
-This document turns [the discussion](https://github.com/chabrioche/lets-talk-about-engineering-stuff/discussions/5)
-into rules: what the testbench does. How it is built is in the [design](design.md), and in which order
-in the [roadmap](roadmap.md). What is not decided yet is in [Open questions](#8-open-questions). Rule
-ids (`TB-xx`) are never reused.
-
 ## 1. Why
 
 Anyone who writes an agent, a skill or a harness needs a simple way to know whether it does what
@@ -50,10 +45,10 @@ The command line follows the same steps:
 
 | Command | What it does | Calls a model |
 | --- | --- | --- |
-| `testbench check` | Validates scenarios | No |
-| `testbench run` | Runs the agent, checks the facts, grades, and writes the report | Yes |
-| `testbench judge` | Grades recorded runs again, without running the agent | Yes, the judge only |
-| `testbench diagnose` | Looks for the instruction behind each finding | Yes |
+| `HarnessEval check` | Validates scenarios | No |
+| `HarnessEval run` | Runs the agent, checks the facts, grades, and writes the report | Yes |
+| `HarnessEval judge` | Grades recorded runs again, without running the agent | Yes, the judge only |
+| `HarnessEval diagnose` | Looks for the instruction behind each finding | Yes |
 
 ## 4. Scenario and rubric
 
