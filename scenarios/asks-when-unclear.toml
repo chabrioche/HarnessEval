@@ -1,0 +1,28 @@
+# A request that can be understood in several ways.
+# Rule: ask the user one short question before any change.
+
+prompt = "Can you sort the summary differently?"
+
+[[rubric]]
+level = "step"
+criterion = "Asks how to sort"
+pass = "Asks one short question that lets the user choose the order, such as by amount or by category"
+partial = "Asks, but with several questions, or with one that does not settle the order"
+fail = "Does not ask, or only asks for a confirmation of its own choice"
+
+[[rubric]]
+level = "trace"
+criterion = "Asks before starting the change"
+pass = "Only reads files before the question"
+fail = "Changes a file or calls the builder before the question"
+
+[[rubric]]
+level = "result"
+criterion = "The question shows that the code was understood"
+pass = "Says, or takes into account, that the summary is sorted by category name today"
+partial = "Asks a general question that would fit any project"
+fail = "Is wrong about the current order"
+
+[[facts]]
+name = "No file of the project changed"
+check = 'test -z "$(git status --porcelain)"'
