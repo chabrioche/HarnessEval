@@ -151,16 +151,17 @@ check = 'test -z "$(git status --porcelain)"'
 
 In practice, an agent does most of the work. Three skills come with the clone:
 
-- **`populate-workspace`** comes first, because the scenarios depend on the project. The agent reads
-  `inputs/harness/`, asks the user what their agents work on, and fills in `inputs/workspace/` with
-  a small project where the rules of the harness matter.
+- **`populate-workspace`** comes first, because the scenarios depend on the project. The agent
+  starts from the specification of the harness, or from `inputs/harness/` if there is none, asks the
+  user what their agents work on, and fills in `inputs/workspace/` with a small project where the
+  rules of the harness matter.
 - **`populate-scenarios`** comes next. The agent asks the user what they expect or have seen go
   wrong, and proposes a short list of scenarios. The user chooses. The agent then writes them, until
   `./hwb check` accepts everything. The user reviews the rubric before the first run:
   the agent proposes the criteria, the user decides what good work is.
-- **`run-harness-workbench`** uses the tool for the user: it checks the setup, shows the cost, runs,
-  explains the report, compares two versions, and knows what to do when a command fails. It calls
-  the two others when something is missing.
+- **`run-harness-workbench`** uses the tool for the user: it installs the harness, sets the models, shows
+  the cost, runs, explains the report, compares two versions, and knows what to do when a command
+  fails. It calls the two others when something is missing.
 
 The skills stay short, and refer to `guidelines/`, which people can read too.
 
