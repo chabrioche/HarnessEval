@@ -3,6 +3,11 @@
 HarnessEval runs your agents and your skills several times on the same requests, has the runs graded
 by a judge with a rubric, and tells you what works, how often, and what to improve.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/run-dark.svg">
+  <img alt="./HarnessEval run in a terminal: three scenarios run four times each, with their verdicts, what failed and the cost." src="docs/images/run-light.svg">
+</picture>
+
 ## Use it
 
 You need [Claude Code](https://code.claude.com/docs), Python 3.11 or later, and git. On Linux, also

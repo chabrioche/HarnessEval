@@ -9,7 +9,7 @@ from pathlib import Path
 
 from . import (
     INPUTS, OUTPUTS, ROOT, UserError, __version__, claude_code, compare, config, cost, protect, report,
-    runner, scenario,
+    runner, scenario, terminal,
 )
 
 # After this many unusable runs in a row, the setup needs the user.
@@ -78,21 +78,27 @@ class Setup:
             pass
 
     def show_models(self):
-        print(f"Models: main agent {self.settings.main_model}")
+        terminal.title("Models")
+        print(f"  main agent: {self.settings.main_model}")
         for name, model in self.settings.agent_models.items():
             asked = self.declared[name]
             replaced = f" instead of {asked}" if asked and asked not in ("inherit", model) else ""
             print(f"  {name}: {model}{replaced}")
+        judges = f"{self.settings.judge_count} × " if self.settings.judge_count > 1 else ""
+        print(f"  judge: {judges}{self.settings.judge_model}")
 
 
 def _check(options):
     setup = Setup()
-    print("Scenarios:")
+    terminal.title("Scenarios")
+    width = max(len(item.name) for item in setup.scenarios)
     for item in setup.scenarios:
-        print(f"  {item.name}: {len(item.rubric)} criteria, {len(item.facts)} facts")
+        print(f"  {item.name:<{width}}  {len(item.rubric)} criteria, {terminal.plural(len(item.facts), 'fact')}")
+    print()
     setup.show_models()
     if setup.skills:
-        print("Skills:")
+        print()
+        terminal.title("Skills")
     for name, skill in setup.skills.items():
         notes = []
         if skill["model"] not in (None, "inherit"):
@@ -103,8 +109,8 @@ def _check(options):
     ignored = [path.name for path in sorted((INPUTS / "harness").iterdir())
                if path.name not in (*claude_code.HARNESS_FILES, *claude_code.PERSONAL_FILES)]
     if ignored:
-        print(f"Not copied from inputs/harness/: {', '.join(ignored)}")
-    print("Everything is ready.")
+        print(f"\nNot copied from inputs/harness/: {', '.join(ignored)}")
+    print(f"\n{terminal.paint('✓', terminal.GREEN)} Everything is ready. Next: ./HarnessEval run")
     return 0
 
 
@@ -117,14 +123,20 @@ def _run(options):
     one = agent + judge * settings.judge_count
 
     low, _ = report.interval(settings.runs, settings.runs)
-    print(f"{len(setup.scenarios)} scenarios × {settings.runs} runs = {total} runs")
-    print(f"If they all succeed, {settings.runs} runs prove a success rate of at least {low:.0%}.")
+    terminal.title(f"{terminal.plural(len(setup.scenarios), 'scenario')} × "
+                   f"{terminal.plural(settings.runs, 'run')} = {terminal.plural(total, 'run')}")
+    print(f"  If they all succeed, {terminal.plural(settings.runs, 'run')} can prove a success rate of "
+          f"at least {low:.0%}.")
     if low < settings.target / 100:
-        print(f"This is not enough for the target of {settings.target}%: "
-              f"it takes {report.runs_needed(settings.target)} runs.")
+        print(terminal.paint(f"  This is not enough for the target of {settings.target}%: "
+                             f"it takes {report.runs_needed(settings.target)} runs.", terminal.YELLOW))
+    print()
     setup.show_models()
-    print(f"Estimated cost: {total * one:,} tokens, cache reads excluded "
-          f"({agent:,} per run, {judge:,} per judge: {source}).")
+    print()
+    terminal.title(f"Estimated cost: {total * one:,} tokens")
+    print(f"  {agent:,} per run and {judge:,} per judge, cache reads excluded")
+    print(f"  Based on {source}")
+    print()
     if settings.budget and total * one > settings.budget:
         raise UserError(f"The estimate is above the budget of {settings.budget:,} tokens.")
     _agree(options.yes)
@@ -135,24 +147,31 @@ def _run(options):
     claude_code.copy_harness(INPUTS / "harness", folder / "harness")
     spent = unusable = 0
     try:
-        for item in setup.scenarios:
-            for number in range(1, settings.runs + 1):
-                if settings.budget and spent + one > settings.budget:
-                    raise _Stop("The next run would exceed the budget.")
-                run = _one_run(setup, item, number, folder)
-                data["runs"].append(run)
-                spent += run["tokens"] + run["judge_tokens"]
-                if changed := protect.changed(before, protect.protected(ROOT)):
-                    run["status"], run["reason"] = "unusable", "A protected file changed."
-                    raise _Stop(f"Protected files changed: {', '.join(changed)}")
-                print(f"  {item.name} {number}/{settings.runs}: {run['status']}"
-                      + (f" ({run['reason']})" if run["reason"] else ""), flush=True)
-                unusable = unusable + 1 if run["status"] == "unusable" else 0
-                if unusable == UNUSABLE_LIMIT:
-                    raise _Stop(f"{UNUSABLE_LIMIT} unusable runs in a row: {run['reason']}")
+        with terminal.Progress([item.name for item in setup.scenarios]) as progress:
+            for item in setup.scenarios:
+                progress.scenario(item.name, settings.runs)
+                done = []
+                try:
+                    for number in range(1, settings.runs + 1):
+                        if settings.budget and spent + one > settings.budget:
+                            raise _Stop("The next run would exceed the budget.")
+                        run = _one_run(setup, item, number, folder, progress)
+                        data["runs"].append(run)
+                        done.append(run)
+                        spent += run["tokens"] + run["judge_tokens"]
+                        if changed := protect.changed(before, protect.protected(ROOT)):
+                            run["status"], run["reason"] = "unusable", "A protected file changed."
+                            raise _Stop(f"Protected files changed: {', '.join(changed)}")
+                        progress.run_done(run)
+                        unusable = unusable + 1 if run["status"] == "unusable" else 0
+                        if unusable == UNUSABLE_LIMIT:
+                            raise _Stop(f"{UNUSABLE_LIMIT} unusable runs in a row: {run['reason']}")
+                finally:
+                    if done:
+                        progress.scenario_done(report.summarize(done, settings.target))
     except _Stop as stop:
         data["stopped"] = str(stop)
-        print(f"Stopped: {stop}")
+        print(f"\n{terminal.paint('Stopped:', terminal.YELLOW)} {terminal.clean(stop)}")
     except KeyboardInterrupt:
         data["stopped"] = "Interrupted by the user."
     return _finish(folder, data, settings.target)
@@ -162,10 +181,12 @@ class _Stop(Exception):
     """The campaign cannot go on, but its report is still written."""
 
 
-def _one_run(setup, item, number, folder):
+def _one_run(setup, item, number, folder, progress):
     name = f"runs/{item.name}-{number:02}"
+    progress.step("the agent works")
     run = runner.run_once(INPUTS, item, setup.settings, folder / name, setup.wrap, setup.hidden)
     if not run["status"]:
+        progress.step("the judge grades")
         run.update(runner.grade(item, setup.settings, folder / name, setup.wrap, setup.hidden))
     return {"number": number, "folder": name, **run}
 
@@ -188,8 +209,12 @@ def _judge(options):
 
     usable = [run for run in old["runs"] if run["status"] != "unusable"]
     _, judge, origin = cost.per_run(OUTPUTS, settings)
-    print(f"{len(usable)} recorded runs from {source.name}, {settings.judge_count} judge(s)")
-    print(f"Estimated cost: {len(usable) * judge * settings.judge_count:,} tokens ({origin}).")
+    terminal.title(f"{terminal.plural(len(usable), 'recorded run')} from {source.name}, "
+                   f"{terminal.plural(settings.judge_count, 'judge')}")
+    print()
+    terminal.title(f"Estimated cost: {len(usable) * judge * settings.judge_count:,} tokens")
+    print(f"  Based on {origin}")
+    print()
     _agree(options.yes)
 
     folder = _new_folder()
@@ -200,14 +225,26 @@ def _judge(options):
     for name in ("main_model", "agent_models", "claude_code", "harness", "workspace"):
         data["versions"][name] = old["versions"][name]
     try:
-        for run in old["runs"]:
-            # The agent already ran: only the judge costs something here.
-            run = {**run, "tokens": 0, "cache_reads": 0, "judge_tokens": 0}
-            if run["status"] != "unusable":
-                run.update(runner.grade(known[run["scenario"]], settings, folder / run["folder"],
-                                        setup.wrap, setup.hidden))
-            data["runs"].append(run)
-            print(f"  {run['scenario']} {run['number']}: {run['status']}", flush=True)
+        names = list(dict.fromkeys(run["scenario"] for run in old["runs"]))
+        with terminal.Progress(names) as progress:
+            for name in names:
+                runs = [run for run in old["runs"] if run["scenario"] == name]
+                progress.scenario(name, len(runs))
+                done = []
+                try:
+                    for run in runs:
+                        # The agent already ran: only the judge costs something here.
+                        run = {**run, "tokens": 0, "cache_reads": 0, "judge_tokens": 0}
+                        if run["status"] != "unusable":
+                            progress.step("the judge grades")
+                            run.update(runner.grade(known[name], settings, folder / run["folder"],
+                                                    setup.wrap, setup.hidden))
+                        data["runs"].append(run)
+                        done.append(run)
+                        progress.run_done(run)
+                finally:
+                    if done:
+                        progress.scenario_done(report.summarize(done, data["target"]))
     except KeyboardInterrupt:
         data["stopped"] = "Interrupted by the user."
     return _finish(folder, data, data["target"])
@@ -244,6 +281,7 @@ def _agree(yes):
         raise UserError("Nothing was started. Accept the estimated cost with --yes.")
     if input("Start? [y/N] ").strip().lower() not in ("y", "yes"):
         raise UserError("Nothing was started.")
+    print()
 
 
 def _new_folder():
@@ -291,9 +329,6 @@ def _finish(folder, data, target):
         name: report.summarize([run for run in data["runs"] if run["scenario"] == name], target)
         for name in names}
     report.write(folder, data)
-    print()
-    for name, item in data["scenarios"].items():
-        print(f"{item['verdict']}  {name}: {item['successes']} of {item['counted']}")
-    print(f"Report: {folder.relative_to(ROOT) / 'report.md'}")
+    terminal.summary(data, folder.relative_to(ROOT) / "report.md")
     passed = data["scenarios"] and all(i["verdict"] == "PASS" for i in data["scenarios"].values())
     return 0 if passed and not data["stopped"] else 1
