@@ -1,0 +1,172 @@
+"""What the user sees in the terminal: colors, live progress and the summary of a campaign."""
+
+import os
+import shutil
+import sys
+import threading
+import time
+
+GREEN, RED, YELLOW, BOLD, DIM = "32", "31", "33", "1", "2"
+# What a run looks like on the line of its scenario. Any other status does not count: "?".
+MARKS = {"success": ("✓", GREEN), "failure": ("✗", RED), "unusable": ("!", YELLOW)}
+VERDICTS = {"PASS": GREEN, "FAIL": RED, "NOT ENOUGH RUNS": YELLOW}
+SPINNER = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"
+# Above this number of runs, the marks no longer fit on a line: they are counted instead.
+MOST_MARKS = 24
+MOST_FINDINGS = 5
+
+
+def is_live():
+    """Whether a line can be rewritten: not in a pipe, in a CI, or when an agent reads the output."""
+    return sys.stdout.isatty() and os.environ.get("TERM") != "dumb"
+
+
+def paint(text, *codes):
+    if not is_live() or os.environ.get("NO_COLOR"):
+        return text
+    return f"\033[{';'.join(codes)}m{text}\033[0m"
+
+
+def title(text):
+    print(paint(text, BOLD))
+
+
+def plural(count, word):
+    return f"{count:,} {word}" + ("" if count == 1 else "s")
+
+
+def clean(text):
+    """Makes a text from a model or a program safe to show on one line."""
+    return "".join(c for c in " ".join(str(text).split()) if c.isprintable())
+
+
+def cut(text, width):
+    return text if len(text) <= width else text[:max(width - 1, 0)] + "…"
+
+
+def columns():
+    return shutil.get_terminal_size().columns
+
+
+class Progress:
+    """Shows the runs as they happen: one line per scenario, rewritten while its runs go on.
+
+    When the line cannot be rewritten, prints one line per run instead.
+    """
+
+    def __init__(self, names):
+        self.live = is_live()
+        self.width = max(map(len, names), default=0)
+        self.name, self.total, self.runs = "", 0, []
+        self.doing, self.since = "", 0.0
+        self.lock, self.ended, self.thread = threading.Lock(), threading.Event(), None
+
+    def __enter__(self):
+        if self.live:
+            self.thread = threading.Thread(target=self._animate, daemon=True)
+            self.thread.start()
+        return self
+
+    def __exit__(self, *_):
+        self.ended.set()
+        if self.thread:
+            self.thread.join()
+            self._erase()
+
+    def scenario(self, name, total):
+        with self.lock:
+            self.name, self.total, self.runs, self.doing = name, total, [], ""
+
+    def step(self, doing):
+        """Says what happens now, such as `the agent works`."""
+        with self.lock:
+            self.doing, self.since = doing, time.monotonic()
+
+    def run_done(self, run):
+        with self.lock:
+            self.runs.append(run)
+            self.doing = ""
+        if not self.live:
+            reason = f" ({clean(run['reason'])})" if run["reason"] else ""
+            print(f"  {self.name} {run['number']}/{self.total}: {run['status']}{reason}", flush=True)
+
+    def scenario_done(self, summary):
+        """Leaves the final line of the scenario, and the runs that do not count under it."""
+        with self.lock:
+            name, runs, total = self.name, self.runs, self.total
+            self.name = ""
+            self._erase()
+            low, high = summary["interval"]
+            marks, painted = _marks(runs, total)
+            verdict = summary["verdict"]
+            print(f"  {name:<{self.width}}  {painted}  {paint(f'{verdict:<15}', BOLD, VERDICTS[verdict])}  "
+                  f"{summary['successes']} of {summary['counted']}  "
+                  + paint(f"real rate {low:.0%} to {high:.0%}", DIM))
+            for run in runs if self.live else ():
+                if run["status"] not in ("success", "failure"):
+                    text = f"run {run['number']} is {run['status']}: {clean(run['reason'])}"
+                    print("    " + paint(cut(text, columns() - 5), YELLOW))
+            sys.stdout.flush()
+
+    def _animate(self):
+        turn = 0
+        while not self.ended.wait(0.1):
+            with self.lock:
+                if self.name:
+                    self._draw(SPINNER[turn % len(SPINNER)])
+            turn += 1
+
+    def _draw(self, spinner):
+        marks, painted = _marks(self.runs, self.total, spinner if self.doing else "·")
+        start = f"  {self.name:<{self.width}}  "
+        seconds = int(time.monotonic() - self.since)
+        doing = f"  {self.doing}, {seconds // 60}:{seconds % 60:02}" if self.doing else ""
+        # A line longer than the terminal would wrap, and could not be erased.
+        room = columns() - 1 - len(start) - len(marks)
+        line = start + painted + paint(cut(doing, room), DIM) if room >= 0 else cut(start + marks, columns() - 1)
+        sys.stdout.write(f"\r\033[K{line}")
+        sys.stdout.flush()
+
+    def _erase(self):
+        if self.live:
+            sys.stdout.write("\r\033[K")
+            sys.stdout.flush()
+
+
+def _marks(runs, total, current="·"):
+    """The marks of the runs, plain and painted. The dots are the runs that did not happen."""
+    if total > MOST_MARKS:
+        done = sum(run["status"] == "success" for run in runs)
+        text = f"{current + ' ' if current != '·' else ''}{len(runs)}/{total} runs, {done} ✓"
+        return text, text
+    marks = [MARKS.get(run["status"], ("?", YELLOW)) for run in runs]
+    if len(marks) < total:
+        marks.append((current, DIM))
+    marks += [("·", DIM)] * (total - len(marks))
+    space = " " if total <= 8 else ""
+    return space.join(mark for mark, _ in marks), space.join(paint(*mark) for mark in marks)
+
+
+def summary(data, report_path):
+    """What failed most, what it cost, and where to read more."""
+    failed = [(name, row["criterion"], row["grades"]["fail"], sum(row["grades"].values()))
+              for name, item in data["scenarios"].items() for row in item["criteria"]
+              if row["grades"].get("fail")]
+    failed.sort(key=lambda row: -row[2] / row[3])
+    print()
+    if failed:
+        title("What failed")
+        shown = failed[:MOST_FINDINGS]
+        width = max(len(f"{count} of {total}") for _, _, count, total in shown)
+        for name, criterion, count, total in shown:
+            share = f"{f'{count} of {total}':>{width}}"
+            text = clean(criterion)
+            if is_live():
+                text = cut(text, columns() - len(share) - len(name) - 9)
+            print(f"  {paint(share, RED)}  {text}  {paint(f'({name})', DIM)}")
+        if len(failed) > MOST_FINDINGS:
+            print(paint(f"  and {len(failed) - MOST_FINDINGS} more in the report", DIM))
+        print()
+    agent, judge = (sum(run[key] for run in data["runs"]) for key in ("tokens", "judge_tokens"))
+    print(f"Cost:   {agent + judge:,} tokens (agent {agent:,}, judge {judge:,}), cache reads excluded")
+    print(f"Report: {paint(str(report_path), BOLD)}")

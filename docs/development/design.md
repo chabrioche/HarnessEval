@@ -38,6 +38,7 @@ HarnessEval/
 │   ├── judge.py                    has one run graded by the judge, and checks its answer
 │   ├── cost.py                     estimates the cost, from the earlier runs when there are some
 │   ├── report.py                   computes the verdict, writes results.json, then report.md
+│   ├── terminal.py                 shows the progress and the summary in the terminal
 │   ├── compare.py                  compares two campaigns, and the copies of their harness
 │   └── diagnose.py                 looks for the instruction behind a finding (not written yet)
 ├── guidelines/                     how to prepare an evaluation, and read its report

@@ -3,7 +3,7 @@
 HarnessEval runs your agents and your skills several times on the same requests, has the runs graded
 by a judge with a rubric, and tells you what works, how often, and what to improve.
 
-![Four runs of the same request fail. One instruction is added to the harness, and the next four runs succeed.](docs/images/how-it-works.svg)
+![./HarnessEval run in a terminal: three scenarios run four times each, with their verdicts, what failed and the cost.](docs/images/run.svg)
 
 ## Use it
 
