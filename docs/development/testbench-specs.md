@@ -51,6 +51,7 @@ is ignored.
 | --- | --- | --- |
 | `./HarnessEval check` | Validates the scenarios | No |
 | `./HarnessEval run` | Runs the agent, checks the facts, grades, and writes the report | Yes |
+| `./HarnessEval run --continue` | Finishes a campaign that was stopped, and keeps the runs already done | Yes |
 | `./HarnessEval judge` | Grades recorded runs again, without running the agent | Yes, the judge only |
 | `./HarnessEval compare` | Shows what changed between two campaigns: the harness, and the grades | No |
 | `./HarnessEval diagnose` | Looks for the instruction behind each finding | Yes, once |
