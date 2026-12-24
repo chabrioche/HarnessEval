@@ -45,14 +45,6 @@ You can also download the [latest release](https://github.com/chabrioche/harness
 Then ask for what you want. Claude prepares the files with you, asks before it spends your tokens,
 and explains the report.
 
-| | Evaluate | Build |
-| --- | --- | --- |
-| **Ask Claude** | "Test my harness, it is in `~/my-project`." | "Help me build a harness from `my-spec.md`." |
-| **1** | Put your harness in `inputs/harness/`, or link it | Write the spec, and leave `inputs/harness/` empty |
-| **2** | Write the scenarios: a request, and what a good answer is | Write the scenarios from the spec |
-| **3** | Run them, and read what failed | Run them: what already passes needs no instruction |
-| **4** | Change one thing, run again, compare | Add the smallest instruction, run again, compare |
-
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/claude-dark.svg">
   <img alt="A session with Claude Code: the user asks whether their harness asks a question when a request is unclear. Claude shows the cost, waits for a yes, runs Harness Workbench, explains the result and proposes one new instruction." src="docs/images/claude-light.svg">
