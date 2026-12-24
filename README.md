@@ -1,7 +1,7 @@
 <h1 align="center">Harness Workbench</h1>
 
 <p align="center">
-  <a href="https://github.com/chabrioche/harness-evaluator/actions/workflows/tests.yml?query=branch%3Amain"><img alt="Tests" src="https://github.com/chabrioche/harness-evaluator/actions/workflows/tests.yml/badge.svg?branch=main"></a>
+  <a href="https://github.com/chabrioche/harness-workbench/actions/workflows/tests.yml?query=branch%3Amain"><img alt="Tests" src="https://github.com/chabrioche/harness-workbench/actions/workflows/tests.yml/badge.svg?branch=main"></a>
   <a href="https://code.claude.com/docs"><img alt="Made for Claude Code" src="https://img.shields.io/badge/made%20for-Claude%20Code-D97757?logo=claude&logoColor=white"></a>
   <a href="https://www.python.org/downloads/"><img alt="Python 3.11 or later" src="https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white"></a>
   <img alt="Runs on macOS and Linux" src="https://img.shields.io/badge/platform-macOS%20%7C%20Linux-59636E">
@@ -35,12 +35,12 @@ You need [Claude Code](https://code.claude.com/docs) in your terminal, Python 3.
 On Linux, also install `bubblewrap`.
 
 ```sh
-git clone https://github.com/chabrioche/harness-evaluator.git
-cd harness-evaluator
+git clone https://github.com/chabrioche/harness-workbench.git
+cd harness-workbench
 claude
 ```
 
-You can also download the [latest release](https://github.com/chabrioche/harness-evaluator/releases/latest).
+You can also download the [latest release](https://github.com/chabrioche/harness-workbench/releases/latest).
 
 Then ask for what you want. Claude prepares the files with you, asks before it spends your tokens,
 and explains the report.
