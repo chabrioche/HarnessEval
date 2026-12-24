@@ -40,8 +40,9 @@ Run them from the root of the repository. `--help` lists the options.
 
 When a cost was unknown, `--yes` only starts one run of each of these scenarios, to measure it. The
 campaign then stops, and shows the cost of the others. This is a second expense: show it, and wait
-for a second yes. The same command with `--yes` then starts a new campaign with all the runs,
-including the first ones again. Say it before the first yes, so that nobody is surprised.
+for a second yes. Then use `./HarnessEval run --continue --yes`: it does the other runs in the same
+campaign, without paying for the first ones again. Do not use the first command again, which starts
+from zero.
 
 For a first try, propose one scenario with `--runs 1`. It checks that everything works, and proves
 nothing about the agent.
@@ -54,6 +55,9 @@ it.
 - A campaign can take longer than one of your commands is allowed to. Start it in the background,
   and read its output from time to time.
 - Change no file of the repository until it ends: this stops it.
+- If it was interrupted, `./HarnessEval run --continue` shows the cost of what is left. It refuses
+  when the harness, the workspace, a scenario, the judge or a model changed since the start: tell
+  the user, who chooses between putting it back and a new campaign.
 - Do not start it again because it seems slow or because the result is disappointing. Each start
   spends tokens.
 - Code 0 means that every scenario got `PASS`. Code 1 means that one did not, or that the campaign
@@ -78,7 +82,7 @@ shown at the end.
    user agreed.
 2. Run the same scenarios again, with the same settings. This is a new expense: go back to step 2.
 3. Run `./HarnessEval compare`. It takes the last two campaigns, or the two that you name. A
-   campaign that was stopped after its first runs is one of them, so name the two that you want.
+   campaign that was stopped is one of them, so name the two that you want.
 4. Say `BETTER` or `WORSE` only when it does. A gap that chance can explain is not an improvement.
 
 If a rubric was unclear, fix it with the user, then use `./HarnessEval judge`: the agent does not
@@ -97,7 +101,7 @@ run again. Never change a rubric or a scenario to get a better verdict.
 | `Time limit reached` | Same, with `time_limit` |
 | The harness was not loaded | Check that the agents are in `inputs/harness/.claude/agents/`, each with a `name` |
 | Protected files changed | A file of the repository changed during the campaign. Find out whether it was you, the user or the agent |
-| The first run did not give the cost | The report says why this run does not count. Fix this before you start again |
+| The first run did not give the cost | The report says why this run does not count. Fix this, then start a new campaign |
 
 If the table does not help, show the message to the user. Do not change the code of the tool to go
 past an error.

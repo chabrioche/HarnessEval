@@ -54,6 +54,8 @@ def _parser():
     comparison.set_defaults(action=_compare)
 
     for command in (run, judge):
+        command.add_argument("--continue", dest="resume", nargs="?", const="", metavar="campaign",
+                             help="go on with a campaign that was stopped (default: the latest)")
         command.add_argument("--judges", type=int, help="number of judges")
         command.add_argument("--token-limit", type=int, help="tokens after which a run is stopped")
         command.add_argument("--yes", action="store_true",
@@ -121,6 +123,7 @@ def _check(options):
 
 
 def _run(options):
+    folder, old = _stopped(options, "run", ("scenarios", "runs", "target", "model", "judges"))
     setup = Setup(options.scenarios, runs=options.runs, target=options.target, budget=options.budget,
                   model=options.model, judges=options.judges, token_limit=options.token_limit)
     settings = setup.settings
@@ -138,6 +141,10 @@ def _run(options):
     setup.show_models()
     print()
     data = _data(setup)
+    data["options"] = {"scenarios": [item.name for item in setup.scenarios], "runs": settings.runs,
+                       "target": settings.target, "model": options.model, "judges": settings.judge_count}
+    if old:
+        data = _same(old, data)
     before = {}
 
     def known(campaigns):
@@ -146,7 +153,8 @@ def _run(options):
 
     def begin(folder):
         before.update(protect.protected(ROOT))
-        claude_code.copy_harness(INPUTS / "harness", folder / "harness")
+        if not old:
+            claude_code.copy_harness(INPUTS / "harness", folder / "harness")
 
     def one(folder, name, number, limit, progress):
         item = next(item for item in setup.scenarios if item.name == name)
@@ -157,17 +165,61 @@ def _run(options):
             raise _Stop(f"Protected files changed: {', '.join(changed)}")
 
     jobs = {item.name: list(range(1, settings.runs + 1)) for item in setup.scenarios}
-    return _spend(options, settings, data, jobs, known, begin, one)
+    return _spend(options, settings, data, jobs, known, begin, one, folder)
 
 
-def _spend(options, settings, data, jobs, known, begin, one):
+def _stopped(options, command, fixed):
+    """The folder and the content of the campaign to continue, or nothing.
+
+    The options that define a campaign cannot change on the way: they are taken from its record.
+    """
+    if options.resume is None:
+        return None, None
+    if given := [name for name in fixed if getattr(options, name)]:
+        names = ", ".join(name if name in ("scenarios", "results") else f"--{name}" for name in given)
+        raise UserError(f"A campaign continues with its own options. Remove: {names}.")
+    if not options.resume and not _recorded():
+        raise UserError("There is no campaign to continue.")
+    folder = _campaign(options.resume) if options.resume else _recorded()[-1]
+    old = report.read(folder)
+    made_by = "judge" if "graded_again_from" in old else "run"
+    if made_by != command:
+        raise UserError(f"{folder.name} was made by `{made_by}`: use ./HarnessEval {made_by} --continue.")
+    if not old["stopped"]:
+        raise UserError(f"{folder.name} is finished: there is nothing to continue.")
+    if "options" not in old:
+        raise UserError(f"{folder.name} was made by an older version, and cannot be continued.")
+    for name, value in old["options"].items():
+        setattr(options, name, value)
+    print(f"Continuing {folder.name}\n")
+    return folder, old
+
+
+def _same(old, new):
+    """The campaign to continue, once it is sure that its other runs would test the same thing."""
+    # Each run records its version of Claude Code, which often updates itself.
+    versions = {**new["versions"], **{key: old["versions"][key] for key in ("claude_code", "harness_eval")}}
+    changes = compare.other_changes(old["versions"], versions, list(old["versions"]["scenarios"]))
+    if old["versions"]["harness"] != versions["harness"]:
+        changes.insert(0, "the harness")
+    if changes:
+        raise UserError("This campaign cannot continue, because something changed since it started: "
+                        f"{'; '.join(changes)}. Put it back, or start a new campaign.")
+    return {**old, "stopped": ""}
+
+
+def _spend(options, settings, data, jobs, known, begin, one, folder=None):
     """Asks for an agreement, does the jobs, then writes the report.
 
     `jobs` lists what to do for each scenario, and `one` does one job. When the cost of a scenario is
-    unknown, its first job measures it, and the user is asked again before the others.
+    unknown, its first job measures it, and the user is asked again before the others. `folder` is the
+    one of a campaign to continue: what it already contains is not done again.
     """
-    campaigns = cost.recorded(OUTPUTS)
-    costs = known(campaigns)
+    campaigns = cost.recorded(OUTPUTS, without=folder)
+    done = {(run["scenario"], run["number"]) for run in data["runs"]}
+    jobs = {name: [job for job in todo if (name, job if type(job) is int else job["number"]) not in done]
+            for name, todo in jobs.items()}
+    costs = known([*campaigns, data])
     first = {name: todo[:1] for name, todo in jobs.items() if todo and not costs[name]}
     rest = {name: todo[len(first.get(name, ())):] for name, todo in jobs.items()}
     rest = {name: todo for name, todo in rest.items() if todo}
@@ -177,12 +229,16 @@ def _spend(options, settings, data, jobs, known, begin, one):
     if first and rest:
         print(f"  First, {terminal.plural(len(first), 'run')} to measure it. Then you are asked again.")
     _show_limit(settings, len(first) if first and rest else sum(counts.values()))
-    if not first and _most(costs, counts) > (settings.budget or math.inf):
+    if not first and _spent(data) + _most(costs, counts) > (settings.budget or math.inf):
         raise UserError(f"The runs can cost more than the budget of {settings.budget:,} tokens.")
     _agree(options)
 
-    folder = _new_folder()
+    folder = folder or _new_folder()
     begin(folder)
+    for path in (folder / "runs").glob("*"):
+        # What is left of a run that was interrupted.
+        if "graded_again_from" not in data and f"runs/{path.name}" not in {run["folder"] for run in data["runs"]}:
+            shutil.rmtree(path)
     try:
         if first and rest:
             _do(settings, data, folder, first, costs, one, measuring=True)
@@ -195,7 +251,7 @@ def _spend(options, settings, data, jobs, known, begin, one):
             _show_limit(settings, sum(counts.values()))
             if _spent(data) + _most(costs, counts) > (settings.budget or math.inf):
                 raise _Stop(f"The other runs can exceed the budget of {settings.budget:,} tokens.")
-            _agree_again(options)
+            _agree_again(options, "judge" if "graded_again_from" in data else "run")
             _do(settings, data, folder, rest, costs, one)
         else:
             _do(settings, data, folder, jobs, costs, one)
@@ -263,6 +319,7 @@ def _one_run(setup, item, number, folder, limit, progress):
 
 
 def _judge(options):
+    folder, stopped = _stopped(options, "judge", ("results", "judges"))
     if not (recorded := _recorded()):
         raise UserError("There is no recorded run to grade.")
     source = _campaign(options.results) if options.results else recorded[-1]
@@ -285,11 +342,16 @@ def _judge(options):
     data = {**_data(setup), "graded_again_from": source.name, "target": old["target"]}
     for name in ("main_model", "agent_models", "claude_code", "harness", "workspace"):
         data["versions"][name] = old["versions"][name]
+    data["options"] = {"results": source.name, "judges": settings.judge_count}
+    if stopped:
+        data = _same(stopped, data)
 
     def costs(campaigns):
         return {name: cost.of_judge(campaigns, name, data["versions"]) for name in jobs}
 
     def begin(folder):
+        if stopped:
+            return
         for name in ("runs", "harness"):
             if (source / name).is_dir():
                 shutil.copytree(source / name, folder / name)
@@ -306,7 +368,7 @@ def _judge(options):
 
     jobs = {name: [run for run in usable if run["scenario"] == name]
             for name in dict.fromkeys(run["scenario"] for run in old["runs"])}
-    return _spend(options, settings, data, jobs, costs, begin, one)
+    return _spend(options, settings, data, jobs, costs, begin, one, folder)
 
 
 def _compare(options):
@@ -343,13 +405,13 @@ def _agree(options):
     print()
 
 
-def _agree_again(options):
+def _agree_again(options, command):
     """Asks before the runs whose cost was unknown at the start: --yes did not accept it."""
     if options.accept_any_cost:
         return
     if not sys.stdin.isatty():
-        raise _Stop("The first runs are done, and the cost is now known. To accept it, start again with "
-                    "--yes. To skip this step next time, use --accept-any-cost.")
+        raise _Stop("The first runs are done, and the cost is now known. To accept it: "
+                    f"./HarnessEval {command} --continue --yes")
     if not _answer("Continue?"):
         raise _Stop("The user stopped after the first runs.")
     print()

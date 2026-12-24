@@ -149,6 +149,10 @@ If it finds nothing, the first run of each unknown scenario comes before all the
 one of those that the user asked for, so the measure costs nothing more. If it does not give a cost,
 because it was stopped for example, the campaign ends there.
 
+A campaign records its options, so `--continue` needs none of them. It compares the fingerprints and
+the models with those of today, removes what is left of an interrupted run, and writes in the same
+folder. Its first runs give the cost of the others.
+
 Claude Code gives the exact number of tokens at the end of a session. During the run,
 `claude_code.py` adds up what each message shows: its input is exact, its output is counted as one
 token for four characters. This is enough to stop a run near the limit, and the cost of a stopped

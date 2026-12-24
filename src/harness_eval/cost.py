@@ -14,10 +14,12 @@ class Cost:
     changed: bool = False  # only measured with another version of the harness or of the workspace
 
 
-def recorded(outputs):
-    """The earlier campaigns, without the files that cannot be read."""
+def recorded(outputs, without=None):
+    """The earlier campaigns, except one folder and the files that cannot be read."""
     campaigns = []
     for path in sorted(outputs.glob("*/results.json")):
+        if path.parent == without:
+            continue
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
