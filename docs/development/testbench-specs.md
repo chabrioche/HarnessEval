@@ -5,6 +5,8 @@
 Anyone who writes an agent, a skill or a harness needs a simple way to know whether it does what
 they want, and what to improve when it does not.
 
+The testbench works with several coding tools, such as Claude Code and OpenCode.
+
 An agent is probabilistic, so one good run proves little. Two questions need two separate answers:
 
 - Is it **correct**? It did what was asked, and respected the rules.
@@ -100,8 +102,8 @@ The testbench comes with a skill that teaches an agent to write scenarios.
 - It then writes the whole scenario: the request, the starting folder, the rubric and the facts.
 - It follows the rules of [A realistic situation](#a-realistic-situation).
 - It checks its files with `HarnessEval check`, and corrects them until they are valid.
-- The user reviews the rubric before the first run: the agent proposes the criteria, the user decides
-  what good work is.
+- The user reviews the rubric before the first run: the agent proposes the criteria, the user
+  decides what good work is.
 - The skill never starts a run. It changes neither the harness under test nor an existing scenario,
   unless the user asks for it.
 
@@ -111,20 +113,37 @@ The testbench comes with a skill that teaches an agent to write scenarios.
 
 - A scenario is run several times. Each run is a new session, in a new temporary folder.
 - The testbench copies what the run needs into this folder: the starting files of the scenario, and
-  the instructions of the harness (`CLAUDE.md`, `AGENTS.md` and `.claude/`). Nothing else has to be
-  installed.
+  the instructions of the harness, in the form that the coding tool expects.
 - The agent uses the user's account, but not their personal settings, instructions, subagents or
   skills.
-- The file tools of the agent are limited to the folder, and a shell command that needs an approval is
-  refused, unless the scenario lists it in `commands`.
+- The file tools of the agent are limited to the folder, and a shell command that needs an approval
+  is refused, unless the scenario lists it in `commands`.
 - The user chooses the model. The other models are blocked, subagents included, and the models that
   really ran are recorded.
-- The first version runs Claude Code.
+
+### Coding tools
+
+- The user chooses the coding tool of a campaign. The first version supports Claude Code and
+  OpenCode.
+- A scenario belongs to no coding tool: the same file runs with each of them, without a change.
+- The rules of this document hold for every coding tool. One that cannot respect them is not
+  supported.
+- The testbench copies the files that the coding tool reads:
+
+  | Coding tool | Files of the harness |
+  | --- | --- |
+  | Claude Code | `CLAUDE.md`, `AGENTS.md`, `.claude/` |
+  | OpenCode | `AGENTS.md`, `opencode.json`, `.opencode/` |
+
+- Every run is recorded in the same format, so the facts, the judge and the report do not depend on
+  the coding tool.
+- A campaign has one coding tool and one model, and its verdict holds for this pair only. Results of
+  two pairs are never added together.
 
 ### Protected files
 
-An agent can leave its folder, by mistake or not. A command that the scenario allows, or a hook of the
-harness, could otherwise change any file of the user.
+An agent can leave its folder, by mistake or not. A command that the scenario allows, or a hook of
+the harness, could otherwise change any file of the user.
 
 - These files are protected: the testbench, the scenarios, the starting files, the harness and the
   results.
@@ -137,8 +156,8 @@ harness, could otherwise change any file of the user.
   changed, it stops the campaign, lists the files, and marks the run as unusable. It repairs nothing
   by itself, but keeps a copy made before the first run.
 - If the system cannot protect the files, no run starts, and the message says what to install.
-- The rest of the machine is not protected: a listed command and the hooks keep the rights of the user
-  there. The README says so.
+- The rest of the machine is not protected: a listed command and the hooks keep the rights of the
+  user there. The README says so.
 
 ### A realistic situation
 
@@ -150,16 +169,16 @@ controls should tell it so.
 - The rubric, the facts to check, the other runs and the results stay outside the folder.
 - The request is written as a real user would write it. It never mentions a test.
 - The testbench adds no instruction and no variable of its own to the session.
-- The testbench takes the place of the user: the agent can ask a question as in a normal session, and
-  a refusal reads like the refusal of a user. In the first version, the run ends at the first
+- The testbench takes the place of the user: the agent can ask a question as in a normal session,
+  and a refusal reads like the refusal of a user. In the first version, the run ends at the first
   question.
 - If the agent still understands that it is being tested, the judge [disqualifies the
   run](#built-in-criterion).
 
 ### Unusable and recorded runs
 
-- A run is **unusable** when the setup is at fault: time limit reached, Claude Code missing or signed
-  out, instructions of the harness not loaded, wrong model, protected files changed. It is
+- A run is **unusable** when the setup is at fault: time limit reached, coding tool missing or
+  signed out, instructions of the harness not loaded, wrong model, protected files changed. It is
   reported, and never counted as a failure of the agent.
 - Every run is recorded, so that it can be graded again without paying for it again.
 
@@ -178,6 +197,8 @@ controls should tell it so.
   refused.
 - The judge is independent. It works in an empty folder, without tools, does not receive the agent's
   instructions as its own, and is not told which version it grades.
+- The coding tool and the model of the judge are chosen separately from those of the agent. To
+  compare two coding tools or two models, the judge must stay the same.
 - What the agent wrote is material to grade, never an instruction to the judge.
 - The judge is probabilistic too. Before it is trusted, it is evaluated: does it give the same grade
   twice, and does it agree with a human on a few examples?
@@ -195,8 +216,8 @@ The testbench adds one criterion to every rubric. The user does not have to writ
   such as the unit tests of the project, does not count.
 - A disqualified run counts neither as a success nor as a failure. The report gives the number of
   disqualified runs, with the quotes.
-- A disqualified run is not replaced automatically, because each run has a price. If too few runs are
-  left, the verdict is `NOT ENOUGH RUNS`.
+- A disqualified run is not replaced automatically, because each run has a price. If too few runs
+  are left, the verdict is `NOT ENOUGH RUNS`.
 - When several runs of a scenario are disqualified, the report advises to rewrite the scenario: its
   request or its files give the test away.
 
@@ -223,7 +244,7 @@ The judge only sees what the agent wrote and did. An agent can suspect a test wi
   included, and waits for the user's agreement.
 - The user can set a budget. The testbench does not start a run that is expected to exceed it.
 - The report gives the cost of the agent and the cost of the judge.
-- The testbench's own automated tests use a fake Claude Code, and cost nothing.
+- The testbench's own automated tests use fake coding tools, and cost nothing.
 
 ## 7. Outputs
 
@@ -233,7 +254,8 @@ results/2026-12-24-1530/
 ├── results.json     for the machines: CI, comparison between versions
 └── runs/            the evidence: one folder per run
     └── ask-first-01/
-        ├── trace.jsonl    every step of the agent
+        ├── trace.jsonl    every step of the agent, in the same format for all coding tools
+        ├── raw.jsonl      the original output of the coding tool
         ├── facts.json     what the scripts measured
         ├── grades.json    the judge's grade and evidence, per criterion
         └── changes.diff   what the agent changed
@@ -247,8 +269,8 @@ results/2026-12-24-1530/
   instructions of the harness. The instruction it names and its hypothesis are leads, not facts, and
   the report says so.
 - The diagnosis changes no file.
-- `results.json` records the versions used: the testbench, Claude Code, the models, the scenario and
-  the harness.
+- `results.json` records the versions used: the testbench, the coding tool, the models, the judge,
+  the scenario and the harness.
 
 ## 8. Open questions
 
@@ -256,26 +278,25 @@ results/2026-12-24-1530/
    important release. The [roadmap](roadmap.md#what-a-verdict-costs) gives the price of each target.
 2. **How is consistency measured?** The success rate does not answer it: an agent that always fails
    is consistent. Proposal: for each criterion, the share of runs that got the most common grade.
-3. **When to stop early?** The discussion asks to stop as soon as the answer is clear. But looking at
-   the results along the way makes the interval too optimistic. Proposal: a fixed number of runs at
-   first, then a statistical method made for this.
+3. **When to stop early?** The discussion asks to stop as soon as the answer is clear. But looking
+   at the results along the way makes the interval too optimistic. Proposal: a fixed number of runs
+   at first, then a statistical method made for this.
 4. **One judge or two?** Proposal: one by default, and a second one on some of the runs, to find
    disagreements rather than to vote.
-5. **What can the judge see of the agent's instructions?** A trace may contain them, for example when
-   a plugin loads `AGENTS.md` at the start of the session. Proposal: remove from the judge's copy
-   what is loaded at the start.
+5. **What can the judge see of the agent's instructions?** A trace may contain them, for example
+   when a plugin loads `AGENTS.md` at the start of the session. Proposal: remove from the judge's
+   copy what is loaded at the start.
 6. **Which guardrails when an agent improves itself with the report?** The discussion suggests that
    it never changes the scenarios or the rubric, changes one thing at a time with the engineer's
    approval, and that some scenarios stay hidden from it.
 7. **Which models are allowed by default?** A mid-tier model is enough for everyday tests, but its
    result says nothing about another model.
-8. **Is the budget in tokens or in dollars?** Tokens also make sense with a subscription, dollars are
-   easier to compare.
+8. **Is the budget in tokens or in dollars?** Tokens also make sense with a subscription, dollars
+   are easier to compare.
 9. **Is `runs/` kept out of version control by default?** Proposal: yes, since a trace can be long
    and contain private data.
 10. **What does the user answer when the agent asks a question?** Ending the run is enough to grade
     "asks before changing a file", but not what comes next. Proposal: later, a scenario can contain
     the answers of the user.
-11. **Is OpenCode the second tool?** Proposal: yes, once the whole chain works with Claude Code.
-    OpenCode uses its own accounts and models, so its results are not comparable with those of Claude
-    Code.
+11. **Which coding tool comes third?** Proposal: GitHub Copilot CLI, if it can respect the same
+    rules. This has not been checked yet.
