@@ -14,8 +14,8 @@ An agent is probabilistic, so one good run proves little. Two questions need two
 
 1. Clone this repository.
 2. Put your harness in `harness/`, in the place of the example.
-3. Open Claude Code in the clone, and ask it to test your harness. A [skill](#the-skill) of this
-   repository teaches it how to complete `workspace/` and `scenarios/`.
+3. Open Claude Code in the clone, and ask it to test your harness. Two [skills](#the-skills) of this
+   repository teach it how to fill in `workspace/`, then `scenarios/`.
 4. Review the scenarios.
 5. Run `./HarnessEval run`, or let the agent do it, then read the report.
 
@@ -57,6 +57,7 @@ clone that is pushed to a public repository publishes the harness too. Only `res
 ```toml
 runs = 4                  # runs per scenario
 target = 50               # success rate to prove, in %
+time_limit = 15           # minutes per run
 # budget = 1000000        # in tokens, no limit by default
 
 [models]
@@ -129,22 +130,24 @@ check = 'test -z "$(git status --porcelain)"'
 - An invalid scenario is refused before any model is called. The message names the file and the
   field.
 
-### The skill
+### The skills
 
-In practice, an agent does most of the work. The skill comes with the clone, and teaches the agent
-to use the testbench from end to end:
+In practice, an agent does most of the work. Two skills come with the clone:
 
-- **Understand:** it reads `harness/`, and asks the user what they expect or have seen go wrong.
-- **Complete:** it proposes a short list of scenarios, and the user chooses. It then writes them,
-  and completes `workspace/` with what they need, until `./HarnessEval check` accepts everything.
-- **Have it reviewed:** the user reviews the rubric before the first run. The agent proposes the
-  criteria, the user decides what good work is.
-- **Run:** it shows the estimated cost, and starts a run only after the user's agreement, each time.
-- **Explain:** it reads the report with the user, and explains the findings.
+- **`populate-workspace`** comes first, because the scenarios depend on the project. The agent reads
+  `harness/`, asks the user what their agents work on, and fills in `workspace/` with a small
+  project where the rules of the harness matter.
+- **`populate-scenarios`** comes next. The agent asks the user what they expect or have seen go
+  wrong, and proposes a short list of scenarios. The user chooses. The agent then writes them, until
+  `./HarnessEval check` accepts everything. The user reviews the rubric before the first run: the
+  agent proposes the criteria, the user decides what good work is.
 
-The skill stays short, and refers to `guidelines/`, which people can read too.
+The skills stay short, and refer to `guidelines/`, which people can read too.
 
-The agent never changes `harness/` by itself, and never changes a rubric to get a better verdict.
+The `CLAUDE.md` of the repository covers the rest: running the tool and explaining the report. The
+agent shows the estimated cost, and starts a run only after the user's agreement, each time. It
+never changes `harness/` by itself, and never changes a rubric to get a better verdict. Neither the
+tested agent nor the judge can load this file.
 
 ## 5. Runs
 
@@ -171,6 +174,8 @@ script copies `workspace/` and `harness/`.
   protected file changed: the setup is at fault. The run is reported, and never counted as a failure
   of the agent.
 - **Recorded runs.** Every run is recorded, so it can be graded again without paying for it again.
+- **When something is wrong.** After three unusable runs in a row, the script stops, because the
+  setup needs the user.
 
 There is no container. The rest of the machine is not protected: a command allowed by a scenario,
 and the hooks of the harness, keep the rights of the user there. The README says so.
@@ -246,7 +251,7 @@ and advises to rewrite the scenario when there are several.
 ## 7. Outputs
 
 ```text
-results/2026-12-24-1530/
+results/2026-12-24-153000/
 ├── report.md        for the engineer and the default agent
 ├── results.json     for the machines: CI, comparison between versions
 └── runs/            the evidence: one folder per run

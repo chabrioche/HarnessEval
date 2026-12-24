@@ -1,2 +1,49 @@
 # HarnessEval
+
 To test is to doubt, and doubting is a good thing! Even agents and skills need to be tested.
+
+HarnessEval runs your agents several times on the same requests, has the runs graded by a judge with
+a rubric, and tells you what works, how often, and what to improve.
+
+> This is a first draft. The whole chain works in the automated tests, with a fake Claude Code. It
+> has not graded a real agent yet.
+
+## Use it
+
+You need [Claude Code](https://code.claude.com/docs), Python 3.11 or later, and git. On Linux, also
+install `bubblewrap`.
+
+```sh
+git clone https://github.com/chabrioche/HarnessEval.git
+cd HarnessEval
+./HarnessEval check      # validates everything, without calling a model
+./HarnessEval run        # shows the estimated cost, asks for your agreement, then starts
+```
+
+This runs the example: two small agents in `harness/`, in the project of `workspace/`. To test your
+own agents:
+
+1. Replace the content of `harness/` with your `CLAUDE.md` or `AGENTS.md`, and your `.claude/`.
+2. Replace the project in `workspace/`, if the example does not suit your agents.
+3. Write your scenarios in `scenarios/`. The [guidelines](guidelines/) explain how.
+4. Choose the number of runs and the models in `config.toml`.
+
+The report is in `results/`. To grade the same runs again, for example after a change in a rubric,
+use `./HarnessEval judge`: it does not run the agent again.
+
+## Before you start
+
+- **It uses your Claude account.** A run of an agent takes tens of thousands of tokens. Nothing
+  starts before you accept the estimate.
+- **There is no container.** Each run works in a temporary folder, and this repository is out of its
+  reach. The rest of your machine is not: the commands listed in a scenario, and the hooks of the
+  harness, have your rights there. Only test a harness that you trust.
+- **`harness/` is tracked by git.** If you push your clone to a public repository, your harness is
+  public too.
+
+## More
+
+- [Specification](docs/development/testbench-specs.md), [design](docs/development/design.md) and
+  [roadmap](docs/development/roadmap.md)
+- Tests: `python3 -m unittest`, and `python3 tests/check_claude_code.py` after an update of Claude
+  Code. Both cost nothing.

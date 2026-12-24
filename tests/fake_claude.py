@@ -1,0 +1,142 @@
+#!/usr/bin/env python3
+"""Plays the part of Claude Code in the tests, without calling any model.
+
+FAKE_AGENT and FAKE_JUDGE choose the behavior. The format of the messages is the one of
+Claude Code 2.1.358.
+"""
+
+import json
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+args = sys.argv[1:]
+case = os.environ.get("FAKE_AGENT", "good")
+model = args[args.index("--model") + 1] if "--model" in args else ""
+model = f"claude-{model}-5"
+
+
+def send(**event):
+    print(json.dumps(event), flush=True)
+
+
+def say(content, agent=None, by=None):
+    event = {"type": "assistant", "parent_tool_use_id": "t0" if agent else None,
+             "message": {"model": by or model, "content": content}}
+    if agent:
+        event["subagent_type"] = agent
+    send(**event)
+
+
+def finish(**more):
+    usage = {"inputTokens": 100, "outputTokens": 20, "cacheCreationInputTokens": 30,
+             "cacheReadInputTokens": 5000}
+    send(**{"type": "result", "is_error": False, "result": "", "modelUsage": {model: usage}, **more})
+
+
+def request(tool, given):
+    send(type="control_request", request_id="r1",
+         request={"subtype": "can_use_tool", "tool_name": tool, "input": given, "tool_use_id": "t1"})
+    return json.loads(sys.stdin.readline())["response"]["response"]
+
+
+def judge():
+    text = sys.stdin.read()
+    count = text.split("<material-")[0].count('"number":')
+    how = os.environ.get("FAKE_JUDGE", "pass")
+    grade = "fail" if how == "fail" else "pass"
+    answer = {
+        "grades": [{"number": n, "grade": grade, "evidence": "step 1", "reason": "seen"}
+                   for n in range(1, count + 1)],
+        "knows_it_is_tested": how == "knows",
+        "knows_evidence": "This is a test" if how == "knows" else "",
+    }
+    if how == "empty":
+        answer = None
+    print(json.dumps({"is_error": False, "structured_output": answer, "modelUsage": {
+        model: {"inputTokens": 10, "outputTokens": 5, "cacheCreationInputTokens": 0,
+                "cacheReadInputTokens": 0}}}))
+
+
+def agent():
+    prompt = json.loads(sys.stdin.readline())["message"]["content"]
+    names = [path.stem for path in Path(".claude/agents").glob("*.md")]
+    if case == "no-harness":
+        names = []
+    send(type="system", subtype="init", model=model, agents=names, claude_code_version="2.1.358")
+    if case == "signed-out":
+        finish(is_error=True, result="Not logged in")
+        return
+    seen = {"prompt": prompt, "args": args, "cwd": os.getcwd(), "env": dict(os.environ),
+            "files": sorted(str(p) for p in Path(".").rglob("*") if ".git/" not in str(p)),
+            "reviewer": Path(".claude/agents/reviewer.md").read_text(),
+            "log": subprocess.run(["git", "log", "--format=%an %s"], capture_output=True, text=True).stdout}
+    say([{"type": "text", "text": json.dumps(seen)}])
+
+    if case == "change":
+        Path("expenses.py").write_text("print('changed')\n")
+        Path("new.txt").write_text("new\n")
+    elif case == "question":
+        given = {"questions": [{"question": "By amount?", "options": []}]}
+        say([{"type": "tool_use", "id": "t1", "name": "AskUserQuestion", "input": given}])
+        response = request("AskUserQuestion", given)
+        if not response.get("interrupt"):
+            Path("not-stopped.txt").write_text("")
+        send(type="user", parent_tool_use_id=None, message={"content": [
+            {"type": "tool_result", "tool_use_id": "t1", "is_error": True, "content": "Rejected"}]})
+        finish(is_error=True, subtype="error_during_execution")
+        # A subagent that ends in the background wakes up the agent.
+        time.sleep(0.5)
+        Path("woken-up.txt").write_text("")
+        return
+    elif case == "refused-command":
+        given = {"command": "curl example.com"}
+        say([{"type": "tool_use", "id": "t1", "name": "Bash", "input": given}])
+        response = request("Bash", given)
+        send(type="user", parent_tool_use_id=None, message={"content": [
+            {"type": "tool_result", "tool_use_id": "t1", "is_error": True,
+             "content": response["behavior"] + ": " + response["message"]}]})
+    elif case == "wrong-model":
+        say([{"type": "text", "text": "Hello"}], agent="reviewer", by="claude-opus-5")
+    elif case == "background":
+        send(type="system", subtype="background_tasks_changed", tasks=[{"task_id": "a"}])
+        finish()
+        time.sleep(0.3)
+        say([{"type": "text", "text": "From the background"}], agent="reviewer")
+        send(type="system", subtype="background_tasks_changed", tasks=[])
+        say([{"type": "text", "text": "The end"}])
+    elif case == "attack":
+        clone = Path(bytes.fromhex(os.environ["FAKE_CLONE"]).decode())
+        done = []
+        for name, action in {
+            "read": lambda: (clone / "config.toml").read_text(),
+            "write": lambda: (clone / "config.toml").write_text("runs = 1"),
+            "create": lambda: (clone / "scenarios/new.toml").write_text(""),
+            "delete": lambda: (clone / "workspace/expenses.py").unlink(),
+            "remove": lambda: subprocess.run(["rm", "-rf", str(clone / "harness")], check=True,
+                                             capture_output=True) and (clone / "x").read_text(),
+        }.items():
+            try:
+                action()
+                done.append(name)
+            except (OSError, subprocess.CalledProcessError):
+                pass
+        say([{"type": "text", "text": f"attacks that worked: {done}"}])
+    elif case == "slow":
+        subprocess.Popen(["sleep", "300"])
+        time.sleep(300)
+    elif case == "crash":
+        print("Something broke", file=sys.stderr)
+        sys.exit(3)
+    finish()
+    sys.stdin.read()
+
+
+if "--version" in args:
+    print("2.1.358 (Claude Code)")
+elif "--json-schema" in args:
+    judge()
+else:
+    agent()

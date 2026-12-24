@@ -1,0 +1,64 @@
+import tempfile
+import unittest
+from pathlib import Path
+
+from harness_eval import ROOT, UserError, scenario
+
+VALID = """
+prompt = "Do it."
+commands = ["python3 -m unittest"]
+
+[[rubric]]
+level = "step"
+criterion = "Reads first"
+pass = "Reads"
+fail = "Does not read"
+
+[[facts]]
+name = "Nothing changed"
+check = "true"
+"""
+
+
+class ScenarioTest(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name)
+
+    def load(self, text):
+        path = self.folder / "do-it.toml"
+        path.write_text(text)
+        return scenario.load(path)
+
+    def assertRefused(self, field, text):
+        with self.assertRaises(UserError) as caught:
+            self.load(text)
+        self.assertIn("do-it.toml", str(caught.exception))
+        self.assertIn(field, str(caught.exception))
+
+    def test_reads_a_scenario(self):
+        read = self.load(VALID)
+        self.assertEqual((read.name, read.prompt), ("do-it", "Do it."))
+        self.assertEqual(read.rubric[0]["criterion"], "Reads first")
+        self.assertEqual(read.commands, ["python3 -m unittest"])
+
+    def test_names_the_field_that_is_wrong(self):
+        self.assertRefused("prompt", VALID.replace('prompt = "Do it."', ""))
+        self.assertRefused("level", VALID.replace('"step"', '"steps"'))
+        self.assertRefused("fail", VALID.replace('fail = "Does not read"', ""))
+        self.assertRefused("check", VALID.replace('check = "true"', ""))
+        self.assertRefused("colour", VALID.replace("commands", "colour"))
+        self.assertRefused("rubric", 'prompt = "Do it."')
+        self.assertRefused("criterion", VALID + VALID[VALID.index("[[rubric]]"):])
+
+    def test_refuses_a_command_that_the_permission_rule_cannot_hold(self):
+        self.assertRefused("commands", VALID.replace("python3 -m unittest", "echo (a)"))
+
+    def test_refuses_an_unknown_scenario_name(self):
+        self.load(VALID)
+        with self.assertRaisesRegex(UserError, "do-that"):
+            scenario.load_all(self.folder, ["do-that"])
+
+    def test_the_scenarios_of_the_repository_are_valid(self):
+        self.assertTrue(scenario.load_all(ROOT / "scenarios"))

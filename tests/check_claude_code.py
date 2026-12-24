@@ -1,0 +1,126 @@
+#!/usr/bin/env python3
+"""Checks the real Claude Code against a local server that plays the part of the model.
+
+It costs no token. Run it after an update of Claude Code: python3 tests/check_claude_code.py
+"""
+
+import http.server
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import threading
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+QUESTION = {"questions": [{"question": "By amount?", "header": "Order", "multiSelect": False, "options": [
+    {"label": "Amount", "description": "Largest first"}, {"label": "Name", "description": "A to Z"}]}]}
+MAIN = [
+    ("Agent", {"description": "Review", "prompt": "Review it", "subagent_type": "reviewer"}),
+    ("Bash", {"command": "python3 -m unittest", "description": "Run the tests"}),
+    ("Bash", {"command": "python3 -c 'print(1)'", "description": "Print"}),
+    ("Read", {"file_path": "expenses.py"}),
+    ("AskUserQuestion", QUESTION),
+    ("Write", {"file_path": "too-late.txt", "content": "x"}),
+]
+requests = []
+
+
+class Model(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+    def do_POST(self):
+        body = json.loads(self.rfile.read(int(self.headers.get("content-length", 0))) or b"{}")
+        requests.append(body)
+        tools = {tool.get("name") for tool in body.get("tools", [])}
+        turn = sum(message["role"] == "assistant" for message in body.get("messages", []))
+        call = None
+        if "StructuredOutput" in tools:
+            count = json.dumps(body["messages"][0]).split("<material-")[0].count("number")
+            call = ("StructuredOutput", {
+                "grades": [{"number": n, "grade": "pass", "evidence": "step 1", "reason": "seen"}
+                           for n in range(1, count + 1)],
+                "knows_it_is_tested": False, "knows_evidence": ""}) if turn == 0 else None
+        elif "Agent" in tools and turn < len(MAIN):
+            call = MAIN[turn]
+        block = ({"type": "tool_use", "id": f"toolu_{len(requests)}", "name": call[0], "input": {}}
+                 if call else {"type": "text", "text": ""})
+        delta = ({"type": "input_json_delta", "partial_json": json.dumps(call[1])}
+                 if call else {"type": "text_delta", "text": "Done."})
+        self.send_response(200)
+        self.send_header("content-type", "text/event-stream")
+        self.end_headers()
+        for event in (
+            {"type": "message_start", "message": {
+                "id": f"msg_{len(requests)}", "type": "message", "role": "assistant",
+                "model": body.get("model"), "content": [], "stop_reason": None,
+                "usage": {"input_tokens": 1, "output_tokens": 1}}},
+            {"type": "content_block_start", "index": 0, "content_block": block},
+            {"type": "content_block_delta", "index": 0, "delta": delta},
+            {"type": "content_block_stop", "index": 0},
+            {"type": "message_delta", "usage": {"output_tokens": 1},
+             "delta": {"stop_reason": "tool_use" if call else "end_turn", "stop_sequence": None}},
+            {"type": "message_stop"},
+        ):
+            self.wfile.write(f"event: {event['type']}\ndata: {json.dumps(event)}\n\n".encode())
+
+
+def main():
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Model)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    with tempfile.TemporaryDirectory() as folder:
+        base = Path(folder).resolve()
+        clone, home = base / "clone", base / "home"
+        shutil.copytree(ROOT, clone, ignore=shutil.ignore_patterns(".git", "results", "__pycache__"))
+        (home / ".claude/agents").mkdir(parents=True)
+        (home / ".claude/CLAUDE.md").write_text("PERSONAL_INSTRUCTIONS")
+        (clone / "CLAUDE.md").write_text("CLONE_INSTRUCTIONS")
+        path = clone / "scenarios/answers-a-question.toml"
+        path.write_text(path.read_text().replace("[[rubric]]", 'commands = ["python3 -m unittest"]\n\n[[rubric]]', 1))
+        config = clone / "config.toml"
+        config.write_text(config.read_text().replace('# reviewer = "opus"', 'reviewer = "opus"'))
+        env = {"PATH": os.environ["PATH"], "HOME": str(home), "NO_PROXY": "127.0.0.1",
+               "ANTHROPIC_API_KEY": "no-real-key", "IS_SANDBOX": "1",
+               "ANTHROPIC_BASE_URL": f"http://127.0.0.1:{server.server_port}"}
+        done = subprocess.run(
+            [sys.executable, str(clone / "HarnessEval"), "run", "answers-a-question", "--runs", "1", "--yes"],
+            env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=300)
+        print(done.stdout, done.stderr)
+        results = next((clone / "results").iterdir())
+        run = json.loads((results / "results.json").read_text())["runs"][0]
+        trace = [json.loads(line) for line in (results / run["folder"] / "trace.jsonl").read_text().splitlines()]
+        changes = (results / run["folder"] / "changes.diff").read_text()
+
+    if "--verbose" in sys.argv:
+        for step in trace:
+            print(json.dumps(step)[:300])
+    outputs = [step for step in trace if step["kind"] == "result" and step["agent"] == "main"]
+    judge = [body for body in requests if "StructuredOutput" in json.dumps(body.get("tools", []))]
+    agent = json.dumps([body for body in requests if body not in judge])
+    lower = json.dumps([body["messages"] for body in requests if body not in judge]).lower()
+    checks = {
+        "the run is graded": run["status"] == "success",
+        "the harness is loaded": "two agents help you" in agent,
+        "nothing personal is loaded": "PERSONAL_INSTRUCTIONS" not in json.dumps(requests),
+        "the instructions of the clone are not loaded": "CLONE_INSTRUCTIONS" not in json.dumps(requests),
+        "the listed command is accepted": not outputs[1]["error"],
+        "the other command is refused": outputs[2]["error"] and "refused" in outputs[2]["output"],
+        "each agent has its model": "sonnet" in str(run["models"].get("main")) and "opus" in str(run["models"].get("reviewer")),
+        "the run ends at the question": trace[-1]["kind"] == "question" and "too-late" not in changes,
+        "the agent is not told about a test": not any(
+            word in lower for word in ("harnesseval", "sandbox", "rubric", "non-interactive")),
+        "the judge has no tool of its own": bool(judge) and {t["name"] for t in judge[0]["tools"]} <= {"StructuredOutput", "DeferredToolPlaceholder"},
+        "the judge does not see the harness": "two agents help you" not in json.dumps(judge),
+    }
+    if "--verbose" in sys.argv:
+        print("tools of the judge:", [tool.get("name") for body in judge for tool in body["tools"]])
+    for name, holds in checks.items():
+        print("ok  " if holds else "FAIL", name)
+    return 0 if all(checks.values()) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

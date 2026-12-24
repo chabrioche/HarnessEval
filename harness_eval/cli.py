@@ -1,0 +1,253 @@
+"""The commands, and the questions to the user."""
+
+import argparse
+import hashlib
+import shutil
+import sys
+from datetime import datetime
+from pathlib import Path
+
+from . import ROOT, UserError, __version__, claude_code, config, cost, protect, report, runner, scenario
+
+# After this many unusable runs in a row, the setup needs the user.
+UNUSABLE_LIMIT = 3
+
+
+def main(arguments=None):
+    options = _parser().parse_args(arguments)
+    try:
+        return options.action(options)
+    except UserError as error:
+        print(f"Error: {error}", file=sys.stderr)
+        return 2
+    except KeyboardInterrupt:
+        print("\nStopped.", file=sys.stderr)
+        return 130
+
+
+def _parser():
+    parser = argparse.ArgumentParser(prog="HarnessEval", description="Test the agents of a harness.")
+    commands = parser.add_subparsers(required=True, metavar="command")
+
+    check = commands.add_parser("check", help="validate the settings, the scenarios and the setup")
+    check.set_defaults(action=_check)
+
+    run = commands.add_parser("run", help="run the agent, grade the runs and write the report")
+    run.add_argument("scenarios", nargs="*", help="names of scenarios (default: all)")
+    run.add_argument("--runs", type=int, help="runs per scenario")
+    run.add_argument("--target", type=int, help="success rate to prove, in %%")
+    run.add_argument("--budget", type=int, help="limit, in tokens")
+    run.add_argument("--model", help="model of the main agent, and of the subagents without their own")
+    run.set_defaults(action=_run)
+
+    judge = commands.add_parser("judge", help="grade recorded runs again, without running the agent")
+    judge.add_argument("results", nargs="?", help="folder in results/ (default: the latest)")
+    judge.set_defaults(action=_judge)
+    for command in (run, judge):
+        command.add_argument("--judges", type=int, help="number of judges")
+        command.add_argument("--yes", action="store_true", help="accept the estimated cost")
+    return parser
+
+
+class Setup:
+    """What every command needs, checked before any model is called."""
+
+    def __init__(self, names=(), **options):
+        self.declared = claude_code.agents(ROOT / "harness")
+        self.settings = config.load(ROOT, tuple(self.declared), **options)
+        self.scenarios = scenario.load_all(ROOT / "scenarios", names)
+        self.hidden = protect.hidden_folders(ROOT)
+        self.wrap = protect.wrapper(self.hidden)
+        protect.check(ROOT, self.hidden)
+        self.claude_code = claude_code.version()
+        with runner.project(ROOT, self.settings.agent_models, self.hidden):
+            pass
+
+    def show_models(self):
+        print(f"Models: main agent {self.settings.main_model}")
+        for name, model in self.settings.agent_models.items():
+            asked = self.declared[name]
+            replaced = f" instead of {asked}" if asked and asked not in ("inherit", model) else ""
+            print(f"  {name}: {model}{replaced}")
+
+
+def _check(options):
+    setup = Setup()
+    print("Scenarios:")
+    for item in setup.scenarios:
+        print(f"  {item.name}: {len(item.rubric)} criteria, {len(item.facts)} facts")
+    setup.show_models()
+    ignored = [path.name for path in sorted((ROOT / "harness").iterdir())
+               if path.name not in (*claude_code.HARNESS_FILES, *claude_code.PERSONAL_FILES)]
+    if ignored:
+        print(f"Not copied from harness/: {', '.join(ignored)}")
+    print("Everything is ready.")
+    return 0
+
+
+def _run(options):
+    setup = Setup(options.scenarios, runs=options.runs, target=options.target, budget=options.budget,
+                  model=options.model, judges=options.judges)
+    settings, results = setup.settings, ROOT / "results"
+    total = settings.runs * len(setup.scenarios)
+    agent, judge, source = cost.per_run(results, settings)
+    one = agent + judge * settings.judge_count
+
+    low, _ = report.interval(settings.runs, settings.runs)
+    print(f"{len(setup.scenarios)} scenarios × {settings.runs} runs = {total} runs")
+    print(f"If they all succeed, {settings.runs} runs prove a success rate of at least {low:.0%}.")
+    if low < settings.target / 100:
+        print(f"This is not enough for the target of {settings.target}%: "
+              f"it takes {report.runs_needed(settings.target)} runs.")
+    setup.show_models()
+    print(f"Estimated cost: {total * one:,} tokens, cache reads excluded "
+          f"({agent:,} per run, {judge:,} per judge: {source}).")
+    if settings.budget and total * one > settings.budget:
+        raise UserError(f"The estimate is above the budget of {settings.budget:,} tokens.")
+    _agree(options.yes)
+
+    folder = _new_folder(results)
+    data = _data(setup, folder)
+    before = protect.protected(ROOT)
+    spent = unusable = 0
+    try:
+        for item in setup.scenarios:
+            for number in range(1, settings.runs + 1):
+                if settings.budget and spent + one > settings.budget:
+                    raise _Stop("The next run would exceed the budget.")
+                run = _one_run(setup, item, number, folder)
+                data["runs"].append(run)
+                spent += run["tokens"] + run["judge_tokens"]
+                if changed := protect.changed(before, protect.protected(ROOT)):
+                    run["status"], run["reason"] = "unusable", "A protected file changed."
+                    raise _Stop(f"Protected files changed: {', '.join(changed)}")
+                print(f"  {item.name} {number}/{settings.runs}: {run['status']}"
+                      + (f" ({run['reason']})" if run["reason"] else ""), flush=True)
+                unusable = unusable + 1 if run["status"] == "unusable" else 0
+                if unusable == UNUSABLE_LIMIT:
+                    raise _Stop(f"{UNUSABLE_LIMIT} unusable runs in a row: {run['reason']}")
+    except _Stop as stop:
+        data["stopped"] = str(stop)
+        print(f"Stopped: {stop}")
+    except KeyboardInterrupt:
+        data["stopped"] = "Interrupted by the user."
+    return _finish(folder, data, settings.target)
+
+
+class _Stop(Exception):
+    """The campaign cannot go on, but its report is still written."""
+
+
+def _one_run(setup, item, number, folder):
+    name = f"runs/{item.name}-{number:02}"
+    run = runner.run_once(ROOT, item, setup.settings, folder / name, setup.wrap, setup.hidden)
+    if not run["status"]:
+        run.update(runner.grade(item, setup.settings, folder / name, setup.wrap, setup.hidden))
+    return {"number": number, "folder": name, **run}
+
+
+def _judge(options):
+    results = ROOT / "results"
+    recorded = sorted(path.parent for path in results.glob("*/results.json"))
+    if options.results:
+        recorded = [path for path in recorded if path.name == Path(options.results).name]
+    if not recorded:
+        raise UserError("There is no recorded run to grade.")
+    source = recorded[-1]
+    old = report.read(source)
+    setup = Setup(judges=options.judges)
+    settings = setup.settings
+    # The runs are graded with the rubric of today: this is how a rubric is improved.
+    known = {item.name: item for item in setup.scenarios}
+    if missing := sorted({run["scenario"] for run in old["runs"]} - set(known)):
+        raise UserError(f"These scenarios no longer exist: {', '.join(missing)}.")
+    changed = [name for name in {run["scenario"] for run in old["runs"]}
+               if known[name].prompt != old["prompts"][name]]
+    if changed:
+        raise UserError(f"The request of these scenarios changed since the runs: {', '.join(changed)}.")
+
+    usable = [run for run in old["runs"] if run["status"] != "unusable"]
+    _, judge, origin = cost.per_run(results, settings)
+    print(f"{len(usable)} recorded runs from {source.name}, {settings.judge_count} judge(s)")
+    print(f"Estimated cost: {len(usable) * judge * settings.judge_count:,} tokens ({origin}).")
+    _agree(options.yes)
+
+    folder = _new_folder(results)
+    shutil.copytree(source / "runs", folder / "runs")
+    data = {**_data(setup, folder), "graded_again_from": source.name, "target": old["target"]}
+    for name in ("main_model", "agent_models", "claude_code", "harness", "workspace"):
+        data["versions"][name] = old["versions"][name]
+    try:
+        for run in old["runs"]:
+            # The agent already ran: only the judge costs something here.
+            run = {**run, "tokens": 0, "cache_reads": 0, "judge_tokens": 0}
+            if run["status"] != "unusable":
+                run.update(runner.grade(known[run["scenario"]], settings, folder / run["folder"],
+                                        setup.wrap, setup.hidden))
+            data["runs"].append(run)
+            print(f"  {run['scenario']} {run['number']}: {run['status']}", flush=True)
+    except KeyboardInterrupt:
+        data["stopped"] = "Interrupted by the user."
+    return _finish(folder, data, data["target"])
+
+
+def _agree(yes):
+    if yes:
+        return
+    if not sys.stdin.isatty():
+        raise UserError("Nothing was started. Accept the estimated cost with --yes.")
+    if input("Start? [y/N] ").strip().lower() not in ("y", "yes"):
+        raise UserError("Nothing was started.")
+
+
+def _new_folder(results):
+    name = datetime.now().strftime("%Y-%m-%d-%H%M%S")
+    folder, number = results / name, 2
+    while folder.exists():
+        folder, number = results / f"{name}-{number}", number + 1
+    folder.mkdir(parents=True)
+    return folder
+
+
+def _data(setup, folder):
+    settings = setup.settings
+
+    def fingerprint(path):
+        files = protect.fingerprints([path])
+        text = "".join(f"{Path(file).relative_to(ROOT)} {files[file]}\n" for file in sorted(files))
+        return hashlib.sha256(text.encode()).hexdigest()
+
+    return {
+        "date": datetime.now().strftime("%Y-%m-%d %H:%M"),
+        "target": settings.target,
+        "versions": {
+            "harness_eval": __version__,
+            "claude_code": setup.claude_code,
+            "main_model": settings.main_model,
+            "agent_models": settings.agent_models,
+            "judge_model": settings.judge_model,
+            "judge_count": settings.judge_count,
+            "judge": fingerprint(settings.judge_file),
+            "harness": fingerprint(ROOT / "harness"),
+            "workspace": fingerprint(ROOT / "workspace"),
+            "scenarios": {s.name: fingerprint(ROOT / f"scenarios/{s.name}.toml") for s in setup.scenarios},
+        },
+        "prompts": {item.name: item.prompt for item in setup.scenarios},
+        "stopped": "",
+        "scenarios": {},
+        "runs": [],
+    }
+
+
+def _finish(folder, data, target):
+    names = dict.fromkeys(run["scenario"] for run in data["runs"])
+    data["scenarios"] = {
+        name: report.summarize([run for run in data["runs"] if run["scenario"] == name], target)
+        for name in names}
+    report.write(folder, data)
+    print()
+    for name, item in data["scenarios"].items():
+        print(f"{item['verdict']}  {name}: {item['successes']} of {item['counted']}")
+    print(f"Report: {folder.relative_to(ROOT) / 'report.md'}")
+    passed = data["scenarios"] and all(i["verdict"] == "PASS" for i in data["scenarios"].values())
+    return 0 if passed and not data["stopped"] else 1

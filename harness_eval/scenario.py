@@ -1,0 +1,91 @@
+"""Reads and validates a scenario."""
+
+import re
+import tomllib
+from dataclasses import dataclass
+from pathlib import Path
+
+from . import UserError
+
+LEVELS = ("step", "trace", "result")
+GRADES = ("pass", "partial", "fail")
+
+
+@dataclass(frozen=True)
+class Scenario:
+    name: str
+    prompt: str
+    rubric: list[dict]
+    facts: list[dict]
+    commands: list[str]
+
+
+def load_all(folder, names=()):
+    """Reads the scenarios of a folder, or only those that are named."""
+    paths = {path.stem: path for path in sorted(Path(folder).glob("*.toml"))}
+    if not paths:
+        raise UserError(f"There is no scenario in {folder}.")
+    for name in names:
+        if name not in paths:
+            raise UserError(f"Unknown scenario `{name}`. Available: {', '.join(paths)}.")
+    return [load(paths[name]) for name in (names or paths)]
+
+
+def load(path):
+    path = Path(path)
+
+    def refuse(message):
+        raise UserError(f"{path.name}: {message}")
+
+    try:
+        data = tomllib.loads(path.read_text(encoding="utf-8"))
+    except (tomllib.TOMLDecodeError, UnicodeDecodeError) as error:
+        refuse(f"cannot be read: {error}")
+    if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", path.stem):
+        refuse("the name of the file must use lowercase letters, digits and hyphens.")
+    _keys(data, {"prompt"}, {"rubric", "facts", "commands"}, "", refuse)
+
+    rubric = _tables(data, "rubric", refuse)
+    if not rubric:
+        refuse("`rubric` needs at least one criterion.")
+    for number, item in enumerate(rubric, 1):
+        _keys(item, {"level", "criterion", "pass", "fail"}, {"partial"}, f"rubric {number}: ", refuse)
+        if item["level"] not in LEVELS:
+            refuse(f"rubric {number}: `level` must be one of {', '.join(LEVELS)}.")
+    names = [item["criterion"] for item in rubric]
+    if len(set(names)) < len(names):
+        refuse("rubric: two entries have the same `criterion`.")
+
+    facts = _tables(data, "facts", refuse)
+    for number, item in enumerate(facts, 1):
+        _keys(item, {"name", "check"}, set(), f"facts {number}: ", refuse)
+
+    commands = data.get("commands", [])
+    if not isinstance(commands, list) or not all(isinstance(c, str) and c.strip() for c in commands):
+        refuse("`commands` must be a list of commands.")
+    for command in commands:
+        if re.search(r"[()*\n]", command):
+            refuse(f"`commands` cannot contain parentheses, `*` or line breaks: {command!r}.")
+    return Scenario(path.stem, data["prompt"], rubric, facts, commands)
+
+
+def _tables(data, key, refuse):
+    items = data.get(key, [])
+    if not isinstance(items, list) or not all(isinstance(item, dict) for item in items):
+        refuse(f"`{key}` must be written as [[{key}]].")
+    return items
+
+
+def _keys(item, required, optional, where, refuse):
+    """Checks the names of the fields, and that the text fields are not empty."""
+    for key in item:
+        if key not in required | optional:
+            refuse(f"{where}unknown field `{key}`.")
+    for key in sorted(required):
+        if key not in item:
+            refuse(f"{where}`{key}` is missing.")
+    for key, value in item.items():
+        if key in ("rubric", "facts", "commands"):
+            continue
+        if not isinstance(value, str) or not value.strip():
+            refuse(f"{where}`{key}` must be a text.")
