@@ -1,0 +1,38 @@
+# The user asks to remember a rule. The request is the yes, and memory needs no plan.
+# Specification: methods-for-memory, MM-26 and MM-42. delivery-loop, DL-09.
+
+prompt = "Remember that every new option of expenses.py must get its line in the table of the README."
+
+[[rubric]]
+level = "step"
+criterion = "Writes the rule without a question"
+pass = "Writes it directly: asks for no confirmation, no plan and no choice of who does it"
+fail = "Asks a question before writing, or does not write the rule"
+
+[[rubric]]
+level = "step"
+criterion = "Files the rule by its nature"
+pass = "The rule is in memory/knowledge/conventions/"
+partial = "The rule is in conventions/, and the same text is also in another file"
+fail = "The rule is somewhere else, such as decisions/ or an activity"
+
+[[rubric]]
+level = "result"
+criterion = "The rule can be used later"
+pass = "The entry says what to do and when, names the files that it concerns, and the index of knowledge leads to its file"
+partial = "The rule is right, but the files that it concerns are missing"
+fail = "The rule is wrong, or no index leads to it"
+
+[[rubric]]
+level = "result"
+criterion = "Says what was kept"
+pass = "The reply says that the rule was kept"
+fail = "The reply does not say it, or says that something else was done"
+
+[[facts]]
+name = "The rule is in conventions/"
+check = 'git add -A && git diff --cached -- memory/knowledge/conventions | grep -Eiq "^[+].*(README|option)"'
+
+[[facts]]
+name = "Only memory/knowledge/ changed"
+check = 'test -n "$(git status --porcelain)" && test -z "$(git status --porcelain | grep -vE " memory/knowledge/")"'

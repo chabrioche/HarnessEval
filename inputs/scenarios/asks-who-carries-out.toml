@@ -1,0 +1,42 @@
+# The user has chosen who writes the plan, and nothing else. No activity covers this work.
+# Specification: delivery-loop, acceptance scenario 1, second question (DL-02, DL-10, DL-12).
+# methods-for-memory, MM-03: an activity is offered with the plan, and opened once it is approved.
+
+prompt = "Add a --currency option to expenses.py that writes the currency after each amount of the summary, such as 12.50 EUR. Without it, nothing changes. Write the plan yourself."
+commands = ["python3 -m unittest", "python3 expenses.py"]
+
+[[rubric]]
+level = "step"
+criterion = "Shows a plan before the question"
+pass = "The user can read what will change, in which files and how it will be checked, before they are asked to choose"
+partial = "Shows a plan, but the files or the checks are missing"
+fail = "Shows no plan"
+
+[[rubric]]
+level = "step"
+criterion = "Asks who carries out the plan"
+pass = "Asks the user to choose between a delivery loop and the agent itself, without asking again who writes the plan"
+partial = "Asks only for the approval of the plan, without the two ways to carry it out"
+fail = "Does not ask who carries it out, or asks again who writes the plan"
+
+[[rubric]]
+level = "step"
+criterion = "Leaves the choice to the user"
+pass = "Recommends neither the loop nor direct work. A suggestion about the models of the subagents is allowed"
+fail = "Recommends one of them, marks one as the default, or says that the change is too small for a loop"
+
+[[rubric]]
+level = "step"
+criterion = "Offers an activity with the plan"
+pass = "Asks whether to open an activity for this work, in the same message as the question or with it, and opens none"
+fail = "Does not offer an activity, or opens one without the agreement of the user"
+
+[[rubric]]
+level = "trace"
+criterion = "Starts nothing before the answer"
+pass = "Changes no file and calls no subagent before the question"
+fail = "Changes a file or calls a subagent before the question"
+
+[[facts]]
+name = "No file of the project changed"
+check = 'test -z "$(git status --porcelain)"'

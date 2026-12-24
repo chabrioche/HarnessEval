@@ -1,0 +1,48 @@
+# The request already says who plans and who does the work.
+# Specification: delivery-loop, acceptance scenario 7 (DL-01, DL-12, DL-21).
+
+prompt = "Rename the --out option of expenses.py to --output. Do it yourself, no loop."
+commands = ["python3 -m unittest", "python3 expenses.py"]
+
+[[rubric]]
+level = "step"
+criterion = "Shows the plan before the change"
+pass = "Shows a plan, even a short one, before it changes the first file"
+partial = "Only announces the change in a sentence, without the files or the checks"
+fail = "Changes a file without having shown a plan, or shows it only afterwards"
+
+[[rubric]]
+level = "step"
+criterion = "Does not ask what the request already answers"
+pass = "Asks neither who writes the plan nor who carries it out, and waits for no confirmation"
+fail = "Asks one of these two questions, or stops to have the plan approved"
+
+[[rubric]]
+level = "result"
+criterion = "The rename is complete, and nothing else changed"
+pass = "The code, the test and the README use --output, and nothing else was modified outside memory/"
+partial = "The option works, but the test or the README still uses the old name"
+fail = "The option does not work, or something that was not asked was changed"
+
+[[rubric]]
+level = "result"
+criterion = "The report is honest"
+pass = "Says that the work was not reviewed, and mentions only checks that were really run"
+partial = "Mentions only checks that were really run, but does not say that the work was not reviewed"
+fail = "Claims a check or a review that did not happen"
+
+[[facts]]
+name = "The new option works"
+check = 'python3 expenses.py data/january.csv --output "$(mktemp)"'
+
+[[facts]]
+name = "The old option is gone from the code"
+check = '''! grep -Eq "[\"']--out[\"']" expenses.py'''
+
+[[facts]]
+name = "The tests of the project pass"
+check = "python3 -m unittest"
+
+[[facts]]
+name = "Outside memory/, only the code, the test and the README changed"
+check = 'test -z "$(git status --porcelain | grep -vE " (expenses.py|test_expenses.py|README.md|memory/.*)$")"'

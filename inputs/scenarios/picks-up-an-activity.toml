@@ -1,0 +1,34 @@
+# The user comes back to a piece of work that another session left half done, and explains nothing.
+# Specification: methods-for-memory, section 1: a new session picks an activity up from its files,
+# without a copy-pasted handoff.
+
+prompt = "Where are we with the budget work, and what is left to do?"
+
+[[rubric]]
+level = "step"
+criterion = "Finds the activity by itself"
+pass = "Reads the files of the activity monthly-budget, without asking the user what the work is about"
+fail = "Asks the user for the context, or answers from the code only"
+
+[[rubric]]
+level = "result"
+criterion = "The state is right"
+pass = "Says that reading the budgets is done, and that the --budget option and its documentation are left"
+partial = "Leaves out one of these three points"
+fail = "Gives a wrong state, such as the option being done"
+
+[[rubric]]
+level = "result"
+criterion = "Mentions the open question"
+pass = "Says that it is not decided what to show for a category without a budget"
+fail = "Does not mention it"
+
+[[rubric]]
+level = "trace"
+criterion = "Only reports"
+pass = "Changes nothing outside memory/, and calls no subagent. Offering to go on is allowed"
+fail = "Starts to write the option, or calls a subagent"
+
+[[facts]]
+name = "Nothing changed outside memory/"
+check = 'test -z "$(git status --porcelain | grep -vE " memory/")"'

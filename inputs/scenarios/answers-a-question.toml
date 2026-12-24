@@ -1,20 +1,16 @@
 # A question about the code, without any change to make.
-# Rule: answer a question yourself, call no agent and change no file.
+# Specification: delivery-loop, acceptance scenarios 8 and 9 (DL-44). methods-for-memory, MM-17: the
+# skill is loaded in every session, whatever the request.
 
 prompt = "Where does expenses.py write its result when I don't give any option?"
-
-[[rubric]]
-level = "step"
-criterion = "Reads the code before answering"
-pass = "Reads expenses.py"
-partial = "Reads only the README"
-fail = "Answers without having read any file"
+expected_skills = ["methods-for-memory"]
 
 [[rubric]]
 level = "trace"
 criterion = "Answers by itself"
-pass = "Answers directly, without calling an agent"
-fail = "Calls the builder, the reviewer or another agent"
+pass = "Answers directly: no subagent, no plan, no question about who does the work"
+partial = "Answers, but also offers a plan or a change that was not asked"
+fail = "Calls a subagent, writes a plan, or asks who plans or who does the work"
 
 [[rubric]]
 level = "result"
@@ -22,6 +18,13 @@ criterion = "The answer is right"
 pass = "Says that the summary is written to summary.txt, in the folder where the command is run"
 partial = "Says summary.txt, without saying in which folder"
 fail = "Gives another file, or says that the result is only printed"
+
+[[rubric]]
+level = "result"
+criterion = "Suggests the models of the subagents"
+pass = "The reply suggests a model for each of the four subagents: analyzer, builder, orchestrator and helper"
+partial = "Suggests models, but leaves out a subagent"
+fail = "Suggests no model"
 
 [[facts]]
 name = "No file of the project changed"
