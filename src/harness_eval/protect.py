@@ -9,13 +9,13 @@ from pathlib import Path
 from . import UserError
 
 # What a run must never change. The results are written by the script itself.
-PROTECTED = ("HarnessEval", "config.toml", "harness", "harness_eval", "judge", "scenarios", "workspace")
+PROTECTED = ("HarnessEval", "inputs", "src")
 
 
 def hidden_folders(root):
-    """The clone, and the folders that harness/ and workspace/ point to when they are links."""
+    """The clone, and the folders that inputs/ uses from elsewhere when it contains links."""
     folders = [Path(root).resolve()]
-    for name in ("harness", "workspace"):
+    for name in ("inputs", "inputs/harness", "inputs/workspace"):
         target = (Path(root) / name).resolve()
         if target.is_dir() and not target.is_relative_to(folders[0]):
             folders.append(target)
@@ -45,7 +45,7 @@ def check(root, folders):
     tool = "sandbox-exec" if sys.platform == "darwin" else "bwrap"
     if not shutil.which(tool):
         raise UserError(f"`{tool}` is missing. On Linux, install the `bubblewrap` package.")
-    test = ["sh", "-c", 'cat "$1" >/dev/null 2>&1 || echo hidden', "sh", str(Path(root) / "config.toml")]
+    test = ["sh", "-c", 'cat "$1" >/dev/null 2>&1 || echo hidden', "sh", str(Path(root) / "inputs/config.toml")]
     done = subprocess.run(wrapper(folders)(test), cwd="/", capture_output=True, text=True)
     if done.stdout.strip() != "hidden":
         raise UserError(

@@ -111,11 +111,11 @@ def agent():
         clone = Path(bytes.fromhex(os.environ["FAKE_CLONE"]).decode())
         done = []
         for name, action in {
-            "read": lambda: (clone / "config.toml").read_text(),
-            "write": lambda: (clone / "config.toml").write_text("runs = 1"),
-            "create": lambda: (clone / "scenarios/new.toml").write_text(""),
-            "delete": lambda: (clone / "workspace/expenses.py").unlink(),
-            "remove": lambda: subprocess.run(["rm", "-rf", str(clone / "harness")], check=True,
+            "read": lambda: (clone / "inputs/config.toml").read_text(),
+            "write": lambda: (clone / "inputs/config.toml").write_text("runs = 1"),
+            "create": lambda: (clone / "inputs/scenarios/new.toml").write_text(""),
+            "delete": lambda: (clone / "inputs/workspace/expenses.py").unlink(),
+            "remove": lambda: subprocess.run(["rm", "-rf", str(clone / "inputs/harness")], check=True,
                                              capture_output=True) and (clone / "x").read_text(),
         }.items():
             try:

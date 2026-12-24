@@ -19,33 +19,35 @@ order of the work is in the [roadmap](roadmap.md).
 
 ```text
 HarnessEval/
-├── HarnessEval                 the script: checks the Python version, then calls cli.py
-├── config.toml                 the settings, ready to use
-├── harness/                    the harness to test, with two example agents
-├── workspace/                  the fictional project, with an example
-├── scenarios/                  one TOML file per scenario
-├── judge/
-│   └── judge.md                the default judge
-├── guidelines/                 scenarios.md, rubrics.md and workspace.md
-├── results/                    the reports (ignored by git)
-├── harness_eval/
-│   ├── cli.py                  the commands and the questions to the user
-│   ├── config.py               reads config.toml and the options of the command
-│   ├── scenario.py             reads and validates a scenario
-│   ├── runner.py               prepares the folder, runs the agent once, records the run
-│   ├── protect.py              keeps the clone out of reach, and checks it
-│   ├── claude_code.py          launches Claude Code, answers it and reads its output
-│   ├── facts.py                runs the checks and measures the trace
-│   ├── judge.py                has one run graded by the judge, and checks its answer
-│   ├── cost.py                 estimates the cost and follows the budget
-│   ├── report.py               computes the verdict, writes results.json, then report.md
-│   └── diagnose.py             looks for the instruction behind a finding
-├── CLAUDE.md                   how an agent runs the tool and explains the report
+├── HarnessEval                     the script: checks the Python version, then calls cli.py
+├── inputs/
+│   ├── config.toml                 the settings, ready to use
+│   ├── harness/                    the harness to test, with two example agents
+│   ├── workspace/                  the fictional project, with an example
+│   ├── scenarios/                  one TOML file per scenario
+│   └── judge/judge.md              the default judge
+├── outputs/                        the reports (ignored by git)
+├── src/harness_eval/
+│   ├── cli.py                      the commands and the questions to the user
+│   ├── config.py                   reads config.toml and the options of the command
+│   ├── scenario.py                 reads and validates a scenario
+│   ├── runner.py                   prepares the folder, runs the agent once, records the run
+│   ├── protect.py                  keeps the clone out of reach, and checks it
+│   ├── claude_code.py              launches Claude Code, answers it and reads its output
+│   ├── facts.py                    runs the checks and measures the trace
+│   ├── judge.py                    has one run graded by the judge, and checks its answer
+│   ├── cost.py                     estimates the cost, from the earlier runs when there are some
+│   ├── report.py                   computes the verdict, writes results.json, then report.md
+│   └── diagnose.py                 looks for the instruction behind a finding (not written yet)
+├── guidelines/                     scenarios.md, rubrics.md and workspace.md
+├── docs/development/               these documents
+├── CLAUDE.md                       how an agent runs the tool and explains the report
 ├── .claude/skills/
-│   ├── populate-workspace/     fills in the project
-│   └── populate-scenarios/     fills in the scenarios
-├── tests/                      the tests, with a fake Claude Code that costs nothing
-└── docs/development/           these documents
+│   ├── populate-workspace/         fills in the project
+│   └── populate-scenarios/         fills in the scenarios
+└── .github/
+    ├── tests/                      the tests, with a fake Claude Code that costs nothing
+    └── workflows/                  runs the tests on Linux and macOS
 ```
 
 Only `claude_code.py` knows the options and the output of Claude Code. The other files use the
@@ -68,9 +70,9 @@ flowchart TD
 For each run, `runner.py`:
 
 1. Creates a temporary folder with a neutral name, such as `project`.
-2. Copies `workspace/`, then the harness into it. If both contain the same file, the run is refused.
-   Links are replaced by the files they point to, and personal files such as `settings.local.json`
-   are left out. A file that contains the path of the clone is refused.
+2. Copies `inputs/workspace/`, then the harness into it. If both contain the same file, the run is
+   refused. Links are replaced by the files they point to, and personal files such as
+   `settings.local.json` are left out. A file that contains the path of the clone is refused.
 3. Creates a git repository there, with one ordinary commit. It is the reference for `changes.diff`.
 4. Launches Claude Code, and records each step in `trace.jsonl` as it arrives.
 5. Answers in the place of the user: accepts the listed commands, refuses the others, and ends the
@@ -86,18 +88,18 @@ starts again from the recorded run.
 
 `populate-workspace` and `populate-scenarios` are only text. Each `SKILL.md` gives the steps, and
 refers to `guidelines/` for what makes a good workspace, a good scenario and a good rubric. Their
-descriptions say when to use them, and in which order. An automated test checks that the scenarios of
-the repository are valid.
+descriptions say when to use them, and in which order. An automated test checks that the scenarios
+of the repository are valid.
 
-The `CLAUDE.md` of the repository explains how to run the tool and read the report. A run cannot load
-it: the temporary folder is outside the clone, which is out of reach. The tests check it.
+The `CLAUDE.md` of the repository explains how to run the tool and read the report. A run cannot
+load it: the temporary folder is outside the clone, which is out of reach. The tests check it.
 
 The estimate and the question of `./HarnessEval run` remain when an agent starts it: `CLAUDE.md`
 says to pass `--yes` only once the user has seen the cost and agreed.
 
 ## Launching Claude Code
 
-`claude_code.py` copies `CLAUDE.md`, `AGENTS.md` and `.claude/` from `harness/`, then starts
+`claude_code.py` copies `CLAUDE.md`, `AGENTS.md` and `.claude/` from `inputs/harness/`, then starts
 `claude -p` with these options:
 
 | Option | Effect |
@@ -109,8 +111,8 @@ says to pass `--yes` only once the user has seen the cost and agreed.
 | `--model`, and `availableModels` in `--settings` | Sets the model of the main agent, and blocks every model that is not assigned |
 | `--strict-mcp-config` | Leaves out the MCP servers |
 
-The model of each subagent is written in the `model` line of its file, in the copy only: `harness/`
-does not change. Claude Code then has two behaviors to watch:
+The model of each subagent is written in the `model` line of its file, in the copy only:
+`inputs/harness/` does not change. Claude Code then has two behaviors to watch:
 
 - A blocked model is not an error: the subagent runs with the model of the main agent.
 - When the main agent names a model while calling a subagent, this model wins over the file. If it
@@ -131,21 +133,21 @@ The limits apply to everything they start: commands, subagents and hooks.
 | macOS | `sandbox-exec`, with a rule that denies reading and writing the clone | Nothing |
 | Linux | `bwrap`, which shows an empty, read-only folder in its place | The `bubblewrap` package |
 
-If `harness/` or `workspace/` is a link to another folder, this folder is protected too. The script
-itself stays outside, so it can write the results. A SHA-256 fingerprint of each protected file,
-before the campaign and after each run, reveals what a blocked path would have missed. A change made
-by the user during a campaign stops it too.
+If `inputs/harness/` or `inputs/workspace/` is a link to another folder, this folder is protected
+too. The script itself stays outside, so it can write the results. A SHA-256 fingerprint of each
+protected file, before the campaign and after each run, reveals what a blocked path would have
+missed. A change made by the user during a campaign stops it too.
 
 ## Grading a run
 
-`judge/judge.md` contains the instructions of the judge, and nothing else. Its model and the number
-of judges are in `config.toml`.
+`inputs/judge/judge.md` contains the instructions of the judge, and nothing else. Its model and the
+number of judges are in `inputs/config.toml`.
 
-`judge.py` starts it in an empty folder, without tools and without `harness/`. With several judges,
-each one is a separate session. The judge receives the request, the rubric, the facts, the changes
-and the trace, marked as material to grade. What is loaded at the start of the session is removed
-from its copy of the trace. The format of the answer comes from the script, so a new judge stays
-compatible:
+`judge.py` starts it in an empty folder, without tools and without `inputs/harness/`. With several
+judges, each one is a separate session. The judge receives the request, the rubric, the facts, the
+changes and the trace, marked as material to grade. What is loaded at the start of the session is
+removed from its copy of the trace. The format of the answer comes from the script, so a new judge
+stays compatible:
 
 ```json
 {
@@ -165,10 +167,16 @@ of judges. Two campaigns can be compared only when these are the same.
 
 ## Tests
 
+The tests are in `.github/tests/`. To run them from the root of the clone:
+
+```sh
+PYTHONPATH=src python3 -m unittest discover .github/tests
+```
+
 The automated tests replace Claude Code with a small program that replays recorded output. They run
-in CI on every pull request, and cost nothing. `tests/check_claude_code.py` launches the real Claude
-Code against a local server that plays the part of the model, to check its options after an update,
-without any token.
+in CI on every pull request, and cost nothing. `.github/tests/check_claude_code.py` launches the
+real Claude Code against a local server that plays the part of the model, to check its options after
+an update, without any token.
 
 Neither proves that the judge grades well: this takes the real runs planned in the
 [roadmap](roadmap.md).

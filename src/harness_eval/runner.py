@@ -14,17 +14,17 @@ GIT = ["git", "-c", "user.name=Developer", "-c", "user.email=developer@example.c
 
 
 @contextmanager
-def project(root, agent_models, hidden):
+def project(inputs, agent_models, hidden):
     """A temporary project: a copy of workspace/ and of the harness, with one commit."""
     base = Path(tempfile.mkdtemp()).resolve()
     try:
         if any(base.is_relative_to(folder) for folder in hidden):
             raise UserError(f"The temporary folder is inside the clone: {base}. Change TMPDIR.")
         folder = base / "project"
-        workspace, harness = Path(root) / "workspace", Path(root) / "harness"
+        workspace, harness = Path(inputs) / "workspace", Path(inputs) / "harness"
         for source in (workspace, harness):
             if not source.is_dir():
-                raise UserError(f"The folder {source.name}/ is missing.")
+                raise UserError(f"The folder inputs/{source.name}/ is missing.")
         ignored = shutil.ignore_patterns(".git", "__pycache__", ".DS_Store")
         shutil.copytree(workspace, folder, ignore=ignored)
         for name in claude_code.HARNESS_FILES:
@@ -44,11 +44,11 @@ def project(root, agent_models, hidden):
         shutil.rmtree(base, ignore_errors=True)
 
 
-def run_once(root, scenario, settings, folder, wrap, hidden):
+def run_once(inputs, scenario, settings, folder, wrap, hidden):
     """Runs the agent once, then checks the facts. Returns the record of the run."""
     folder.mkdir(parents=True)
     trace = []
-    with project(root, settings.agent_models, hidden) as copy, \
+    with project(inputs, settings.agent_models, hidden) as copy, \
             open(folder / "trace.jsonl", "w", encoding="utf-8") as file:
         _, first = facts.run(GIT + ["rev-parse", "HEAD"], copy, list)
 

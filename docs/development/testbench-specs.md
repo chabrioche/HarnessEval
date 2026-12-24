@@ -13,9 +13,9 @@ An agent is probabilistic, so one good run proves little. Two questions need two
 ## 2. How it is used
 
 1. Clone this repository.
-2. Put your harness in `harness/`, in the place of the example.
+2. Put your harness in `inputs/harness/`, in the place of the example.
 3. Open Claude Code in the clone, and ask it to test your harness. Two [skills](#the-skills) of this
-   repository teach it how to fill in `workspace/`, then `scenarios/`.
+   repository teach it how to fill in `inputs/workspace/`, then `inputs/scenarios/`.
 4. Review the scenarios.
 5. Run `./HarnessEval run`, or let the agent do it, then read the report.
 
@@ -23,25 +23,28 @@ Everything can also be done by hand, without an agent.
 
 ```text
 HarnessEval/
-├── HarnessEval      the script
-├── config.toml      the settings: number of runs, models, judge
-├── harness/         your harness, as it would be in a project
-├── workspace/       the fictional project in which the agent works
-├── scenarios/       what the agent is asked, and how it is graded
-├── judge/           the agent that grades the runs
-├── guidelines/      how to write a good scenario, rubric and workspace
-└── results/         the reports
+├── HarnessEval          the script
+├── inputs/              everything that you can change
+│   ├── config.toml      the settings: number of runs, models, judge
+│   ├── harness/         your harness, as it would be in a project
+│   ├── workspace/       the fictional project in which the agent works
+│   ├── scenarios/       what the agent is asked, and how it is graded
+│   └── judge/           the agent that grades the runs
+├── outputs/             the reports
+├── guidelines/          how to write a good scenario, rubric and workspace
+└── src/                 the code of the tool
 ```
 
 The script takes care of the rest. There is nothing to install besides Claude Code, except one small
 package on Linux.
 
-The testbench comes with a complete example: two small agents in `harness/`, a project in
-`workspace/`, and the scenarios that test these agents. The first run works right after the clone,
-and the user then replaces the example with their own files.
+The testbench comes with a complete example: two small agents in `inputs/harness/`, a project in
+`inputs/workspace/`, and the scenarios that test these agents. The first run works right after the
+clone, and the user then replaces the example with their own files.
 
-`harness/` is tracked by git, like the scenarios and the project, so its versions can be followed. A
-clone that is pushed to a public repository publishes the harness too. Only `results/` is ignored.
+`inputs/harness/` is tracked by git, like the scenarios and the project, so its versions can be
+followed. A clone that is pushed to a public repository publishes the harness too. Only `outputs/`
+is ignored.
 
 | Command | What it does | Calls a model |
 | --- | --- | --- |
@@ -52,7 +55,8 @@ clone that is pushed to a public repository publishes the harness too. Only `res
 
 ### Settings
 
-`config.toml` holds all the settings. It works as it is, so the user only changes what they need:
+`inputs/config.toml` holds all the settings. It works as it is, so the user only changes what they
+need:
 
 ```toml
 runs = 4                  # runs per scenario
@@ -92,16 +96,16 @@ It fails, even if it works, when:
 - a problem of the setup is counted as a failure of the agent;
 - a grade cannot be traced back to evidence;
 - the agent behaves well only because it knows that it is being tested;
-- a run changes the testbench, the harness or the project in `workspace/`;
+- a run changes the testbench, the harness or the project in `inputs/workspace/`;
 - the report says that something is wrong, but not where.
 
 ## 4. Scenarios
 
 A scenario is one TOML file: a request, a rubric, and the facts to check. All the scenarios start
-from the same project, the one in `workspace/`.
+from the same project, the one in `inputs/workspace/`.
 
 ```toml
-# scenarios/asks-when-unclear.toml, shortened
+# inputs/scenarios/asks-when-unclear.toml, shortened
 prompt = "Can you sort the summary differently?"
 
 [[rubric]]
@@ -135,8 +139,8 @@ check = 'test -z "$(git status --porcelain)"'
 In practice, an agent does most of the work. Two skills come with the clone:
 
 - **`populate-workspace`** comes first, because the scenarios depend on the project. The agent reads
-  `harness/`, asks the user what their agents work on, and fills in `workspace/` with a small
-  project where the rules of the harness matter.
+  `inputs/harness/`, asks the user what their agents work on, and fills in `inputs/workspace/` with
+  a small project where the rules of the harness matter.
 - **`populate-scenarios`** comes next. The agent asks the user what they expect or have seen go
   wrong, and proposes a short list of scenarios. The user chooses. The agent then writes them, until
   `./HarnessEval check` accepts everything. The user reviews the rubric before the first run: the
@@ -146,13 +150,13 @@ The skills stay short, and refer to `guidelines/`, which people can read too.
 
 The `CLAUDE.md` of the repository covers the rest: running the tool and explaining the report. The
 agent shows the estimated cost, and starts a run only after the user's agreement, each time. It
-never changes `harness/` by itself, and never changes a rubric to get a better verdict. Neither the
-tested agent nor the judge can load this file.
+never changes `inputs/harness/` by itself, and never changes a rubric to get a better verdict.
+Neither the tested agent nor the judge can load this file.
 
 ## 5. Runs
 
 A scenario is run several times. Each run is a new session in a new temporary folder, where the
-script copies `workspace/` and `harness/`.
+script copies `inputs/workspace/` and `inputs/harness/`.
 
 - **The user chooses the number of runs** per scenario. Before starting, the script shows what this
   number can prove. All the requested runs are made: it never stops early because the result seems
@@ -189,9 +193,9 @@ number of steps, the tokens. Facts are given to the judge as evidence.
 
 ### Judge
 
-The judge is an agent of its own, whose instructions are in `judge/judge.md`. The testbench comes
-with a default judge. The user can change it, or add another file in `judge/` and choose it in
-`config.toml`, with its model.
+The judge is an agent of its own, whose instructions are in `inputs/judge/judge.md`. The testbench
+comes with a default judge. The user can change it, or add another file in `inputs/judge/` and
+choose it in `inputs/config.toml`, with its model.
 
 - The judge grades every usable run, criterion by criterion: `pass`, `partial` or `fail`.
 - Each grade comes with its evidence: a quote, a file or a command. A grade without evidence is
@@ -251,7 +255,7 @@ and advises to rewrite the scenario when there are several.
 ## 7. Outputs
 
 ```text
-results/2026-12-24-153000/
+outputs/2026-12-24-153000/
 ├── report.md        for the engineer and the default agent
 ├── results.json     for the machines: CI, comparison between versions
 └── runs/            the evidence: one folder per run
