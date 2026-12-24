@@ -185,3 +185,10 @@ On Linux, with Claude Code 2.1.358, against such a local server:
 
 On macOS, the CI checks that a fake agent cannot read, change or delete the clone. The real Claude
 Code has not been tried there yet.
+
+## What the agent can still notice
+
+- The path of the folder is that of a temporary folder.
+- Claude Code introduces the agent as "a Claude agent, built on Anthropic's Claude Agent SDK" when a
+  program launches it.
+- If it looks for the clone, it finds an empty folder on Linux, and a refused access on macOS.
