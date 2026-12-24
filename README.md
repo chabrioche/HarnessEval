@@ -2,8 +2,8 @@
 
 To test is to doubt, and doubting is a good thing! Even agents and skills need to be tested.
 
-HarnessEval runs your agents several times on the same requests, has the runs graded by a judge with
-a rubric, and tells you what works, how often, and what to improve.
+HarnessEval runs your agents and your skills several times on the same requests, has the runs graded
+by a judge with a rubric, and tells you what works, how often, and what to improve.
 
 > This is a first draft. The whole chain works in the automated tests, with a fake Claude Code. It
 > has not graded a real agent yet.
@@ -20,8 +20,8 @@ cd HarnessEval
 ./HarnessEval run        # shows the estimated cost, asks for your agreement, then starts
 ```
 
-This runs the example: two small agents in `inputs/harness/`, in the project of `inputs/workspace/`.
-To test your own agents:
+This runs the example: two small agents and a skill in `inputs/harness/`, in the project of
+`inputs/workspace/`. To test your own agents:
 
 1. Replace the content of `inputs/harness/` with your `CLAUDE.md` or `AGENTS.md`, and your
    `.claude/`.
@@ -41,7 +41,8 @@ use `./HarnessEval judge`: it does not run the agent again.
   starts before you accept the estimate.
 - **There is no container.** Each run works in a temporary folder, and this repository is out of its
   reach. The rest of your machine is not: the commands listed in a scenario, and the hooks of the
-  harness, have your rights there. Only test a harness that you trust.
+  harness, have your rights there. So do the commands that a skill allows. Only test a harness that
+  you trust.
 - **`inputs/harness/` is tracked by git.** If you push your clone to a public repository, your
   harness is public too.
 

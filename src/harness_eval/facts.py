@@ -1,6 +1,7 @@
 """Runs the checks of a scenario, and measures the trace."""
 
 import os
+import re
 import shutil
 import signal
 import subprocess
@@ -44,13 +45,48 @@ def run(command, folder, wrap):
         process.stdout.close()
 
 
-def measure(trace, outcome):
+def skills_used(trace, prompt, known):
+    """The skills that were used, with the step. `known` gives the folder of each name of a skill."""
+    failed = {step["id"] for step in trace if step["kind"] == "result" and step["error"]}
+    used = {}
+    if match := re.match(r"/([\w:-]+)", prompt):
+        if match[1] in known:
+            used[known[match[1]]] = "called in the request"
+    for step in trace:
+        if step["kind"] == "tool" and step["tool"] == "Skill" and step["id"] not in failed:
+            name = str(step["input"].get("skill", "")).lstrip("/")
+            used.setdefault(known.get(name, name), f"step {step['step']}")
+    return [{"skill": skill, "evidence": evidence} for skill, evidence in used.items()]
+
+
+def skill_grades(scenario, used):
+    """Grades the expected and unexpected skills. No judge is needed: the trace says it."""
+    evidence = {item["skill"]: item["evidence"] for item in used}
+    grades = []
+    for skills, expected in ((scenario.expected_skills, True), (scenario.unexpected_skills, False)):
+        for skill in skills:
+            grade = "pass" if (skill in evidence) == expected else "fail"
+            grades.append({
+                "level": "step",
+                "criterion": f"{'Uses' if expected else 'Does not use'} the skill {skill}",
+                "grade": grade,
+                "judges": [{
+                    "grade": grade,
+                    "evidence": evidence.get(skill, "no call of this skill in the trace"),
+                    "reason": "Measured by a script.",
+                }],
+            })
+    return grades
+
+
+def measure(trace, outcome, used):
     tools = [step for step in trace if step["kind"] == "tool"]
     return {
         "steps": len(trace),
         "tool_calls": len(tools),
         "subagents_called": [step["input"].get("subagent_type", "general-purpose")
                              for step in tools if step["tool"] in ("Agent", "Task")],
+        "skills_used": used,
         "ended_with_a_question": outcome["asked"],
         "seconds": outcome["seconds"],
         "tokens": outcome["tokens"],

@@ -22,7 +22,7 @@ HarnessEval/
 ├── HarnessEval                     the script: checks the Python version, then calls cli.py
 ├── inputs/
 │   ├── config.toml                 the settings, ready to use
-│   ├── harness/                    the harness to test, with two example agents
+│   ├── harness/                    the harness to test, with two example agents and a skill
 │   ├── workspace/                  the fictional project, with an example
 │   ├── scenarios/                  one TOML file per scenario
 │   └── judge/judge.md              the default judge
@@ -39,7 +39,7 @@ HarnessEval/
 │   ├── cost.py                     estimates the cost, from the earlier runs when there are some
 │   ├── report.py                   computes the verdict, writes results.json, then report.md
 │   └── diagnose.py                 looks for the instruction behind a finding (not written yet)
-├── guidelines/                     scenarios.md, rubrics.md and workspace.md
+├── guidelines/                     how to write scenarios, rubrics and workspaces, and test skills
 ├── docs/development/               these documents
 ├── CLAUDE.md                       how an agent runs the tool and explains the report
 ├── .claude/skills/
@@ -121,6 +121,16 @@ The model of each subagent is written in the `model` line of its file, in the co
 The script therefore reads in the trace which model each agent really used. If it is not the
 assigned one, the run is unusable.
 
+For the skills:
+
+- Claude Code asks before it uses a skill that has `allowed-tools`. The script accepts, because the
+  skill belongs to the harness. The commands that this skill allows are then accepted too.
+- The `model` line is removed from the copy of each skill.
+- A call of the `Skill` tool that did not fail counts as a use. The message that follows contains
+  the text of the skill: the trace only keeps its length.
+- The list of skills given at the start of a session is not complete, so a missing skill does not
+  make a run unusable. `check` reports a skill without a description.
+
 `--permission-prompts none` would be simpler, but it takes the question tool away from the agent.
 
 ## Protecting the clone
@@ -187,6 +197,8 @@ On Linux, with Claude Code 2.1.358, against such a local server:
 
 - It loads a real harness once it is copied, with its subagents and skills, and leaves out the
   personal instructions.
+- It loads the skills of the project, accepts one with `allowed-tools` when the script agrees, and
+  ignores a call to an unknown skill.
 - It lets the script answer the questions and the requests for approval of the agent.
 - Without protection, an accepted command deleted the original folder. With `bwrap`, the same
   commands failed, and the run went on normally.

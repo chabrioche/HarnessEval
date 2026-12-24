@@ -52,8 +52,24 @@ def agents(harness):
     return found
 
 
+def skills(harness):
+    """The skills of the harness, by the name of their folder."""
+    found = {}
+    for path in sorted((Path(harness) / ".claude/skills").glob("*/SKILL.md")):
+        header = _header(path.read_text(encoding="utf-8"))
+        found[path.parent.name] = {
+            "name": _field(header, "name") or path.parent.name,
+            "model": _field(header, "model"),
+            "described": bool(_field(header, "description")),
+        }
+    return found
+
+
 def install_harness(harness, project, models):
-    """Copies the harness into the project, and writes the model of each subagent in the copy."""
+    """Copies the harness into the project, and applies the chosen models in the copy.
+
+    A skill has no model of its own: it uses the one of the agent that calls it.
+    """
     project = Path(project)
     ignored = shutil.ignore_patterns(*PERSONAL_FILES)
     for name in HARNESS_FILES:
@@ -68,6 +84,10 @@ def install_harness(harness, project, models):
         name = _field(_header(text), "name")
         if name in models:
             path.write_text(set_model(text, models[name]), encoding="utf-8")
+    for path in (project / ".claude/skills").glob("*/SKILL.md"):
+        text = path.read_text(encoding="utf-8")
+        if _field(_header(text), "model"):
+            path.write_text(set_model(text, None), encoding="utf-8")
 
 
 def _header(text):
@@ -83,7 +103,9 @@ def _field(header, name):
 def set_model(text, model):
     header = _header(text)
     lines = [line for line in header.splitlines() if not line.startswith("model:")]
-    return text.replace(header, "\n".join([*lines, f"model: {model}"]) + "\n", 1)
+    if model:
+        lines.append(f"model: {model}")
+    return text.replace(header, "\n".join(lines) + "\n", 1)
 
 
 def same_model(assigned, used):
@@ -161,6 +183,7 @@ class _Session:
         self.problem, self.version = "", ""
         self.finished = self.asked = False
         self.steps, self.background = 0, []
+        self.launching = False
         self.models = {}
         self.usage = {"tokens": 0, "cache_reads": 0}
 
@@ -240,6 +263,14 @@ class _Session:
                     output = "\n".join(str(part.get("text", f"[{part.get('type')}]")) for part in output)
                 self.step(agent, "result", id=block["tool_use_id"], output=output,
                           error=bool(block.get("is_error")))
+                self.launching = str(output).startswith("Launching skill:")
+            elif kind == "text" and event["type"] == "user" and (
+                    block["text"].startswith("Base directory for this skill:")
+                    or self.launching and event.get("isSynthetic")):
+                # The judge grades what the agent did, not what its instructions say.
+                self.launching = False
+                self.step(f"to {agent}", "instructions",
+                          text=f"[Text of the skill, {len(block['text'])} characters, not shown]")
             elif kind in ("text", "thinking") and block.get(kind):
                 self.step(agent if event["type"] == "assistant" else f"to {agent}", kind,
                           text=block[kind])
@@ -276,6 +307,10 @@ class _Session:
             self.asked = True
             response = {"subtype": "success", "response": {
                 "behavior": "deny", "message": "Wait.", "interrupt": True}}
+        elif request.get("tool_name") == "Skill":
+            # Claude Code asks for a skill that allows commands. It belongs to the harness.
+            response = {"subtype": "success", "response": {
+                "behavior": "allow", "updatedInput": request.get("input")}}
         else:
             response = {"subtype": "success", "response": {
                 "behavior": "deny", "message": "The user refused this. Continue without it."}}

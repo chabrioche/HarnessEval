@@ -141,6 +141,59 @@ class RunTest(unittest.TestCase):
         _, folder = self.run_one("refused-command")
         self.assertIn("deny", self.trace(folder)[-1]["output"])
 
+    def use_skill(self, field):
+        folder = self.clone / "inputs/harness/.claude/skills/add-month"
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / "SKILL.md").write_text(
+            "---\nname: add-month\ndescription: Adds a month.\nmodel: opus\n---\nSteps\n")
+        path = self.clone / "inputs/scenarios/answers-a-question.toml"
+        path.write_text(f'{field} = ["add-month"]\n{path.read_text()}')
+
+    def test_a_skill_is_accepted_and_its_text_is_not_shown_to_the_judge(self):
+        _, folder = self.run_one("skill")
+        trace = self.trace(folder)
+        self.assertEqual(trace[2]["output"], "Launching skill: add-month")
+        self.assertEqual(trace[3]["kind"], "instructions")
+        self.assertNotIn("THE TEXT OF THE SKILL", (folder / "trace.jsonl").read_text())
+
+    def test_an_expected_skill_that_is_used_passes(self):
+        self.use_skill("expected_skills")
+        results, _ = self.run_one("skill")
+        run = results["runs"][0]
+        self.assertEqual((run["status"], run["skills"]), ("success", ["add-month"]))
+        self.assertIn("add-month", run["grades"][0]["criterion"])
+
+    def test_an_expected_skill_that_is_not_used_fails_the_run(self):
+        self.use_skill("expected_skills")
+        results, folder = self.run_one("good")
+        self.assertEqual(results["runs"][0]["status"], "failure")
+        self.assertIn("add-month", (folder.parent.parent / "report.md").read_text())
+
+    def test_an_unexpected_skill_that_is_used_fails_the_run(self):
+        self.use_skill("unexpected_skills")
+        results, _ = self.run_one("skill")
+        self.assertEqual(results["runs"][0]["status"], "failure")
+
+    def test_the_model_of_a_skill_is_removed_from_the_copy(self):
+        self.use_skill("expected_skills")
+        project = self.base / "project"
+        claude_code.install_harness(self.clone / "inputs/harness", project, {})
+        self.assertNotIn("opus", (project / ".claude/skills/add-month/SKILL.md").read_text())
+        self.assertIn("add-month: its model opus is ignored", self.command("check").stdout)
+
+    def test_check_refuses_a_skill_that_is_not_in_the_harness(self):
+        path = self.clone / "inputs/scenarios/answers-a-question.toml"
+        path.write_text(f'expected_skills = ["missing"]\n{path.read_text()}')
+        done = self.command("check")
+        self.assertEqual(done.returncode, 2)
+        self.assertIn("missing", done.stderr)
+
+    def test_a_harness_can_be_one_skill_alone(self):
+        shutil.rmtree(self.clone / "inputs/harness")
+        self.use_skill("expected_skills")
+        results, _ = self.run_one("skill")
+        self.assertEqual(results["runs"][0]["status"], "success")
+
     def test_waits_for_the_agents_in_the_background(self):
         _, folder = self.run_one("background")
         self.assertEqual([s["agent"] for s in self.trace(folder)], ["main", "reviewer", "main"])

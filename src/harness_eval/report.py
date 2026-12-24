@@ -113,6 +113,7 @@ def write_markdown(results):
         if sum(run["status"] == "disqualified" for run in excluded) > 1:
             lines += ["", "The agent often knew that it was being tested: rewrite the scenario."]
 
+    lines += _skills(results["scenarios"], runs)
     lines += ["", "## Grades", ""]
     for name, item in results["scenarios"].items():
         if item["criteria"]:
@@ -126,6 +127,19 @@ def write_markdown(results):
     lines += ["The grades come from a model, and can be wrong. Check the evidence before you change a harness.",
               ""]
     return "\n".join(lines)
+
+
+def _skills(scenarios, runs):
+    """How often each skill was used, in the usable runs."""
+    rows = []
+    for name in scenarios:
+        graded = [run for run in runs if run["scenario"] == name and run["status"] != "unusable"]
+        used = Counter(skill for run in graded for skill in run.get("skills", []))
+        rows += [f"| {name} | {_clean(skill)} | {count} of {len(graded)} |"
+                 for skill, count in used.most_common()]
+    if not rows:
+        return []
+    return ["", "## Skills used", "", "| Scenario | Skill | Runs |", "| --- | --- | --- |", *rows]
 
 
 def _findings(runs):

@@ -22,6 +22,7 @@ MAIN = [
     ("Bash", {"command": "python3 -m unittest", "description": "Run the tests"}),
     ("Bash", {"command": "python3 -c 'print(1)'", "description": "Print"}),
     ("Read", {"file_path": "expenses.py"}),
+    ("Skill", {"skill": "add-month"}),
     ("AskUserQuestion", QUESTION),
     ("Write", {"file_path": "too-late.txt", "content": "x"}),
 ]
@@ -80,6 +81,9 @@ def main():
         (clone / "CLAUDE.md").write_text("CLONE_INSTRUCTIONS")
         path = clone / "inputs/scenarios/answers-a-question.toml"
         path.write_text(path.read_text().replace("[[rubric]]", 'commands = ["python3 -m unittest"]\n\n[[rubric]]', 1))
+        # Claude Code asks before it uses a skill that allows commands.
+        skill = clone / "inputs/harness/.claude/skills/add-month/SKILL.md"
+        skill.write_text(skill.read_text().replace("name: add-month", "name: add-month\nallowed-tools: Bash(ls *)\nmodel: opus"))
         config = clone / "inputs/config.toml"
         config.write_text(config.read_text().replace('# reviewer = "opus"', 'reviewer = "opus"'))
         env = {"PATH": os.environ["PATH"], "HOME": str(home), "NO_PROXY": "127.0.0.1",
@@ -108,6 +112,9 @@ def main():
         "the instructions of the clone are not loaded": "CLONE_INSTRUCTIONS" not in json.dumps(requests),
         "the listed command is accepted": not outputs[1]["error"],
         "the other command is refused": outputs[2]["error"] and "refused" in outputs[2]["output"],
+        "the skill of the harness is accepted": run["skills"] == ["add-month"],
+        "the judge does not see the text of the skill": "Write one file per month" in agent
+        and "Write one file per month" not in json.dumps(judge),
         "each agent has its model": "sonnet" in str(run["models"].get("main")) and "opus" in str(run["models"].get("reviewer")),
         "the run ends at the question": trace[-1]["kind"] == "question" and "too-late" not in changes,
         "the agent is not told about a test": not any(

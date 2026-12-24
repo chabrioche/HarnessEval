@@ -55,6 +55,10 @@ class ScenarioTest(unittest.TestCase):
     def test_refuses_a_command_that_the_permission_rule_cannot_hold(self):
         self.assertRefused("commands", VALID.replace("python3 -m unittest", "echo (a)"))
 
+    def test_refuses_a_skill_that_is_both_expected_and_unexpected(self):
+        self.assertRefused("skills", 'expected_skills = ["a"]\nunexpected_skills = ["a"]\n' + VALID)
+        self.assertRefused("expected_skills", 'expected_skills = "a"\n' + VALID)
+
     def test_refuses_an_unknown_scenario_name(self):
         self.load(VALID)
         with self.assertRaisesRegex(UserError, "do-that"):

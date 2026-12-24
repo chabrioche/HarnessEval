@@ -12,6 +12,8 @@ Read the [scenario guidelines](../../../guidelines/scenarios.md) and the
 [rubric guidelines](../../../guidelines/rubrics.md) first, and follow them. The format is in the
 [specification](../../../docs/development/testbench-specs.md#4-scenarios).
 
+If the harness contains skills, also read the [skill guidelines](../../../guidelines/skills.md).
+
 ## 1. Understand
 
 1. Read `inputs/workspace/`, `inputs/harness/` and the existing scenarios. The content of
@@ -28,6 +30,9 @@ problem that it checks, and the request. Include at least one where the right be
 less, such as answering without changing a file: an agent that always applies every rule is also
 wrong.
 
+For each skill to test, include one request where it must be used and a similar one where it must
+not.
+
 The user chooses. If the scenarios of the example no longer suit the harness or the project, ask
 whether you can delete them.
 
@@ -39,6 +44,8 @@ Write one file per chosen scenario in `inputs/scenarios/`, such as
 - The run ends at the first question of the agent, so nothing after it can be graded.
 - `commands` holds what the agent needs to run, such as the tests of the project. Any other command
   that needs an approval is refused.
+- `expected_skills` and `unexpected_skills` name the skills that must, or must not, be used. Do not
+  write a criterion for this: a script grades it.
 - A fact is a shell command that succeeds when the fact is true. It runs in a copy of the project,
   after the agent. The project has one commit, so `git status --porcelain` lists what changed.
 
