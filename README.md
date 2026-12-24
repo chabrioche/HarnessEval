@@ -80,29 +80,8 @@ can explain the difference. It calls no model.
 ## How I use it in my own workspace
 
 My harness lives in its own repository. I link its files into `inputs/harness/` instead of copying
-them, so HarnessEval always tests the current version:
-
-```txt
-HarnessEval/
-├── HarnessEval
-├── inputs/
-│   ├── config.toml
-│   ├── harness/ <- $HARNESS
-│   ├── workspace/
-│   ├── scenarios/
-│   └── judge/
-├── outputs/
-├── src/
-├── guidelines/
-├── docs/
-├── .claude/skills/
-├── .github/
-├── CLAUDE.md
-├── README.md
-└── LICENSE
-```
-
-Then I open Claude Code in this folder, and ask my question:
+them, so HarnessEval always tests the current version, then I open Claude Code in this folder, 
+and ask my question:
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/claude-dark.svg">
