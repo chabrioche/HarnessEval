@@ -28,6 +28,9 @@ own agents:
 3. Write your scenarios in `scenarios/`. The [guidelines](guidelines/) explain how.
 4. Choose the number of runs and the models in `config.toml`.
 
+Claude Code can do most of steps 2 and 3 with you: open it in this folder, and use the skills
+`/populate-workspace`, then `/populate-scenarios`.
+
 The report is in `results/`. To grade the same runs again, for example after a change in a rubric,
 use `./HarnessEval judge`: it does not run the agent again.
 
