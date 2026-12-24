@@ -36,7 +36,7 @@ HarnessEval/
 │   ├── claude_code.py              launches Claude Code, answers it and reads its output
 │   ├── facts.py                    runs the checks and measures the trace
 │   ├── judge.py                    has one run graded by the judge, and checks its answer
-│   ├── cost.py                     estimates the cost, from the earlier runs when there are some
+│   ├── cost.py                     says what earlier runs really cost
 │   ├── report.py                   computes the verdict, writes results.json, then report.md
 │   ├── terminal.py                 shows the progress and the summary in the terminal
 │   ├── compare.py                  compares two campaigns, and the copies of their harness
@@ -59,13 +59,14 @@ common trace, which leaves the door open to other coding tools later.
 
 ```mermaid
 flowchart TD
-  A["config.py and scenario.py<br/>validate the settings<br/>and the scenarios"] --> C["cost.py<br/>shows the estimate"]
+  A["config.py and scenario.py<br/>validate the settings<br/>and the scenarios"] --> C["cost.py<br/>shows the known costs"]
   C --> D{User agrees?}
-  D -->|no| X[Stop, nothing spent]
+  D -->|no| X[Stop]
   D -->|yes| E["runner.py<br/>runs the agent"]
   E --> F["facts.py<br/>checks the facts"]
   F --> G["judge.py<br/>grades the run"]
   G -->|next run| E
+  G -->|cost just measured| C
   G -->|last run| I["report.py<br/>computes the verdict<br/>and writes the report"]
 ```
 
@@ -96,7 +97,7 @@ of the repository are valid.
 The `CLAUDE.md` of the repository explains how to run the tool and read the report. A run cannot
 load it: the temporary folder is outside the clone, which is out of reach. The tests check it.
 
-The estimate and the question of `./HarnessEval run` remain when an agent starts it: `CLAUDE.md`
+The cost and the questions of `./HarnessEval run` remain when an agent starts it: `CLAUDE.md`
 says to pass `--yes` only once the user has seen the cost and agreed.
 
 ## Launching Claude Code
@@ -134,6 +135,23 @@ For the skills:
   make a run unusable. `check` reports a skill without a description.
 
 `--permission-prompts none` would be simpler, but it takes the question tool away from the agent.
+
+## Measuring the cost
+
+`cost.py` looks for the scenario in the recorded campaigns, with the same request, the same model
+for the main agent, for each subagent and for the judge. It leaves out the runs that were stopped or
+not graded, because they did not show their whole cost. The tokens of the judges follow their
+number.
+
+If it finds nothing, the first run of each unknown scenario comes before all the others. This run is
+one of those that the user asked for, so the measure costs nothing more. If it does not give a cost,
+because it was stopped for example, the campaign ends there.
+
+Claude Code gives the exact number of tokens at the end of a session. During the run,
+`claude_code.py` adds up what each message shows: its input is exact, its output is counted as one
+token for four characters. This is enough to stop a run near the limit, and the cost of a stopped
+run is approximate. The messages of a subagent called by another subagent do not appear, so they are
+only counted at the end. A judge that would exceed the limit does not start.
 
 ## Protecting the clone
 

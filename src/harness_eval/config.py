@@ -8,7 +8,7 @@ from pathlib import Path
 from . import UserError
 
 KNOWN = {
-    "": {"runs", "target", "time_limit", "budget", "models", "judge"},
+    "": {"runs", "target", "time_limit", "token_limit", "budget", "models", "judge"},
     "models": {"default", "main", "agents"},
     "judge": {"file", "model", "count"},
 }
@@ -19,6 +19,7 @@ class Settings:
     runs: int
     target: int
     time_limit: int
+    token_limit: int
     budget: int | None
     main_model: str
     default_model: str
@@ -28,7 +29,8 @@ class Settings:
     judge_count: int
 
 
-def load(inputs, agents, runs=None, target=None, budget=None, model=None, judges=None):
+def load(inputs, agents, runs=None, target=None, budget=None, model=None, judges=None,
+         token_limit=None):
     """Reads the settings. `agents` contains the names of the subagents of the harness."""
     path = Path(inputs) / "config.toml"
     try:
@@ -58,6 +60,8 @@ def load(inputs, agents, runs=None, target=None, budget=None, model=None, judges
         runs=_number("runs", data.get("runs", 4) if runs is None else runs, 1, 1000),
         target=_number("target", data.get("target", 50) if target is None else target, 1, 99),
         time_limit=_number("time_limit", data.get("time_limit", 15), 1, 1000),
+        token_limit=_number("token_limit", data.get("token_limit", 200_000) if token_limit is None
+                            else token_limit, 1, 10**12),
         budget=None if budget is None else _number("budget", budget, 1, 10**12),
         main_model=_model("models.main", model or models.get("main", default)),
         default_model=default,

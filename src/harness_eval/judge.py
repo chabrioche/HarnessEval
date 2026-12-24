@@ -78,14 +78,18 @@ def _shorten(value, longest):
     return value
 
 
-def grade(ask, text, rubric, count, measured=()):
+def grade(ask, text, rubric, count, measured=(), token_limit=None):
     """Has the material graded by `count` judges. `ask` returns an answer and its tokens.
 
-    `measured` contains the grades that a script already gave.
+    `measured` contains the grades that a script already gave. A judge that would exceed the limit,
+    at about four characters per token, does not start.
     """
     answers, tokens = [], 0
     for _ in range(count):
         for _ in range(ATTEMPTS):
+            if token_limit is not None and tokens + len(text) // 4 > token_limit:
+                return {"status": "not graded", "reason": "The token limit leaves no room for the judge.",
+                        "grades": [], "tokens": tokens}
             answer, used = ask(text)
             tokens += used
             wrong = problem(answer, rubric)

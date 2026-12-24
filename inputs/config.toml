@@ -3,7 +3,8 @@
 runs = 4                  # runs per scenario
 target = 50               # success rate to prove, in %
 time_limit = 15           # minutes per run
-# budget = 1000000        # in tokens, no limit by default
+token_limit = 200000      # tokens per run: a run that goes over it is stopped
+# budget = 1000000        # tokens for the whole campaign, no limit by default
 
 [models]
 default = "sonnet"        # the main agent, and the subagents not listed below

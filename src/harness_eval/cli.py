@@ -2,6 +2,7 @@
 
 import argparse
 import hashlib
+import math
 import shutil
 import sys
 from datetime import datetime
@@ -39,7 +40,7 @@ def _parser():
     run.add_argument("scenarios", nargs="*", help="names of scenarios (default: all)")
     run.add_argument("--runs", type=int, help="runs per scenario")
     run.add_argument("--target", type=int, help="success rate to prove, in %%")
-    run.add_argument("--budget", type=int, help="limit, in tokens")
+    run.add_argument("--budget", type=int, help="limit for the whole campaign, in tokens")
     run.add_argument("--model", help="model of the main agent, and of the subagents without their own")
     run.set_defaults(action=_run)
 
@@ -54,7 +55,12 @@ def _parser():
 
     for command in (run, judge):
         command.add_argument("--judges", type=int, help="number of judges")
-        command.add_argument("--yes", action="store_true", help="accept the estimated cost")
+        command.add_argument("--token-limit", type=int, help="tokens after which a run is stopped")
+        command.add_argument("--yes", action="store_true",
+                             help="accept the cost that is shown. When a cost is unknown, this only starts "
+                                  "the first runs, which measure it")
+        command.add_argument("--accept-any-cost", action="store_true",
+                             help="never ask, even when the cost is unknown. Only the limits stop the runs")
     return parser
 
 
@@ -116,11 +122,9 @@ def _check(options):
 
 def _run(options):
     setup = Setup(options.scenarios, runs=options.runs, target=options.target, budget=options.budget,
-                  model=options.model, judges=options.judges)
+                  model=options.model, judges=options.judges, token_limit=options.token_limit)
     settings = setup.settings
     total = settings.runs * len(setup.scenarios)
-    agent, judge, source = cost.per_run(OUTPUTS, settings)
-    one = agent + judge * settings.judge_count
 
     low, _ = report.interval(settings.runs, settings.runs)
     terminal.title(f"{terminal.plural(len(setup.scenarios), 'scenario')} × "
@@ -133,61 +137,128 @@ def _run(options):
     print()
     setup.show_models()
     print()
-    terminal.title(f"Estimated cost: {total * one:,} tokens")
-    print(f"  {agent:,} per run and {judge:,} per judge, cache reads excluded")
-    print(f"  Based on {source}")
-    print()
-    if settings.budget and total * one > settings.budget:
-        raise UserError(f"The estimate is above the budget of {settings.budget:,} tokens.")
-    _agree(options.yes)
+    data = _data(setup)
+    before = {}
+
+    def known(campaigns):
+        return {item.name: cost.of_runs(campaigns, item.name, item.prompt, data["versions"])
+                for item in setup.scenarios}
+
+    def begin(folder):
+        before.update(protect.protected(ROOT))
+        claude_code.copy_harness(INPUTS / "harness", folder / "harness")
+
+    def one(folder, name, number, limit, progress):
+        item = next(item for item in setup.scenarios if item.name == name)
+        run = _one_run(setup, item, number, folder, limit, progress)
+        data["runs"].append(run)
+        if changed := protect.changed(before, protect.protected(ROOT)):
+            run["status"], run["reason"] = "unusable", "A protected file changed."
+            raise _Stop(f"Protected files changed: {', '.join(changed)}")
+
+    jobs = {item.name: list(range(1, settings.runs + 1)) for item in setup.scenarios}
+    return _spend(options, settings, data, jobs, known, begin, one)
+
+
+def _spend(options, settings, data, jobs, known, begin, one):
+    """Asks for an agreement, does the jobs, then writes the report.
+
+    `jobs` lists what to do for each scenario, and `one` does one job. When the cost of a scenario is
+    unknown, its first job measures it, and the user is asked again before the others.
+    """
+    campaigns = cost.recorded(OUTPUTS)
+    costs = known(campaigns)
+    first = {name: todo[:1] for name, todo in jobs.items() if todo and not costs[name]}
+    rest = {name: todo[len(first.get(name, ())):] for name, todo in jobs.items()}
+    rest = {name: todo for name, todo in rest.items() if todo}
+    counts = {name: len(todo) for name, todo in jobs.items() if todo}
+    if counts:
+        terminal.costs(costs, counts)
+    if first and rest:
+        print(f"  First, {terminal.plural(len(first), 'run')} to measure it. Then you are asked again.")
+    _show_limit(settings, len(first) if first and rest else sum(counts.values()))
+    if not first and _most(costs, counts) > (settings.budget or math.inf):
+        raise UserError(f"The runs can cost more than the budget of {settings.budget:,} tokens.")
+    _agree(options)
 
     folder = _new_folder()
-    data = _data(setup, folder)
-    before = protect.protected(ROOT)
-    claude_code.copy_harness(INPUTS / "harness", folder / "harness")
-    spent = unusable = 0
+    begin(folder)
     try:
-        with terminal.Progress([item.name for item in setup.scenarios]) as progress:
-            for item in setup.scenarios:
-                progress.scenario(item.name, settings.runs)
-                done = []
-                try:
-                    for number in range(1, settings.runs + 1):
-                        if settings.budget and spent + one > settings.budget:
-                            raise _Stop("The next run would exceed the budget.")
-                        run = _one_run(setup, item, number, folder, progress)
-                        data["runs"].append(run)
-                        done.append(run)
-                        spent += run["tokens"] + run["judge_tokens"]
-                        if changed := protect.changed(before, protect.protected(ROOT)):
-                            run["status"], run["reason"] = "unusable", "A protected file changed."
-                            raise _Stop(f"Protected files changed: {', '.join(changed)}")
-                        progress.run_done(run)
-                        unusable = unusable + 1 if run["status"] == "unusable" else 0
-                        if unusable == UNUSABLE_LIMIT:
-                            raise _Stop(f"{UNUSABLE_LIMIT} unusable runs in a row: {run['reason']}")
-                finally:
-                    if done:
-                        progress.scenario_done(report.summarize(done, settings.target))
+        if first and rest:
+            _do(settings, data, folder, first, costs, one, measuring=True)
+            costs = known([*campaigns, data])
+            if missing := [name for name in first if not costs[name]]:
+                raise _Stop(f"The first run did not give the cost of: {', '.join(missing)}.")
+            print()
+            counts = {name: len(todo) for name, todo in rest.items()}
+            terminal.costs(costs, counts)
+            _show_limit(settings, sum(counts.values()))
+            if _spent(data) + _most(costs, counts) > (settings.budget or math.inf):
+                raise _Stop(f"The other runs can exceed the budget of {settings.budget:,} tokens.")
+            _agree_again(options)
+            _do(settings, data, folder, rest, costs, one)
+        else:
+            _do(settings, data, folder, jobs, costs, one)
     except _Stop as stop:
         data["stopped"] = str(stop)
         print(f"\n{terminal.paint('Stopped:', terminal.YELLOW)} {terminal.clean(stop)}")
     except KeyboardInterrupt:
         data["stopped"] = "Interrupted by the user."
-    return _finish(folder, data, settings.target)
+    return _finish(folder, data, data["target"])
+
+
+def _do(settings, data, folder, jobs, costs, one, measuring=False):
+    """Does the jobs within the budget, and shows them."""
+    unusable = 0
+    with terminal.Progress(list(jobs)) as progress:
+        for name, todo in jobs.items():
+            earlier = [run for run in data["runs"] if run["scenario"] == name]
+            progress.scenario(name, len(earlier) + len(todo), earlier)
+            try:
+                for job in todo:
+                    left = (settings.budget or math.inf) - _spent(data)
+                    if left <= (costs[name].high if costs[name] else 0):
+                        raise _Stop("The next run could exceed the budget.")
+                    one(folder, name, job, min(settings.token_limit, left), progress)
+                    run = data["runs"][-1]
+                    progress.run_done(run)
+                    unusable = unusable + 1 if run["status"] == "unusable" else 0
+                    if unusable == UNUSABLE_LIMIT:
+                        raise _Stop(f"{UNUSABLE_LIMIT} unusable runs in a row: {run['reason']}")
+            finally:
+                done = [run for run in data["runs"] if run["scenario"] == name]
+                if done and measuring:
+                    progress.measured()
+                elif done:
+                    progress.scenario_done(report.summarize(done, data["target"]))
+
+
+def _show_limit(settings, runs):
+    most = min(settings.token_limit * runs, settings.budget or math.inf)
+    print(f"  At most about {most:,} tokens: each run is stopped at about {settings.token_limit:,}.")
+    print()
+
+
+def _spent(data):
+    return sum(run["tokens"] + run["judge_tokens"] for run in data["runs"])
+
+
+def _most(costs, counts):
+    return sum(costs[name].high * count for name, count in counts.items())
 
 
 class _Stop(Exception):
     """The campaign cannot go on, but its report is still written."""
 
 
-def _one_run(setup, item, number, folder, progress):
+def _one_run(setup, item, number, folder, limit, progress):
     name = f"runs/{item.name}-{number:02}"
     progress.step("the agent works")
-    run = runner.run_once(INPUTS, item, setup.settings, folder / name, setup.wrap, setup.hidden)
+    run = runner.run_once(INPUTS, item, setup.settings, folder / name, setup.wrap, setup.hidden, limit)
     if not run["status"]:
         progress.step("the judge grades")
-        run.update(runner.grade(item, setup.settings, folder / name, setup.wrap, setup.hidden))
+        run.update(runner.grade(item, setup.settings, folder / name, setup.wrap, setup.hidden,
+                                limit - run["tokens"]))
     return {"number": number, "folder": name, **run}
 
 
@@ -196,7 +267,7 @@ def _judge(options):
         raise UserError("There is no recorded run to grade.")
     source = _campaign(options.results) if options.results else recorded[-1]
     old = report.read(source)
-    setup = Setup(judges=options.judges)
+    setup = Setup(judges=options.judges, token_limit=options.token_limit)
     settings = setup.settings
     # The runs are graded with the rubric of today: this is how a rubric is improved.
     known = {item.name: item for item in setup.scenarios}
@@ -208,46 +279,34 @@ def _judge(options):
         raise UserError(f"The request of these scenarios changed since the runs: {', '.join(changed)}.")
 
     usable = [run for run in old["runs"] if run["status"] != "unusable"]
-    _, judge, origin = cost.per_run(OUTPUTS, settings)
     terminal.title(f"{terminal.plural(len(usable), 'recorded run')} from {source.name}, "
                    f"{terminal.plural(settings.judge_count, 'judge')}")
     print()
-    terminal.title(f"Estimated cost: {len(usable) * judge * settings.judge_count:,} tokens")
-    print(f"  Based on {origin}")
-    print()
-    _agree(options.yes)
-
-    folder = _new_folder()
-    for name in ("runs", "harness"):
-        if (source / name).is_dir():
-            shutil.copytree(source / name, folder / name)
-    data = {**_data(setup, folder), "graded_again_from": source.name, "target": old["target"]}
+    data = {**_data(setup), "graded_again_from": source.name, "target": old["target"]}
     for name in ("main_model", "agent_models", "claude_code", "harness", "workspace"):
         data["versions"][name] = old["versions"][name]
-    try:
-        names = list(dict.fromkeys(run["scenario"] for run in old["runs"]))
-        with terminal.Progress(names) as progress:
-            for name in names:
-                runs = [run for run in old["runs"] if run["scenario"] == name]
-                progress.scenario(name, len(runs))
-                done = []
-                try:
-                    for run in runs:
-                        # The agent already ran: only the judge costs something here.
-                        run = {**run, "tokens": 0, "cache_reads": 0, "judge_tokens": 0}
-                        if run["status"] != "unusable":
-                            progress.step("the judge grades")
-                            run.update(runner.grade(known[name], settings, folder / run["folder"],
-                                                    setup.wrap, setup.hidden))
-                        data["runs"].append(run)
-                        done.append(run)
-                        progress.run_done(run)
-                finally:
-                    if done:
-                        progress.scenario_done(report.summarize(done, data["target"]))
-    except KeyboardInterrupt:
-        data["stopped"] = "Interrupted by the user."
-    return _finish(folder, data, data["target"])
+
+    def costs(campaigns):
+        return {name: cost.of_judge(campaigns, name, data["versions"]) for name in jobs}
+
+    def begin(folder):
+        for name in ("runs", "harness"):
+            if (source / name).is_dir():
+                shutil.copytree(source / name, folder / name)
+        # There is nothing to grade in these runs, but the report still shows them.
+        data["runs"] += [{**run, "tokens": 0, "cache_reads": 0, "judge_tokens": 0}
+                         for run in old["runs"] if run["status"] == "unusable"]
+
+    def one(folder, name, run, limit, progress):
+        # The agent already ran: only the judge costs something here.
+        run = {**run, "tokens": 0, "cache_reads": 0, "judge_tokens": 0}
+        progress.step("the judge grades")
+        run.update(runner.grade(known[name], settings, folder / run["folder"], setup.wrap, setup.hidden, limit))
+        data["runs"].append(run)
+
+    jobs = {name: [run for run in usable if run["scenario"] == name]
+            for name in dict.fromkeys(run["scenario"] for run in old["runs"])}
+    return _spend(options, settings, data, jobs, costs, begin, one)
 
 
 def _compare(options):
@@ -274,14 +333,33 @@ def _campaign(name):
     return folder
 
 
-def _agree(yes):
-    if yes:
+def _agree(options):
+    if options.yes or options.accept_any_cost:
         return
     if not sys.stdin.isatty():
-        raise UserError("Nothing was started. Accept the estimated cost with --yes.")
-    if input("Start? [y/N] ").strip().lower() not in ("y", "yes"):
+        raise UserError("Nothing was started. Accept the cost with --yes.")
+    if not _answer("Start?"):
         raise UserError("Nothing was started.")
     print()
+
+
+def _agree_again(options):
+    """Asks before the runs whose cost was unknown at the start: --yes did not accept it."""
+    if options.accept_any_cost:
+        return
+    if not sys.stdin.isatty():
+        raise _Stop("The first runs are done, and the cost is now known. To accept it, start again with "
+                    "--yes. To skip this step next time, use --accept-any-cost.")
+    if not _answer("Continue?"):
+        raise _Stop("The user stopped after the first runs.")
+    print()
+
+
+def _answer(question):
+    try:
+        return input(f"{question} [y/N] ").strip().lower() in ("y", "yes")
+    except EOFError:
+        return False
 
 
 def _new_folder():
@@ -293,7 +371,7 @@ def _new_folder():
     return folder
 
 
-def _data(setup, folder):
+def _data(setup):
     settings = setup.settings
 
     def fingerprint(path):
@@ -324,7 +402,9 @@ def _data(setup, folder):
 
 
 def _finish(folder, data, target):
-    names = dict.fromkeys(run["scenario"] for run in data["runs"])
+    # The first runs of all the scenarios may come before the others.
+    names = list(dict.fromkeys(run["scenario"] for run in data["runs"]))
+    data["runs"].sort(key=lambda run: (names.index(run["scenario"]), run["number"]))
     data["scenarios"] = {
         name: report.summarize([run for run in data["runs"] if run["scenario"] == name], target)
         for name in names}

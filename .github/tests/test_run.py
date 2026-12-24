@@ -79,11 +79,114 @@ class RunTest(unittest.TestCase):
         self.assertIn("tokens", done.stdout)
         self.assertFalse((self.clone / "outputs").exists())
 
-    def test_nothing_starts_when_the_estimate_exceeds_the_budget(self):
-        done = self.command("run", "--yes", "--budget", "1000")
+    def outputs(self):
+        return sorted((self.clone / "outputs").glob("*")) if (self.clone / "outputs").exists() else []
+
+    def results(self):
+        return json.loads((self.outputs()[-1] / "results.json").read_text())
+
+    def answer(self, answers, *args, **env):
+        """Runs a command in a terminal, and answers its questions."""
+        main, side = os.openpty()
+        os.write(main, answers.encode())
+        done = subprocess.run([sys.executable, str(self.clone / "HarnessEval"), *args], cwd=self.clone,
+                              env={**self.env, **env}, capture_output=True, text=True, stdin=side, timeout=120)
+        os.close(main)
+        os.close(side)
+        return done
+
+    def test_an_unknown_cost_is_not_estimated(self):
+        done = self.command("run", "answers-a-question")
+        self.assertRegex(done.stdout, "answers-a-question +unknown")
+        self.assertIn("each run is stopped at about 200,000", done.stdout)
+        self.assertIn("First, 1 run to measure it", done.stdout)
+
+    def test_a_cost_measured_with_another_harness_says_so(self):
+        self.run_one()
+        path = self.clone / "inputs/harness/CLAUDE.md"
+        path.write_text(path.read_text() + "\nBe brief.\n")
+        self.assertIn("165 per run, from 1 run*\n", self.command("run", "answers-a-question").stdout)
+
+    def test_yes_only_accepts_the_first_run_when_the_cost_is_unknown(self):
+        done = self.command("run", "answers-a-question", "--runs", "3", "--yes")
+        self.assertEqual(done.returncode, 1, done.stderr)
+        self.assertIn("165 per run", done.stdout)
+        self.assertIn("330 tokens", done.stdout)
+        self.assertEqual(len(self.results()["runs"]), 1)
+        self.assertIn("--accept-any-cost", self.results()["stopped"])
+        # The cost is known now, so the same command goes to the end.
+        self.command("run", "answers-a-question", "--runs", "3", "--yes")
+        self.assertEqual([run["number"] for run in self.results()["runs"]], [1, 2, 3])
+        self.assertEqual(self.results()["stopped"], "")
+
+    def test_accept_any_cost_goes_to_the_end(self):
+        self.command("run", "answers-a-question", "asks-when-unclear", "--runs", "2", "--accept-any-cost")
+        runs = [(run["scenario"], run["number"]) for run in self.results()["runs"]]
+        self.assertEqual(runs, [("answers-a-question", 1), ("answers-a-question", 2),
+                                ("asks-when-unclear", 1), ("asks-when-unclear", 2)])
+
+    def test_asks_again_once_the_cost_is_measured(self):
+        for answers, runs in (("n\n", None), ("y\nn\n", 1), ("y\ny\n", 2)):
+            with self.subTest(answers):
+                shutil.rmtree(self.clone / "outputs", ignore_errors=True)
+                self.answer(answers, "run", "answers-a-question", "--runs", "2")
+                self.assertEqual(len(self.results()["runs"]) if self.outputs() else None, runs)
+
+    def test_yes_does_not_answer_the_second_question(self):
+        done = self.answer("n\n", "run", "answers-a-question", "--runs", "2", "--yes")
+        self.assertIn("Continue?", done.stdout)
+        self.assertEqual(len(self.results()["runs"]), 1)
+
+    def test_a_first_run_that_does_not_give_its_cost_stops_everything(self):
+        self.command("run", "answers-a-question", "--runs", "3", "--accept-any-cost", FAKE_AGENT="crash")
+        self.assertEqual(len(self.results()["runs"]), 1)
+        self.assertIn("answers-a-question", self.results()["stopped"])
+
+    def test_a_run_that_reaches_the_token_limit_is_stopped_and_not_counted(self):
+        done = self.command("run", "answers-a-question", "--runs", "1", "--yes", "--token-limit", "5000",
+                            FAKE_AGENT="expensive")
+        run = self.results()["runs"][0]
+        self.assertEqual(run["status"], "unusable", done.stderr)
+        self.assertIn("Token limit reached", run["reason"])
+        self.assertTrue(5000 <= run["tokens"] < 8000, run["tokens"])
+        self.assertEqual(run["judge_tokens"], 0)
+        self.assertEqual(self.results()["scenarios"]["answers-a-question"]["counted"], 0)
+
+    def test_the_judge_does_not_start_when_it_would_exceed_the_token_limit(self):
+        self.command("run", "answers-a-question", "--runs", "1", "--yes", "--token-limit", "200")
+        run = self.results()["runs"][0]
+        self.assertEqual((run["status"], run["tokens"], run["judge_tokens"]), ("not graded", 150, 0))
+        self.assertIn("token limit", run["reason"])
+
+    def test_nothing_starts_when_a_known_cost_exceeds_the_budget(self):
+        self.run_one()
+        done = self.command("run", "answers-a-question", "--runs", "4", "--yes", "--budget", "300")
         self.assertEqual(done.returncode, 2)
         self.assertIn("budget", done.stderr)
-        self.assertFalse((self.clone / "outputs").exists())
+        self.assertEqual(len(self.outputs()), 1)
+
+    def test_the_budget_also_limits_a_first_run(self):
+        self.command("run", "answers-a-question", "--runs", "1", "--yes", "--budget", "3000",
+                     FAKE_AGENT="expensive")
+        self.assertLess(self.results()["runs"][0]["tokens"], 6000)
+
+    def test_grading_again_uses_the_known_cost_of_the_judge(self):
+        self.command("run", "answers-a-question", "--runs", "2", "--accept-any-cost")
+        done = self.command("judge", "--yes")
+        self.assertIn("30 tokens", done.stdout)
+        self.assertEqual(len(self.results()["runs"]), 2)
+        self.command("judge")
+        self.assertEqual(len(self.outputs()), 2)
+
+    def test_grading_again_measures_a_judge_of_unknown_cost_first(self):
+        self.command("run", "answers-a-question", "--runs", "2", "--accept-any-cost")
+        path = self.clone / "inputs/config.toml"
+        path.write_text(path.read_text().replace('file = "judge/judge.md"\nmodel = "sonnet"',
+                                                 'file = "judge/judge.md"\nmodel = "opus"'))
+        self.assertIn("unknown", self.command("judge", "--yes").stdout)
+        self.assertEqual(len(self.results()["runs"]), 1)
+        self.command("judge", self.outputs()[0].name, "--accept-any-cost")
+        self.assertEqual([run["number"] for run in self.results()["runs"]], [1, 2])
 
     def test_a_good_run_is_recorded_and_graded(self):
         results, folder = self.run_one()
@@ -217,6 +320,16 @@ class RunTest(unittest.TestCase):
                 record=lambda step: None)
         self.assertLess(time.monotonic() - start, 15)
         self.assertIn("time limit", outcome["problem"].lower())
+
+    def test_a_run_stopped_by_the_time_limit_says_what_it_cost(self):
+        project = self.base / "project"
+        claude_code.install_harness(self.clone / "inputs/harness", project, {})
+        with unittest.mock.patch.dict(os.environ, {**self.env, "FAKE_AGENT": "expensive"}):
+            outcome = claude_code.run_agent(
+                project, "Do it.", [], "sonnet", {}, seconds=1, wrap=list, hidden=[],
+                record=lambda step: None)
+        self.assertIn("Time limit", outcome["problem"])
+        self.assertGreater(outcome["tokens"], 1000)
 
     def test_the_agent_cannot_reach_the_clone(self):
         _, folder = self.run_one("attack")

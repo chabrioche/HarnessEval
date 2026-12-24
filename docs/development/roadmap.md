@@ -12,16 +12,15 @@ Each step is one pull request or one trial, and starts when the previous one is 
 
 | Step | What we get | Agent tokens |
 | --- | --- | --- |
-| 1. The whole chain | `./HarnessEval check`, `run` and `judge`: recorded runs, grades with evidence, verdict, report, estimate and budget | 0 |
+| 1. The whole chain | `./HarnessEval check`, `run` and `judge`: recorded runs, grades with evidence, verdict, report, cost and budget | 0 |
 | 2. The two skills | An agent fills in the project and the scenarios for a new harness | One session to try them, not measured yet |
-| 3. First real run | Proof that the whole chain works, with one run | About 44,000, plus the judge |
+| 3. First real run | Proof that the whole chain works, with one run | 9,304, plus 3,841 for the judge (done) |
 | 4. The comparison | A copy of the harness in each campaign, and `./HarnessEval compare` | 0 |
 | 5. The diagnosis | `./HarnessEval diagnose` | 0 |
-| 6. The removed rule | Proof that the testbench finds a defect: 4 runs with the rule, 4 without | About 350,000, plus the judge |
+| 6. The removed rule | Proof that the testbench finds a defect: 4 runs with the rule, 4 without | Unknown, the first run measures it |
 
-No real run starts without an estimate and an explicit agreement. The estimates assume about 44,000
-tokens per agent run, the average of 12 runs of one harness on Opus. Another harness or another
-model can use a different number.
+No real run starts without an explicit agreement. The cost of a scenario depends on the harness, the
+models and the project, so it is measured with a first run, and never guessed.
 
 ## Done when
 
@@ -51,12 +50,14 @@ The user chooses the number of runs, 4 in the `inputs/config.toml` that comes wi
 The higher the target, the more runs it takes: this is the minimum to get `PASS` on one scenario
 when every run succeeds:
 
-| Target | Runs | Agent tokens, about |
-| --- | --- | --- |
-| 50% | 4 | 180,000 |
-| 70% | 9 | 400,000 |
-| 80% | 16 | 710,000 |
-| 90% | 35 | 1,550,000 |
+| Target | Runs |
+| --- | --- |
+| 50% | 4 |
+| 70% | 9 |
+| 80% | 16 |
+| 90% | 35 |
+
+Multiply by the cost of one run, which `./HarnessEval run` shows after the first one.
 
 ## Later
 

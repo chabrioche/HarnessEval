@@ -135,10 +135,12 @@ def environment(variables, folder, hidden):
 # The agent
 
 
-def run_agent(project, prompt, commands, main_model, agent_models, seconds, wrap, hidden, record):
+def run_agent(project, prompt, commands, main_model, agent_models, seconds, wrap, hidden, record,
+              token_limit=None):
     """Runs the agent once in the project, and gives each step to `record`.
 
-    The result contains `problem`, a text that is empty when the run is usable.
+    The result contains `problem`, a text that is empty when the run is usable. The tokens of a run
+    that was stopped are a minimum: Claude Code only gives the exact number at the end.
     """
     allowed = sorted({main_model, *agent_models.values()})
     command = [
@@ -153,7 +155,7 @@ def run_agent(project, prompt, commands, main_model, agent_models, seconds, wrap
     if commands:
         command += ["--allowedTools"]
         command += [rule for text in commands for rule in (f"Bash({text})", f"Bash({text}:*)")]
-    session = _Session(main_model, agent_models, record)
+    session = _Session(main_model, agent_models, record, token_limit)
     with tempfile.TemporaryFile("w+") as errors:
         started = time.monotonic()
         process = subprocess.Popen(
@@ -177,21 +179,23 @@ def run_agent(project, prompt, commands, main_model, agent_models, seconds, wrap
         "seconds": round(time.monotonic() - started),
         "models": {name: sorted(models) for name, models in session.models.items()},
         "claude_code": session.version,
-        **session.usage,
+        **session.usage(),
     }
 
 
 class _Session:
     """Follows the messages of one session."""
 
-    def __init__(self, main_model, agent_models, record):
+    def __init__(self, main_model, agent_models, record, token_limit=None):
+        self.token_limit = token_limit
         self.main_model, self.agent_models, self.record = main_model, agent_models, record
         self.problem, self.version = "", ""
         self.finished = self.asked = False
         self.steps, self.background = 0, []
         self.launching = False
         self.models = {}
-        self.usage = {"tokens": 0, "cache_reads": 0}
+        self.total = {"tokens": 0, "cache_reads": 0}
+        self.messages = {}
 
     def follow(self, process, deadline):
         lines = queue.Queue()
@@ -256,6 +260,8 @@ class _Session:
         message = event.get("message", {})
         if event["type"] == "assistant":
             self.check_model(agent, message.get("model", ""))
+            self.count_message(message)
+            self.check_tokens()
         content = message.get("content")
         if isinstance(content, str):
             content = [{"type": "text", "text": content}]
@@ -301,7 +307,36 @@ class _Session:
 
     def count(self, models):
         # Each result gives the total since the start of the session.
-        self.usage = _usage(models)
+        self.total = _usage(models)
+
+    def count_message(self, message):
+        """Counts what one answer of the model cost, before the total is known.
+
+        Its events repeat the same usage, where the output is not counted yet: about four characters
+        make one token.
+        """
+        usage = message.get("usage")
+        if not usage:
+            return
+        known = self.messages.setdefault(message.get("id"), {"input": 0, "characters": 0, "cache_reads": 0})
+        known["input"] = int(usage.get("input_tokens") or 0) + int(usage.get("cache_creation_input_tokens") or 0)
+        known["cache_reads"] = int(usage.get("cache_read_input_tokens") or 0)
+        for block in message.get("content") or []:
+            known["characters"] += len(block.get("text") or block.get("thinking") or json.dumps(block.get("input", "")))
+
+    def usage(self):
+        """The exact total once the session is finished, otherwise at least what the messages show."""
+        if self.finished:
+            return self.total
+        so_far = {
+            "tokens": sum(m["input"] + m["characters"] // 4 for m in self.messages.values()),
+            "cache_reads": sum(m["cache_reads"] for m in self.messages.values()),
+        }
+        return max(self.total, so_far, key=lambda usage: usage["tokens"])
+
+    def check_tokens(self):
+        if self.token_limit and self.usage()["tokens"] >= self.token_limit and not self.problem:
+            self.problem = f"Token limit reached: {self.token_limit:,}."
 
     def answer(self, event, process):
         """Answers in the place of the user."""

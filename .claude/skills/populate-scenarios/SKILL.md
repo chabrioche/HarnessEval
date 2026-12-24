@@ -72,7 +72,7 @@ For each scenario, describe a good piece of work and a bad one that looks good, 
 the rubric. Show the user the rubric and these grades, and ask whether they would give the same
 ones. Change it until they agree. No run starts before this.
 
-Then explain the next step, `./HarnessEval run`: it shows the estimated cost and asks for an
+Then explain the next step, `./HarnessEval run`: it shows what is known of the cost and asks for an
 agreement. Do not start it by yourself.
 
 ## Later
