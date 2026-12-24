@@ -20,18 +20,19 @@ cd HarnessEval
 ./HarnessEval run        # shows the estimated cost, asks for your agreement, then starts
 ```
 
-This runs the example: two small agents in `harness/`, in the project of `workspace/`. To test your
-own agents:
+This runs the example: two small agents in `inputs/harness/`, in the project of `inputs/workspace/`.
+To test your own agents:
 
-1. Replace the content of `harness/` with your `CLAUDE.md` or `AGENTS.md`, and your `.claude/`.
-2. Replace the project in `workspace/`, if the example does not suit your agents.
-3. Write your scenarios in `scenarios/`. The [guidelines](guidelines/) explain how.
-4. Choose the number of runs and the models in `config.toml`.
+1. Replace the content of `inputs/harness/` with your `CLAUDE.md` or `AGENTS.md`, and your
+   `.claude/`.
+2. Replace the project in `inputs/workspace/`, if the example does not suit your agents.
+3. Write your scenarios in `inputs/scenarios/`. The [guidelines](guidelines/) explain how.
+4. Choose the number of runs and the models in `inputs/config.toml`.
 
 Claude Code can do most of steps 2 and 3 with you: open it in this folder, and use the skills
 `/populate-workspace`, then `/populate-scenarios`.
 
-The report is in `results/`. To grade the same runs again, for example after a change in a rubric,
+The report is in `outputs/`. To grade the same runs again, for example after a change in a rubric,
 use `./HarnessEval judge`: it does not run the agent again.
 
 ## Before you start
@@ -41,12 +42,16 @@ use `./HarnessEval judge`: it does not run the agent again.
 - **There is no container.** Each run works in a temporary folder, and this repository is out of its
   reach. The rest of your machine is not: the commands listed in a scenario, and the hooks of the
   harness, have your rights there. Only test a harness that you trust.
-- **`harness/` is tracked by git.** If you push your clone to a public repository, your harness is
-  public too.
+- **`inputs/harness/` is tracked by git.** If you push your clone to a public repository, your
+  harness is public too.
 
 ## More
 
 - [Specification](docs/development/testbench-specs.md), [design](docs/development/design.md) and
   [roadmap](docs/development/roadmap.md)
-- Tests: `python3 -m unittest`, and `python3 tests/check_claude_code.py` after an update of Claude
-  Code. Both cost nothing.
+- The tests are in `.github/tests/`. They cost nothing:
+
+  ```sh
+  PYTHONPATH=src python3 -m unittest discover .github/tests
+  python3 .github/tests/check_claude_code.py   # after an update of Claude Code
+  ```

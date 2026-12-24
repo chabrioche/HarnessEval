@@ -28,13 +28,13 @@ class Settings:
     judge_count: int
 
 
-def load(root, agents, runs=None, target=None, budget=None, model=None, judges=None):
+def load(inputs, agents, runs=None, target=None, budget=None, model=None, judges=None):
     """Reads the settings. `agents` contains the names of the subagents of the harness."""
-    path = Path(root) / "config.toml"
+    path = Path(inputs) / "config.toml"
     try:
         data = tomllib.loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError:
-        raise UserError(f"config.toml is missing in {root}.") from None
+        raise UserError(f"config.toml is missing in {inputs}.") from None
     except (tomllib.TOMLDecodeError, UnicodeDecodeError) as error:
         raise UserError(f"config.toml cannot be read: {error}") from None
 
@@ -50,7 +50,7 @@ def load(root, agents, runs=None, target=None, budget=None, model=None, judges=N
             raise UserError(f"config.toml: `models.agents` names `{name}`, which is not a subagent of harness/.")
 
     default = _model("models.default", model or models.get("default", "sonnet"))
-    judge_file = Path(root) / judge.get("file", "judge/judge.md")
+    judge_file = Path(inputs) / judge.get("file", "judge/judge.md")
     if not judge_file.is_file():
         raise UserError(f"config.toml: the file of the judge does not exist: {judge_file}")
     budget = data.get("budget") if budget is None else budget

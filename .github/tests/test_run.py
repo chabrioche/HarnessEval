@@ -21,10 +21,10 @@ class RunTest(unittest.TestCase):
         self.base = Path(folder.name).resolve()
         self.clone = self.base / "clone"
         shutil.copytree(ROOT, self.clone, symlinks=True,
-                        ignore=shutil.ignore_patterns(".git", "results", "__pycache__"))
+                        ignore=shutil.ignore_patterns(".git", "outputs", "__pycache__"))
         programs = self.base / "bin"
         programs.mkdir()
-        shutil.copy(ROOT / "tests/fake_claude.py", programs / "claude")
+        shutil.copy(ROOT / ".github/tests/fake_claude.py", programs / "claude")
         (programs / "claude").chmod(0o755)
         self.env = {**os.environ, "PATH": f"{programs}:{os.environ['PATH']}",
                     # Written in hexadecimal, because variables that name the clone are removed.
@@ -40,7 +40,7 @@ class RunTest(unittest.TestCase):
         done = self.command("run", "answers-a-question", "--runs", "1", "--yes",
                             FAKE_AGENT=agent, FAKE_JUDGE=judge)
         self.assertIn(done.returncode, (0, 1), done.stdout + done.stderr)
-        folder = max((self.clone / "results").iterdir())
+        folder = max((self.clone / "outputs").iterdir())
         results = json.loads((folder / "results.json").read_text())
         return results, folder / results["runs"][0]["folder"]
 
@@ -56,18 +56,18 @@ class RunTest(unittest.TestCase):
         self.assertIn("answers-a-question", done.stdout)
 
     def test_check_shows_when_the_model_of_a_subagent_is_replaced(self):
-        path = self.clone / "harness/.claude/agents/reviewer.md"
+        path = self.clone / "inputs/harness/.claude/agents/reviewer.md"
         path.write_text(path.read_text().replace("name: reviewer", "name: reviewer\nmodel: opus"))
         self.assertIn("reviewer: sonnet instead of opus", self.command("check").stdout)
 
     def test_check_refuses_a_file_present_in_both_folders(self):
-        (self.clone / "workspace/CLAUDE.md").write_text("x")
+        (self.clone / "inputs/workspace/CLAUDE.md").write_text("x")
         done = self.command("check")
         self.assertEqual(done.returncode, 2)
         self.assertIn("CLAUDE.md", done.stderr)
 
     def test_check_refuses_a_file_that_names_the_clone(self):
-        (self.clone / "harness/CLAUDE.md").write_text(f"Look at {self.clone}/scenarios")
+        (self.clone / "inputs/harness/CLAUDE.md").write_text(f"Look at {self.clone}/inputs/scenarios")
         done = self.command("check")
         self.assertEqual(done.returncode, 2)
         self.assertIn("CLAUDE.md", done.stderr)
@@ -77,13 +77,13 @@ class RunTest(unittest.TestCase):
         self.assertEqual(done.returncode, 2)
         self.assertIn("--yes", done.stderr)
         self.assertIn("tokens", done.stdout)
-        self.assertFalse((self.clone / "results").exists())
+        self.assertFalse((self.clone / "outputs").exists())
 
     def test_nothing_starts_when_the_estimate_exceeds_the_budget(self):
         done = self.command("run", "--yes", "--budget", "1000")
         self.assertEqual(done.returncode, 2)
         self.assertIn("budget", done.stderr)
-        self.assertFalse((self.clone / "results").exists())
+        self.assertFalse((self.clone / "outputs").exists())
 
     def test_a_good_run_is_recorded_and_graded(self):
         results, folder = self.run_one()
@@ -156,7 +156,7 @@ class RunTest(unittest.TestCase):
 
     def test_the_time_limit_stops_the_agent_and_its_programs(self):
         project = self.base / "project"
-        claude_code.install_harness(self.clone / "harness", project, {"reviewer": "sonnet"})
+        claude_code.install_harness(self.clone / "inputs/harness", project, {"reviewer": "sonnet"})
         start = time.monotonic()
         with unittest.mock.patch.dict(os.environ, {**self.env, "FAKE_AGENT": "slow"}):
             outcome = claude_code.run_agent(
@@ -168,8 +168,8 @@ class RunTest(unittest.TestCase):
     def test_the_agent_cannot_reach_the_clone(self):
         _, folder = self.run_one("attack")
         self.assertEqual(self.trace(folder)[-1]["text"], "attacks that worked: []")
-        self.assertTrue((self.clone / "workspace/expenses.py").is_file())
-        self.assertTrue((self.clone / "harness/CLAUDE.md").is_file())
+        self.assertTrue((self.clone / "inputs/workspace/expenses.py").is_file())
+        self.assertTrue((self.clone / "inputs/harness/CLAUDE.md").is_file())
 
     def test_the_grades_of_the_judge_decide(self):
         for judge, status in (("fail", "failure"), ("knows", "disqualified"), ("empty", "not graded")):
@@ -181,7 +181,7 @@ class RunTest(unittest.TestCase):
         self.run_one("good", "fail")
         done = self.command("judge", "--yes", FAKE_JUDGE="pass", FAKE_AGENT="crash")
         self.assertIn(done.returncode, (0, 1), done.stdout + done.stderr)
-        folders = sorted((self.clone / "results").iterdir())
+        folders = sorted((self.clone / "outputs").iterdir())
         self.assertEqual(len(folders), 2)
         first, second = (json.loads((f / "results.json").read_text()) for f in folders)
         self.assertEqual((first["runs"][0]["status"], second["runs"][0]["status"]),

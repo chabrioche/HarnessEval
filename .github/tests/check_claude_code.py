@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Checks the real Claude Code against a local server that plays the part of the model.
 
-It costs no token. Run it after an update of Claude Code: python3 tests/check_claude_code.py
+It costs no token. Run it after an update of Claude Code: python3 .github/tests/check_claude_code.py
 """
 
 import http.server
@@ -14,7 +14,7 @@ import tempfile
 import threading
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 QUESTION = {"questions": [{"question": "By amount?", "header": "Order", "multiSelect": False, "options": [
     {"label": "Amount", "description": "Largest first"}, {"label": "Name", "description": "A to Z"}]}]}
 MAIN = [
@@ -74,13 +74,13 @@ def main():
     with tempfile.TemporaryDirectory() as folder:
         base = Path(folder).resolve()
         clone, home = base / "clone", base / "home"
-        shutil.copytree(ROOT, clone, ignore=shutil.ignore_patterns(".git", "results", "__pycache__"))
+        shutil.copytree(ROOT, clone, ignore=shutil.ignore_patterns(".git", "outputs", "__pycache__"))
         (home / ".claude/agents").mkdir(parents=True)
         (home / ".claude/CLAUDE.md").write_text("PERSONAL_INSTRUCTIONS")
         (clone / "CLAUDE.md").write_text("CLONE_INSTRUCTIONS")
-        path = clone / "scenarios/answers-a-question.toml"
+        path = clone / "inputs/scenarios/answers-a-question.toml"
         path.write_text(path.read_text().replace("[[rubric]]", 'commands = ["python3 -m unittest"]\n\n[[rubric]]', 1))
-        config = clone / "config.toml"
+        config = clone / "inputs/config.toml"
         config.write_text(config.read_text().replace('# reviewer = "opus"', 'reviewer = "opus"'))
         env = {"PATH": os.environ["PATH"], "HOME": str(home), "NO_PROXY": "127.0.0.1",
                "ANTHROPIC_API_KEY": "no-real-key", "IS_SANDBOX": "1",
@@ -89,7 +89,7 @@ def main():
             [sys.executable, str(clone / "HarnessEval"), "run", "answers-a-question", "--runs", "1", "--yes"],
             env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=300)
         print(done.stdout, done.stderr)
-        results = next((clone / "results").iterdir())
+        results = next((clone / "outputs").iterdir())
         run = json.loads((results / "results.json").read_text())["runs"][0]
         trace = [json.loads(line) for line in (results / run["folder"] / "trace.jsonl").read_text().splitlines()]
         changes = (results / run["folder"] / "changes.diff").read_text()

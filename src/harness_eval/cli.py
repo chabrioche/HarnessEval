@@ -7,7 +7,10 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-from . import ROOT, UserError, __version__, claude_code, config, cost, protect, report, runner, scenario
+from . import (
+    INPUTS, OUTPUTS, ROOT, UserError, __version__, claude_code, config, cost, protect, report, runner,
+    scenario,
+)
 
 # After this many unusable runs in a row, the setup needs the user.
 UNUSABLE_LIMIT = 3
@@ -41,7 +44,7 @@ def _parser():
     run.set_defaults(action=_run)
 
     judge = commands.add_parser("judge", help="grade recorded runs again, without running the agent")
-    judge.add_argument("results", nargs="?", help="folder in results/ (default: the latest)")
+    judge.add_argument("results", nargs="?", help="folder in outputs/ (default: the latest)")
     judge.set_defaults(action=_judge)
     for command in (run, judge):
         command.add_argument("--judges", type=int, help="number of judges")
@@ -53,14 +56,14 @@ class Setup:
     """What every command needs, checked before any model is called."""
 
     def __init__(self, names=(), **options):
-        self.declared = claude_code.agents(ROOT / "harness")
-        self.settings = config.load(ROOT, tuple(self.declared), **options)
-        self.scenarios = scenario.load_all(ROOT / "scenarios", names)
+        self.declared = claude_code.agents(INPUTS / "harness")
+        self.settings = config.load(INPUTS, tuple(self.declared), **options)
+        self.scenarios = scenario.load_all(INPUTS / "scenarios", names)
         self.hidden = protect.hidden_folders(ROOT)
         self.wrap = protect.wrapper(self.hidden)
         protect.check(ROOT, self.hidden)
         self.claude_code = claude_code.version()
-        with runner.project(ROOT, self.settings.agent_models, self.hidden):
+        with runner.project(INPUTS, self.settings.agent_models, self.hidden):
             pass
 
     def show_models(self):
@@ -77,10 +80,10 @@ def _check(options):
     for item in setup.scenarios:
         print(f"  {item.name}: {len(item.rubric)} criteria, {len(item.facts)} facts")
     setup.show_models()
-    ignored = [path.name for path in sorted((ROOT / "harness").iterdir())
+    ignored = [path.name for path in sorted((INPUTS / "harness").iterdir())
                if path.name not in (*claude_code.HARNESS_FILES, *claude_code.PERSONAL_FILES)]
     if ignored:
-        print(f"Not copied from harness/: {', '.join(ignored)}")
+        print(f"Not copied from inputs/harness/: {', '.join(ignored)}")
     print("Everything is ready.")
     return 0
 
@@ -88,9 +91,9 @@ def _check(options):
 def _run(options):
     setup = Setup(options.scenarios, runs=options.runs, target=options.target, budget=options.budget,
                   model=options.model, judges=options.judges)
-    settings, results = setup.settings, ROOT / "results"
+    settings = setup.settings
     total = settings.runs * len(setup.scenarios)
-    agent, judge, source = cost.per_run(results, settings)
+    agent, judge, source = cost.per_run(OUTPUTS, settings)
     one = agent + judge * settings.judge_count
 
     low, _ = report.interval(settings.runs, settings.runs)
@@ -106,7 +109,7 @@ def _run(options):
         raise UserError(f"The estimate is above the budget of {settings.budget:,} tokens.")
     _agree(options.yes)
 
-    folder = _new_folder(results)
+    folder = _new_folder()
     data = _data(setup, folder)
     before = protect.protected(ROOT)
     spent = unusable = 0
@@ -140,15 +143,14 @@ class _Stop(Exception):
 
 def _one_run(setup, item, number, folder):
     name = f"runs/{item.name}-{number:02}"
-    run = runner.run_once(ROOT, item, setup.settings, folder / name, setup.wrap, setup.hidden)
+    run = runner.run_once(INPUTS, item, setup.settings, folder / name, setup.wrap, setup.hidden)
     if not run["status"]:
         run.update(runner.grade(item, setup.settings, folder / name, setup.wrap, setup.hidden))
     return {"number": number, "folder": name, **run}
 
 
 def _judge(options):
-    results = ROOT / "results"
-    recorded = sorted(path.parent for path in results.glob("*/results.json"))
+    recorded = sorted(path.parent for path in OUTPUTS.glob("*/results.json"))
     if options.results:
         recorded = [path for path in recorded if path.name == Path(options.results).name]
     if not recorded:
@@ -167,12 +169,12 @@ def _judge(options):
         raise UserError(f"The request of these scenarios changed since the runs: {', '.join(changed)}.")
 
     usable = [run for run in old["runs"] if run["status"] != "unusable"]
-    _, judge, origin = cost.per_run(results, settings)
+    _, judge, origin = cost.per_run(OUTPUTS, settings)
     print(f"{len(usable)} recorded runs from {source.name}, {settings.judge_count} judge(s)")
     print(f"Estimated cost: {len(usable) * judge * settings.judge_count:,} tokens ({origin}).")
     _agree(options.yes)
 
-    folder = _new_folder(results)
+    folder = _new_folder()
     shutil.copytree(source / "runs", folder / "runs")
     data = {**_data(setup, folder), "graded_again_from": source.name, "target": old["target"]}
     for name in ("main_model", "agent_models", "claude_code", "harness", "workspace"):
@@ -200,11 +202,11 @@ def _agree(yes):
         raise UserError("Nothing was started.")
 
 
-def _new_folder(results):
+def _new_folder():
     name = datetime.now().strftime("%Y-%m-%d-%H%M%S")
-    folder, number = results / name, 2
+    folder, number = OUTPUTS / name, 2
     while folder.exists():
-        folder, number = results / f"{name}-{number}", number + 1
+        folder, number = OUTPUTS / f"{name}-{number}", number + 1
     folder.mkdir(parents=True)
     return folder
 
@@ -228,9 +230,9 @@ def _data(setup, folder):
             "judge_model": settings.judge_model,
             "judge_count": settings.judge_count,
             "judge": fingerprint(settings.judge_file),
-            "harness": fingerprint(ROOT / "harness"),
-            "workspace": fingerprint(ROOT / "workspace"),
-            "scenarios": {s.name: fingerprint(ROOT / f"scenarios/{s.name}.toml") for s in setup.scenarios},
+            "harness": fingerprint(INPUTS / "harness"),
+            "workspace": fingerprint(INPUTS / "workspace"),
+            "scenarios": {s.name: fingerprint(INPUTS / f"scenarios/{s.name}.toml") for s in setup.scenarios},
         },
         "prompts": {item.name: item.prompt for item in setup.scenarios},
         "stopped": "",

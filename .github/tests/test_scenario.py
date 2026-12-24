@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from harness_eval import ROOT, UserError, scenario
+from harness_eval import INPUTS, UserError, scenario
 
 VALID = """
 prompt = "Do it."
@@ -61,4 +61,4 @@ class ScenarioTest(unittest.TestCase):
             scenario.load_all(self.folder, ["do-that"])
 
     def test_the_scenarios_of_the_repository_are_valid(self):
-        self.assertTrue(scenario.load_all(ROOT / "scenarios"))
+        self.assertTrue(scenario.load_all(INPUTS / "scenarios"))
