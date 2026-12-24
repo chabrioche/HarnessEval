@@ -62,6 +62,7 @@ text{font:400 20px A,system-ui,sans-serif;fill:#EEF5F4}.m{fill:#A3C0C6}.p{fill:#
 <path class="l" d="M40 237H800"/><text x="40" y="264">Asks before it changes a file</text>
 <path class="l" d="M40 279H800"/><text x="40" y="306">Has understood the code</text>
 <path class="l" d="M40 321H800"/>
+<text x="40" y="180" class="m" style="font-size:16px">Illustrative results</text>
 <text x="472" y="180" class="m" text-anchor="middle">Run 1</text>
 <rect class="w0 o" x="444" y="193" width="56" height="4" rx="2" fill="#EEF5F4"/>
 <text x="572" y="180" class="m" text-anchor="middle">Run 2</text>
