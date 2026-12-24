@@ -25,6 +25,7 @@ agentic-testbench/
 │   ├── scenario.py             reads and validates a scenario
 │   ├── claude.py               launches Claude Code and reads its output
 │   ├── agent.py                prepares the folder, runs the agent once, records the run
+│   ├── protect.py              keeps the original files out of reach, and checks them
 │   ├── facts.py                runs the checks and measures the trace
 │   ├── judge.py                grades one run with the rubric
 │   ├── stats.py                success rate, interval and verdict
@@ -106,16 +107,19 @@ not lost: `HarnessEval judge` starts again from the recorded files.
 1. Create a temporary folder, with a subfolder named like the project of the scenario.
 2. Copy the starting files into it, then `CLAUDE.md`, `AGENTS.md` and `.claude/` from the harness.
    Links are replaced by the files they point to, and `settings.local.json` is left out. If the
-   starting files already contain one of these names, the scenario is refused.
+   starting files already contain one of these names, the scenario is refused. So is a file that
+   contains the path of the original folder.
 3. Create a git repository there, with one ordinary commit. It is the reference for `changes.diff`,
    which also shows new files and what the agent committed.
-4. Launch Claude Code in this folder, and save its output as it arrives in `trace.jsonl`.
+4. Launch Claude Code in this folder, [out of reach of the original files](#protecting-the-original-files),
+   and save its output as it arrives in `trace.jsonl`.
 5. Answer its requests in the place of the user: accept the listed commands, refuse the others, and
    end the run at the first question.
 6. At the time limit, stop Claude Code and the programs it started.
 7. Check that the instructions were loaded and that only the requested model answered. Otherwise, the
    run is unusable.
-8. Check the facts, then delete the temporary folder.
+8. Check the facts under the same protection, compare the protected files with their fingerprints,
+   then delete the temporary folder.
 
 | Option of Claude Code | Effect |
 | --- | --- |
@@ -124,6 +128,24 @@ not lost: `HarnessEval judge` starts again from the recorded files.
 | `--permission-prompt-tool stdio`, with `--input-format stream-json` | Sends the questions and the requests for approval to the testbench, as the Agent SDK does |
 | `--strict-mcp-config` | Leaves out the MCP servers |
 | `--model`, and `availableModels` in `--settings` | One model, for the agent and its subagents |
+
+### Protecting the original files
+
+`protect.py` starts Claude Code, and the scripts that check the facts, through a tool of the system.
+The limits then apply to everything they start: file tools, commands, subagents and hooks.
+
+| System | Tool | To install |
+| --- | --- | --- |
+| macOS | `sandbox-exec`, with a rule that denies reading and writing the protected folders | Nothing |
+| Linux | `bwrap`, which shows an empty, read-only folder in their place | The `bubblewrap` package |
+
+- The testbench itself stays outside, so it can still write the trace and the results.
+- The fingerprints (SHA-256) of the protected files are computed before the campaign and after each
+  run. They also reveal what a blocked path would have missed.
+- A change made by the user during a campaign stops it too. The message only says which files changed,
+  not who changed them.
+- `sandbox-exec` is marked as deprecated by Apple, but the sandbox of Claude Code relies on the same
+  mechanism.
 
 ### What was checked
 
@@ -134,6 +156,11 @@ the model, so no token was spent:
   its subagents, skills and hooks. The personal ones are not.
 - Reading or writing outside the folder with the file tools asks for an approval. So does a command
   such as `python3 -c ...`. Once accepted, a command can write anywhere.
+- Without protection, an accepted command deleted the original folder. With `bwrap`, commands
+  could neither read, change nor delete it, a hook could not write to it, and the run went on
+  normally.
+  Claude Code told the agent nothing about it. The equivalent on macOS is still to be checked, also
+  without any token.
 - When the testbench answers in the place of the user, the agent has its question tool. With
   `--permission-prompts none`, it loses this tool, and a refusal tells it that "nobody can answer".
 
@@ -142,6 +169,7 @@ the model, so no token was spent:
 - Claude Code introduces it as "a Claude agent, built on Anthropic's Claude Agent SDK" when a program
   launches it. This says nothing about a test, but it differs from a normal session.
 - The path of the folder is that of a temporary folder.
+- If it looks for the original files, it finds an empty folder on Linux, and a refused access on macOS.
 - The built-in sandbox of Claude Code would limit what a listed command can do, but it describes
   itself to the agent, and needs two packages on Linux. It is not used.
 
@@ -189,7 +217,8 @@ another way:
 
 | Risk | Answer |
 | --- | --- |
-| Without a container, a listed command acts on the user's machine | No such command by default, and a clear warning in the README |
+| The agent changes the testbench or the original files | They are out of reach during a run, and compared before and after |
+| A listed command changes another file of the user | No such command by default, and a clear warning in the README |
 | The agent guesses that it is being tested | The rules of the realistic situation, and the run disqualified by the judge |
 | Claude Code changes its options or its output format | Everything is in `claude.py`, and the version is recorded with the results |
 | The agent writes a text that gives orders to the judge | The judge has no tools, the text is marked as material to grade, and a test covers this case |

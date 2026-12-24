@@ -32,13 +32,15 @@ Covers [Scenario and rubric](testbench-specs.md#4-scenario-and-rubric) and [Runs
 - Read and validate a scenario.
 - Copy the starting files and the harness into a new temporary folder.
 - Run Claude Code there, answer in the place of the user, and record the trace and the changes.
+- Keep the original files out of reach on macOS and Linux, and check them after each run.
 - Keep every sign of the testbench out of what the agent can see.
 - Mark a run as unusable when the setup is at fault.
 - Add the MIT licence, a short README and the CI.
 
 Done when: the time limit, a missing or signed-out Claude Code, instructions that are not loaded and a
 wrong model are each covered by a test, and another test checks that nothing in the folder, the request
-or the environment mentions the testbench.
+or the environment mentions the testbench. An agent that tries to read, change or delete the original
+files, with a tool, a command or a hook, must fail on macOS and on Linux.
 
 ### 2. Judge, verdict and report
 

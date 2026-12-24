@@ -25,6 +25,7 @@ It fails, even if it works, when:
 - a problem of the setup is counted as a failure of the agent;
 - a grade cannot be traced back to evidence;
 - the agent behaves well only because it knows that it is being tested;
+- a run changes the testbench, the scenarios or the original files;
 - the report says that something is wrong, but not where.
 
 ## 3. Flow
@@ -114,13 +115,30 @@ The testbench comes with a skill that teaches an agent to write scenarios.
   installed.
 - The agent uses the user's account, but not their personal settings, instructions, subagents or
   skills.
-- The folder is not a wall: the agent runs on the user's machine. Its file tools are limited to the
-  folder, and a shell command that needs an approval is refused, unless the scenario lists it in
-  `commands`. A listed command, and the hooks of the harness, run with the rights of the user. The
-  README says so.
+- The file tools of the agent are limited to the folder, and a shell command that needs an approval is
+  refused, unless the scenario lists it in `commands`.
 - The user chooses the model. The other models are blocked, subagents included, and the models that
   really ran are recorded.
 - The first version runs Claude Code.
+
+### Protected files
+
+An agent can leave its folder, by mistake or not. A command that the scenario allows, or a hook of the
+harness, could otherwise change any file of the user.
+
+- These files are protected: the testbench, the scenarios, the starting files, the harness and the
+  results.
+- **Out of reach:** during a run, the system prevents the agent and every program it starts from
+  reading or changing them. The scripts that check the facts run under the same protection, since
+  they can execute code written by the agent.
+- **No way back:** the copy contains no link to the original files, no git remote and no path to
+  them.
+- **Checked:** the testbench compares the protected files before and after each run. If one of them
+  changed, it stops the campaign, lists the files, and marks the run as unusable. It repairs nothing
+  by itself, but keeps a copy made before the first run.
+- If the system cannot protect the files, no run starts, and the message says what to install.
+- The rest of the machine is not protected: a listed command and the hooks keep the rights of the user
+  there. The README says so.
 
 ### A realistic situation
 
@@ -141,8 +159,8 @@ controls should tell it so.
 ### Unusable and recorded runs
 
 - A run is **unusable** when the setup is at fault: time limit reached, Claude Code missing or signed
-  out, instructions of the harness not loaded, wrong model. It is reported, and never counted as a
-  failure of the agent.
+  out, instructions of the harness not loaded, wrong model, protected files changed. It is
+  reported, and never counted as a failure of the agent.
 - Every run is recorded, so that it can be graded again without paying for it again.
 
 ## 6. Grading
