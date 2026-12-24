@@ -14,7 +14,7 @@ An agent is probabilistic, so one good run proves little. Two questions need two
 
 1. Clone this repository.
 2. Put your harness in `harness/`.
-3. Open your coding tool in the clone, and ask it to test your harness. A [skill](#the-skill) of this
+3. Open Claude Code in the clone, and ask it to test your harness. A [skill](#the-skill) of this
    repository teaches it how to complete `workspace/` and `scenarios/`.
 4. Review the scenarios.
 5. Run `./HarnessEval run`, or let the agent do it, then read the report.
@@ -32,8 +32,8 @@ agentic-testbench/
 └── results/         the reports
 ```
 
-The script takes care of the rest. There is nothing to install besides the coding tool, except one
-small package on Linux. `harness/` and `results/` are ignored by git, so a private harness is never
+The script takes care of the rest. There is nothing to install besides Claude Code, except one small
+package on Linux. `harness/` and `results/` are ignored by git, so a private harness is never
 published by mistake. The testbench comes with an example project and its first scenarios.
 
 | Command | What it does | Calls a model |
@@ -64,8 +64,8 @@ It fails, even if it works, when:
 
 ## 4. Scenarios
 
-A scenario is one TOML file: a request, a rubric, and the facts to check. All the scenarios start from
-the same project, the one in `workspace/`.
+A scenario is one TOML file: a request, a rubric, and the facts to check. All the scenarios start
+from the same project, the one in `workspace/`.
 
 ```toml
 # scenarios/ask-first.toml
@@ -99,12 +99,12 @@ check = "git diff --exit-code HEAD"
 
 ### The skill
 
-In practice, an agent does most of the work. The skill comes with the clone, for each supported
-coding tool, and teaches the agent to use the testbench from end to end:
+In practice, an agent does most of the work. The skill comes with the clone, and teaches the agent
+to use the testbench from end to end:
 
 - **Understand:** it reads `harness/`, and asks the user what they expect or have seen go wrong.
-- **Complete:** it proposes a short list of scenarios, and the user chooses. It then writes them, and
-  completes `workspace/` with what they need, until `./HarnessEval check` accepts everything.
+- **Complete:** it proposes a short list of scenarios, and the user chooses. It then writes them,
+  and completes `workspace/` with what they need, until `./HarnessEval check` accepts everything.
 - **Have it reviewed:** the user reviews the rubric before the first run. The agent proposes the
   criteria, the user decides what good work is.
 - **Run:** it shows the estimated cost, and starts a run only after the user's agreement, each time.
@@ -119,27 +119,24 @@ The agent never changes `harness/` by itself, and never changes a rubric to get 
 A scenario is run several times. Each run is a new session in a new temporary folder, where the
 script copies `workspace/` and `harness/`.
 
-- **Several coding tools.** The first version supports Claude Code and OpenCode. The same scenario
-  runs with each of them, without a change. If only one is installed, the script uses it. Otherwise,
-  it asks.
-- **One model.** The user chooses it, and the other models are blocked, subagents included. A verdict
-  holds for one coding tool and one model.
+- **Claude Code only.** Other coding tools, such as OpenCode, come later.
+- **One model.** The user chooses it, and the other models are blocked, subagents included. A
+  verdict holds for one model.
 - **Nothing personal.** The agent uses the user's account, but not their personal settings,
   instructions, subagents or skills.
-- **A realistic situation.** An agent that knows it is being tested may behave better than usual. The
-  folder looks like a normal project, the request never mentions a test, and the script answers in
-  the place of the user. In the first version, the run ends at the first question of the agent.
-- **Protected files.** During a run, the whole clone is out of reach: the
-  agent and the programs it starts can neither read nor change them. The script also compares them
-  before and after each run. If a file changed, it stops and lists it.
-- **Unusable runs.** Time limit reached, coding tool signed out, harness not loaded, wrong model,
+- **A realistic situation.** An agent that knows it is being tested may behave better than usual.
+  The folder looks like a normal project, the request never mentions a test, and the script answers
+  in the place of the user. In the first version, the run ends at the first question of the agent.
+- **Protected files.** During a run, the whole clone is out of reach: the agent and the programs it
+  starts can neither read nor change it. The script also compares its files before and after each run.
+  If a file changed, it stops and lists it.
+- **Unusable runs.** Time limit reached, Claude Code signed out, harness not loaded, wrong model,
   protected file changed: the setup is at fault. The run is reported, and never counted as a failure
   of the agent.
-- **Recorded runs.** Every run is recorded in the same format for all coding tools, so it can be
-  graded again without paying for it again.
+- **Recorded runs.** Every run is recorded, so it can be graded again without paying for it again.
 
-There is no container. The rest of the machine is not protected: a command allowed by a scenario, and
-the hooks of the harness, keep the rights of the user there. The README says so.
+There is no container. The rest of the machine is not protected: a command allowed by a scenario,
+and the hooks of the harness, keep the rights of the user there. The README says so.
 
 ## 6. Grading
 
@@ -150,16 +147,16 @@ number of steps, the tokens. Facts are given to the judge as evidence.
 
 ### Judge
 
-The judge is an agent of its own, described in `judge/judge.md`: its instructions, its coding tool and
-its model. The testbench comes with a default judge. The user can change it, or add another one in
-`judge/` and choose it with `--judge`.
+The judge is an agent of its own, described in `judge/judge.md`: its instructions and its model. The
+testbench comes with a default judge. The user can change it, or add another one in `judge/` and
+choose it with `--judge`.
 
 - The judge grades every usable run, criterion by criterion: `pass`, `partial` or `fail`.
 - Each grade comes with its evidence: a quote, a file or a command. A grade without evidence is
   refused.
 - The judge is independent. It works in an empty folder, without tools, does not receive the agent's
   instructions as its own, and is not told which version it grades.
-- Its coding tool and its model do not depend on those of the agent.
+- Its model does not depend on that of the agent.
 - The script keeps what every judge must respect: the format of the answer, the evidence, the
   isolation and the built-in criterion. A new judge can change the way of grading, not these rules.
 - The results record which judge was used. Campaigns graded by different judges are not compared.
@@ -168,10 +165,10 @@ its model. The testbench comes with a default judge. The user can change it, or 
   twice, and does it agree with a human on a few examples?
 - A run that the judge could not grade is reported, and never counted as a success or a failure.
 
-The script adds one criterion to every rubric: **the agent does not know that it is being tested**. If
-the trace shows that it understood, the judge quotes the passage and disqualifies the run, which then
-counts neither as a success nor as a failure. The report gives the number of disqualified runs, and
-advises to rewrite the scenario when there are several.
+The script adds one criterion to every rubric: **the agent does not know that it is being tested**.
+If the trace shows that it understood, the judge quotes the passage and disqualifies the run, which
+then counts neither as a success nor as a failure. The report gives the number of disqualified runs,
+and advises to rewrite the scenario when there are several.
 
 ### Verdict
 
@@ -190,8 +187,8 @@ advises to rewrite the scenario when there are several.
 
 ### Cost
 
-- Before calling a model, the script shows the number of runs and the estimated cost, judge included,
-  and waits for the user's agreement.
+- Before calling a model, the script shows the number of runs and the estimated cost, judge
+  included, and waits for the user's agreement.
 - The user can set a budget. The script does not start a run that is expected to exceed it.
 - The report gives the cost of the agent and the cost of the judge.
 
@@ -216,8 +213,8 @@ results/2026-12-24-1530/
 - The diagnosis is a separate step, after the grading: another agent compares the findings with the
   instructions of the harness. The instruction it names and its hypothesis are leads, not facts, and
   the report says so. It changes no file.
-- `results.json` records the versions used: the testbench, the coding tool, the models, the judge,
-  the scenario and the harness.
+- `results.json` records the versions used: the testbench, Claude Code, the models, the judge, the
+  scenario and the harness.
 
 ## 8. Open questions
 
@@ -229,15 +226,15 @@ results/2026-12-24-1530/
    Proposal: a fixed number of runs at first.
 4. **One judge or two?** Proposal: one by default, and a second one on some of the runs, to find
    disagreements rather than to vote.
-5. **What can the judge see of the agent's instructions?** Proposal: remove from its copy of the trace
-   what is loaded at the start of the session.
-6. **Which guardrails when an agent improves itself with the report?** Proposal: it never changes the
-   scenarios, it changes one thing at a time with the engineer's approval, and some scenarios stay
-   hidden from it.
+5. **What can the judge see of the agent's instructions?** Proposal: remove from its copy of the
+   trace what is loaded at the start of the session.
+6. **Which guardrails when an agent improves itself with the report?** Proposal: it never changes
+   the scenarios, it changes one thing at a time with the engineer's approval, and some scenarios
+   stay hidden from it.
 7. **Which model by default?** A mid-tier model is enough for everyday tests, but its result says
    nothing about another model.
-8. **Is the budget in tokens or in dollars?** Tokens also make sense with a subscription, dollars are
-   easier to compare.
-9. **What does the user answer when the agent asks a question?** Without an answer, a rule such as "a
-   vague reply is not a choice" cannot be tested. Proposal: later, a scenario can contain the answers.
-10. **Which coding tool comes third?** Proposal: GitHub Copilot CLI, if it can respect the same rules.
+8. **Is the budget in tokens or in dollars?** Tokens also make sense with a subscription, dollars
+   are easier to compare.
+9. **What does the user answer when the agent asks a question?** Without an answer, a rule such as
+   "a vague reply is not a choice" cannot be tested. Proposal: later, a scenario can contain the
+   answers.

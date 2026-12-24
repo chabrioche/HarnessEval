@@ -11,7 +11,7 @@ order of the work is in the [roadmap](roadmap.md).
 | Python 3.11 or later, no library | Well suited to launching programs, and nothing else to install |
 | Scenarios in TOML | Easy to read, and Python reads it without a library |
 | A temporary folder for each run | No container: the script copies the files and starts |
-| The coding tools as they are | The agent runs as it does for the user, with its subagents, skills and hooks |
+| Claude Code as it is | The agent runs as it does for the user, with its subagents, skills and hooks |
 | Everything in English | Code, documents, scenarios and messages, because the repository will be public |
 | Written from scratch | Building on Harbor would have meant containers; extending Caliper would have meant changing a tool made for skills |
 
@@ -32,23 +32,20 @@ agentic-testbench/
 │   ├── scenario.py             reads and validates a scenario
 │   ├── runner.py               prepares the folder, runs the agent once, records the run
 │   ├── protect.py              keeps the clone out of reach, and checks it
-│   ├── adapters/
-│   │   ├── base.py             what every adapter must provide, and the common trace format
-│   │   ├── claude_code.py      launches Claude Code, answers it and reads its output
-│   │   └── opencode.py         the same for OpenCode
+│   ├── claude_code.py          launches Claude Code, answers it and reads its output
 │   ├── facts.py                runs the checks and measures the trace
 │   ├── judge.py                has one run graded by the judge, and checks its answer
 │   ├── cost.py                 estimates the cost and follows the budget
 │   ├── report.py               computes the verdict, writes results.json, then report.md
 │   └── diagnose.py             looks for the instruction behind a finding
 ├── .claude/skills/
-│   └── test-my-harness/        the skill, read by both coding tools
-├── tests/                      the tests, with fake coding tools that cost nothing
+│   └── test-my-harness/        the skill
+├── tests/                      the tests, with a fake Claude Code that costs nothing
 └── docs/development/           these documents
 ```
 
-Only an adapter knows the options and the output of its coding tool. Supporting another one means
-adding one file in `adapters/`.
+Only `claude_code.py` knows the options and the output of Claude Code. The other files use the
+common trace, which leaves the door open to other coding tools later.
 
 ## What happens during `./HarnessEval run`
 
@@ -71,10 +68,10 @@ For each run, `runner.py`:
    Links are replaced by the files they point to, and personal files such as `settings.local.json`
    are left out. A file that contains the path of the clone is refused.
 3. Creates a git repository there, with one ordinary commit. It is the reference for `changes.diff`.
-4. Launches the coding tool, and records each step in `trace.jsonl` as it arrives.
+4. Launches Claude Code, and records each step in `trace.jsonl` as it arrives.
 5. Answers in the place of the user: accepts the listed commands, refuses the others, and ends the
    run at the first question.
-6. At the time limit, stops the coding tool and the programs it started.
+6. At the time limit, stops Claude Code and the programs it started.
 7. Checks that the harness was loaded, that only the requested model answered, and that no protected
    file changed.
 
@@ -83,33 +80,33 @@ starts again from the recorded run.
 
 ## The skill
 
-`test-my-harness` is only text. `SKILL.md` gives the steps and the commands, and refers
-to `guidelines/` for what makes a good scenario, a good rubric and a good workspace. An automated
-test checks that the scenarios of the repository are valid.
+`test-my-harness` is only text. `SKILL.md` gives the steps and the commands, and refers to
+`guidelines/` for what makes a good scenario, a good rubric and a good workspace. An automated test
+checks that the scenarios of the repository are valid.
 
 The estimate and the question of `./HarnessEval run` remain when an agent starts it: the skill says
 to pass `--yes` only once the user has seen the cost and agreed.
 
-## Adapters
+## Launching Claude Code
 
-| Need | Claude Code | OpenCode |
-| --- | --- | --- |
-| Files copied from `harness/` | `CLAUDE.md`, `AGENTS.md`, `.claude/` | `AGENTS.md`, `opencode.json`, `.opencode/` |
-| Start a session | `claude -p`, with `stream-json` as input and output | `opencode serve`, then its local HTTP interface |
-| Leave out the personal settings | `--setting-sources project` | `XDG_CONFIG_HOME` set to an empty folder |
-| Receive questions and requests for approval | `--permission-prompt-tool stdio` | `/question` and `/permission` |
-| Allow one model only | `--model`, and `availableModels` in `--settings` | The model named in the request, then a check of the trace |
-| Leave out the MCP servers | `--strict-mcp-config` | The configuration |
+`claude_code.py` copies `CLAUDE.md`, `AGENTS.md` and `.claude/` from `harness/`, then starts
+`claude -p` with these options:
 
-The simpler options, `--permission-prompts none` and `opencode run`, are not used: they take the
-question tool away from the agent.
+| Option | Effect |
+| --- | --- |
+| `--setting-sources project` | Reads the settings and instructions of the folder, and none of the user's own |
+| `--input-format` and `--output-format stream-json` | Exchanges messages with the script during the run |
+| `--permission-prompt-tool stdio` | Sends the questions and the requests for approval to the script |
+| `--permission-mode acceptEdits` | The agent can change the files of the folder without asking |
+| `--model`, and `availableModels` in `--settings` | Allows one model only, subagents included |
+| `--strict-mcp-config` | Leaves out the MCP servers |
 
-An adapter also has an `ask` function: one question, without tools or instructions, for the judge.
+`--permission-prompts none` would be simpler, but it takes the question tool away from the agent.
 
 ## Protecting the clone
 
-`protect.py` starts the coding tool, and the scripts that check the facts, through a tool of the
-system. The limits apply to everything they start: commands, subagents and hooks.
+`protect.py` starts Claude Code, and the scripts that check the facts, through a tool of the system.
+The limits apply to everything they start: commands, subagents and hooks.
 
 | System | Tool | To install |
 | --- | --- | --- |
@@ -127,7 +124,6 @@ by the user during a campaign stops it too.
 
 ```markdown
 ---
-tool: claude-code
 model: sonnet
 ---
 
@@ -151,31 +147,30 @@ format of the answer comes from the script, so a new judge stays compatible:
 marks the run as not graded. When a trace is too long for the judge, the long outputs are shortened,
 and the cut is visible in the text.
 
-`results.json` contains the SHA-256 fingerprint of the file of the judge, with its coding tool and its
-model. Two campaigns can be compared only when these are the same.
+`results.json` contains the SHA-256 fingerprint of the file of the judge, and its model. Two
+campaigns can be compared only when these are the same.
 
 ## Tests
 
-The automated tests replace each coding tool with a small program that replays recorded output. They
-run in CI on every pull request, and cost nothing. Another script launches the real coding tools
-against a local server that plays the part of the model, to check their options after an update,
-without any token.
+The automated tests replace Claude Code with a small program that replays recorded output. They run
+in CI on every pull request, and cost nothing. Another script launches the real Claude Code against
+a local server that plays the part of the model, to check its options after an update, without any
+token.
 
 Neither proves that the judge grades well: this takes the real runs planned in the
 [roadmap](roadmap.md).
 
 ## What was checked
 
-On Linux, with Claude Code 2.1.358 and OpenCode 1.19.6, against such a local server:
+On Linux, with Claude Code 2.1.358, against such a local server:
 
-- Both load a real harness once it is copied, with its subagents and skills, and leave out the
+- It loads a real harness once it is copied, with its subagents and skills, and leaves out the
   personal instructions.
-- Both let the script answer the questions and the requests for approval of the agent.
-- Without protection, an accepted command deleted the original folder. With `bwrap`, the same commands
-  failed, and the run went on normally.
+- It lets the script answer the questions and the requests for approval of the agent.
+- Without protection, an accepted command deleted the original folder. With `bwrap`, the same
+  commands failed, and the run went on normally.
 
-Still to be checked, also without any token: the protection on macOS, and for OpenCode, the approval
-of every command and the single model of the subagents.
+Still to be checked, also without any token: the protection on macOS.
 
 ## What the agent can still notice
 
