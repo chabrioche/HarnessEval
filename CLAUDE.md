@@ -1,10 +1,10 @@
-# HarnessEval
+# Harness Workbench
 
 This repository tests the agents of a harness. Read [README.md](README.md) first.
 
 ## When the user wants to test their harness
 
-Use the skill `run-harness-eval`. It covers the whole path, and says when to use
+Use the skill `run-harness-workbench`. It covers the whole path, and says when to use
 `populate-workspace` and `populate-scenarios`.
 
 ## When the user wants to build a harness

@@ -3,10 +3,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from harness_eval import compare, report
+from harness_workbench import compare, report
 
 VERSIONS = {
-    "harness_eval": "0.1", "claude_code": "2.1", "main_model": "sonnet",
+    "harness_workbench": "0.1", "claude_code": "2.1", "main_model": "sonnet",
     "agent_models": {"builder": "sonnet"}, "judge_model": "sonnet", "judge_count": 1,
     "judge": "j", "harness": "h", "workspace": "w", "scenarios": {"asks": "s"},
 }

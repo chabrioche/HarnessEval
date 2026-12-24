@@ -1,4 +1,4 @@
-# Settings of HarnessEval. The options of a command take precedence over this file.
+# Settings of Harness Workbench. The options of a command take precedence over this file.
 
 runs = 4                  # runs per scenario
 target = 50               # success rate to prove, in %
@@ -18,6 +18,6 @@ file = "judge/judge.md"
 model = "sonnet"
 count = 1                 # number of judges
 
-[diagnosis]               # only used by ./HarnessEval diagnose
+[diagnosis]               # only used by ./hwb diagnose
 file = "diagnosis/diagnosis.md"
 model = "sonnet"

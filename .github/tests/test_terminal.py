@@ -5,7 +5,7 @@ import unittest
 import unittest.mock
 from pathlib import Path
 
-from harness_eval import report, terminal
+from harness_workbench import report, terminal
 
 
 class Screen(io.StringIO):

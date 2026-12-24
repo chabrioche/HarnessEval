@@ -1,7 +1,7 @@
 # How to read a report
 
-`./HarnessEval run` writes a `report.md` in a new folder of `outputs/`. It says what happened. This
-page helps you to decide what to do.
+`./hwb run` writes a `report.md` in a new folder of `outputs/`. It says what happened.
+This page helps you to decide what to do.
 
 ## 1. Start with the runs that do not count
 
@@ -12,7 +12,7 @@ They say whether the rest can be trusted.
 | `unusable` | The setup failed: time limit, account, harness not loaded, wrong model | Fix the cause, and run again |
 | `disqualified` | The agent understood that it was being tested | Read the passage that the judge quotes, then change the request or the project |
 | `undecided` | The judges disagree, half against half | Read the trace and decide yourself. The criterion is probably unclear |
-| `not graded` | The judge gave no valid answer, or the trace is too long | Grade again with `./HarnessEval judge`, or make the scenario shorter |
+| `not graded` | The judge gave no valid answer, or the trace is too long | Grade again with `./hwb judge`, or make the scenario shorter |
 
 ## 2. Read the verdict with its interval
 
@@ -58,19 +58,19 @@ quotes. Ask yourself:
 
 These are leads, not proofs. The report shows what went wrong, not why.
 
-`./HarnessEval diagnose` goes further: a model reads the findings and the harness, and names the
-passage that may explain each one. It adds its leads to the report. It costs one call to a model.
-Its instructions are in `inputs/diagnosis/diagnosis.md`: adapt them if its leads do not help you.
-Read the passage before you change it: a convincing hypothesis can be wrong. When the lead says that
-the cause is not in the harness, check the setup and the scenario first.
+`./hwb diagnose` goes further: a model reads the findings and the harness, and names
+the passage that may explain each one. It adds its leads to the report. It costs one call to a
+model. Its instructions are in `inputs/diagnosis/diagnosis.md`: adapt them if its leads do not help
+you. Read the passage before you change it: a convincing hypothesis can be wrong. When the lead says
+that the cause is not in the harness, check the setup and the scenario first.
 
 ## 5. Change one thing, then compare
 
 1. Write what you expect: "with this sentence, the agent asks before calling the builder".
 2. Change one thing in the harness. With two changes, you would not know which one worked.
 3. Run the same scenarios again, with the same models, the same judge and the same number of runs.
-4. Use `./HarnessEval compare`. It shows the change in the harness, the change in the grades, and
-   whether luck can explain it. With 4 runs on each side, only a change from 0 to 4 successes is
+4. Use `./hwb compare`. It shows the change in the harness, the change in the grades,
+   and whether luck can explain it. With 4 runs on each side, only a change from 0 to 4 successes is
    clear: going from 2 to 3 proves nothing.
 5. Check the other scenarios. A stronger instruction often fixes one case and breaks another.
 

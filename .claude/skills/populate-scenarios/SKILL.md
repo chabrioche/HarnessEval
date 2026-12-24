@@ -1,6 +1,6 @@
 ---
 name: populate-scenarios
-description: Writes the scenarios of HarnessEval in inputs/scenarios/, with their request, rubric and facts. Use it when the user wants to test or evaluate their own harness, check a rule or a problem that they have seen, or add, fix or review a scenario or a rubric. If inputs/workspace/ does not suit the harness yet, use populate-workspace first.
+description: Writes the scenarios of Harness Workbench in inputs/scenarios/, with their request, rubric and facts. Use it when the user wants to test or evaluate their own harness, check a rule or a problem that they have seen, or add, fix or review a scenario or a rubric. If inputs/workspace/ does not suit the harness yet, use populate-workspace first.
 ---
 
 # Fill in the scenarios
@@ -55,7 +55,7 @@ Write one file per chosen scenario in `inputs/scenarios/`, such as
 
 ## 4. Check
 
-1. Run `./HarnessEval check` until it accepts everything.
+1. Run `./hwb check` until it accepts everything.
 2. Try each fact by hand, because `check` does not run them. Use a copy of the project:
 
    ```sh
@@ -75,10 +75,11 @@ For each scenario, describe a good piece of work and a bad one that looks good, 
 the rubric. Show the user the rubric and these grades, and ask whether they would give the same
 ones. Change it until they agree. No run starts before this.
 
-The next step is `run-harness-eval`, which shows the cost first. Do not start a run by yourself.
+The next step is `run-harness-workbench`, which shows the cost first. Do not start a run by
+yourself.
 
 ## Later
 
 After a run, a scenario or a rubric can be unclear. Fix it when the evidence shows that it is, never
-to get a better verdict. After a change in a rubric only, `./HarnessEval judge` grades the recorded
-runs again without running the agent.
+to get a better verdict. After a change in a rubric only, `./hwb judge` grades the
+recorded runs again without running the agent.

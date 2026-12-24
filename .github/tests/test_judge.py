@@ -1,7 +1,7 @@
 import json
 import unittest
 
-from harness_eval import judge
+from harness_workbench import judge
 
 RUBRIC = [
     {"level": "step", "criterion": "Reads first", "pass": "a", "partial": "b", "fail": "c"},

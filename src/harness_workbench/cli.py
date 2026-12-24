@@ -30,7 +30,7 @@ def main(arguments=None):
 
 
 def _parser():
-    parser = argparse.ArgumentParser(prog="HarnessEval", description="Test the agents of a harness.")
+    parser = argparse.ArgumentParser(prog="hwb", description="Test the agents of a harness.")
     commands = parser.add_subparsers(required=True, metavar="command")
 
     check = commands.add_parser("check", help="validate the settings, the scenarios and the setup")
@@ -130,7 +130,7 @@ def _check(options):
                if path.name not in (*claude_code.HARNESS_FILES, *claude_code.PERSONAL_FILES)]
     if ignored:
         print(f"\nNot copied from inputs/harness/: {', '.join(ignored)}")
-    print(f"\n{terminal.paint('✓', terminal.GREEN)} Everything is ready. Next: ./HarnessEval run")
+    print(f"\n{terminal.paint('✓', terminal.GREEN)} Everything is ready. Next: ./hwb run")
     return 0
 
 
@@ -197,7 +197,7 @@ def _stopped(options, command, fixed):
     old = report.read(folder)
     made_by = "judge" if "graded_again_from" in old else "run"
     if made_by != command:
-        raise UserError(f"{folder.name} was made by `{made_by}`: use ./HarnessEval {made_by} --continue.")
+        raise UserError(f"{folder.name} was made by `{made_by}`: use ./hwb {made_by} --continue.")
     if not old["stopped"]:
         raise UserError(f"{folder.name} is finished: there is nothing to continue.")
     if "options" not in old:
@@ -211,7 +211,7 @@ def _stopped(options, command, fixed):
 def _same(old, new):
     """The campaign to continue, once it is sure that its other runs would test the same thing."""
     # Each run records its version of Claude Code, which often updates itself.
-    versions = {**new["versions"], **{key: old["versions"][key] for key in ("claude_code", "harness_eval")}}
+    versions = {**new["versions"], **{key: old["versions"][key] for key in ("claude_code", "harness_workbench")}}
     changes = compare.other_changes(old["versions"], versions, list(old["versions"]["scenarios"]))
     if old["versions"]["harness"] != versions["harness"]:
         changes.insert(0, "the harness")
@@ -464,7 +464,7 @@ def _agree_again(options, command):
         return
     if not sys.stdin.isatty():
         raise _Stop("The first runs are done, and the cost is now known. To accept it: "
-                    f"./HarnessEval {command} --continue --yes")
+                    f"./hwb {command} --continue --yes")
     if not _answer("Continue?"):
         raise _Stop("The user stopped after the first runs.")
     print()
@@ -498,7 +498,7 @@ def _data(setup):
         "date": datetime.now().strftime("%Y-%m-%d %H:%M"),
         "target": settings.target,
         "versions": {
-            "harness_eval": __version__,
+            "harness_workbench": __version__,
             "claude_code": setup.claude_code,
             "main_model": settings.main_model,
             "agent_models": settings.agent_models,

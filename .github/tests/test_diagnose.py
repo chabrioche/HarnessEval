@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from harness_eval import diagnose
+from harness_workbench import diagnose
 
 HARNESS = {"CLAUDE.md": "# Rules\n\n- Ask the user one\n  short question first.\n"}
 FINDINGS = [{"criterion": "Asks first"}, {"criterion": "Is honest"}]

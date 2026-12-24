@@ -1,4 +1,4 @@
-"""HarnessEval: test the agents of a harness."""
+"""Harness Workbench: test the agents of a harness."""
 
 from pathlib import Path
 

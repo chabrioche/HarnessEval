@@ -1,4 +1,4 @@
-<h1 align="center">Harness Evaluation</h1>
+<h1 align="center">Harness Workbench</h1>
 
 <p align="center">
   <a href="https://github.com/chabrioche/harness-evaluator/actions/workflows/tests.yml?query=branch%3Amain"><img alt="Tests" src="https://github.com/chabrioche/harness-evaluator/actions/workflows/tests.yml/badge.svg?branch=main"></a>
@@ -8,12 +8,12 @@
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-1A7F37"></a>
 </p>
 
-HarnessEval tests your agents and your skills, and tells you what works, how often, and what to
-improve.
+Harness Workbench is where you build and test your agents and your skills. It tells you what works,
+how often, and what to improve.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/run-dark.svg">
-  <img alt="./HarnessEval run in a terminal: three scenarios run four times each, with their verdicts, what failed and the cost." src="docs/images/run-light.svg">
+  <img alt="./hwb run in a terminal: three scenarios run four times each, with their verdicts, what failed and the cost." src="docs/images/run-light.svg">
 </picture>
 
 ## Why
@@ -21,8 +21,8 @@ improve.
 An agent can do well once, and get the same request wrong the next day. Reading one good answer does
 not tell you whether you can rely on it.
 
-So HarnessEval runs each request several times, and a judge grades every run with your own criteria.
-You can use it to:
+So Harness Workbench runs each request several times, and a judge grades every run with your own
+criteria. You can use it to:
 
 - **Evaluate a harness that you already have.** Find what goes wrong, change one thing, and see
   whether it helped.
@@ -55,14 +55,15 @@ and explains the report.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/claude-dark.svg">
-  <img alt="A session with Claude Code: the user asks whether their harness asks a question when a request is unclear. Claude shows the cost, waits for a yes, runs HarnessEval, explains the result and proposes one new instruction." src="docs/images/claude-light.svg">
+  <img alt="A session with Claude Code: the user asks whether their harness asks a question when a request is unclear. Claude shows the cost, waits for a yes, runs Harness Workbench, explains the result and proposes one new instruction." src="docs/images/claude-light.svg">
 </picture>
 
-You can also do everything by hand. To try the example that comes with the repository:
+You can also do everything by hand. The repository comes with an example, my own harness
+([generic-agentic-harness](https://github.com/chabrioche/generic-agentic-harness)). To try it:
 
 ```sh
-./HarnessEval check                             # free
-./HarnessEval run answers-a-question --runs 1   # shows the cost, and asks before it starts
+./hwb check                             # free
+./hwb run answers-a-question --runs 1   # shows the cost first
 ```
 
 ## Good to know
@@ -70,7 +71,6 @@ You can also do everything by hand. To try the example that comes with the repos
 - **It uses your Claude account.** Nothing starts without your agreement. The cost of a new
   scenario is unknown until its first run, which is stopped at about 200,000 tokens.
 - **Only test a harness that you trust.** It runs on your machine, without a container.
-- **Your harness can become public.** Git tracks `inputs/harness/`: think about it before you push.
 
 ## Learn more
 

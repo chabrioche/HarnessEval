@@ -11,7 +11,7 @@ import unittest
 import unittest.mock
 from pathlib import Path
 
-from harness_eval import ROOT, claude_code, protect
+from harness_workbench import ROOT, claude_code, protect
 
 
 class RunTest(unittest.TestCase):
@@ -35,7 +35,7 @@ class RunTest(unittest.TestCase):
                     "FAKE_CLONE": str(self.clone).encode().hex()}
 
     def command(self, *args, **env):
-        return subprocess.run([sys.executable, str(self.clone / "HarnessEval"), *args],
+        return subprocess.run([sys.executable, str(self.clone / "hwb"), *args],
                               cwd=self.clone, env={**self.env, **env}, capture_output=True,
                               text=True, stdin=subprocess.DEVNULL, timeout=120)
 
@@ -100,7 +100,7 @@ class RunTest(unittest.TestCase):
         """Runs a command in a terminal, and answers its questions."""
         main, side = os.openpty()
         os.write(main, answers.encode())
-        done = subprocess.run([sys.executable, str(self.clone / "HarnessEval"), *args], cwd=self.clone,
+        done = subprocess.run([sys.executable, str(self.clone / "hwb"), *args], cwd=self.clone,
                               env={**self.env, **env}, capture_output=True, text=True, stdin=side, timeout=120)
         os.close(main)
         os.close(side)
@@ -217,7 +217,7 @@ class RunTest(unittest.TestCase):
         self.assertIn("\nmodel: sonnet\n", seen["reviewer"])
         self.assertEqual(seen["log"], "Developer Initial commit\n")
         visible = json.dumps({key: seen[key] for key in ("cwd", "files", "log", "prompt", "reviewer")})
-        for word in ("HarnessEval", "harness_eval", "scenario", "rubric", str(self.clone)):
+        for word in ("Harness Workbench", "./hwb", "harness_workbench", "scenario", "rubric", str(self.clone)):
             self.assertNotIn(word, visible)
         own = {k: v for k, v in seen["env"].items() if not k.startswith("FAKE_")}
         self.assertNotIn(str(self.clone), json.dumps(own))
@@ -406,6 +406,20 @@ class RunTest(unittest.TestCase):
         (self.clone / "inputs/harness/CLAUDE.md").write_text("Read the code first.\n")
         self.run_one()
         self.assertIn("+Read the code first.", self.command("compare").stdout)
+
+    def test_a_campaign_made_under_the_old_name_of_the_tool_still_works(self):
+        self.command("run", "answers-a-question", "--runs", "2", "--yes", FAKE_JUDGE="fail")
+        path = self.outputs()[0] / "results.json"
+        path.write_text(path.read_text().replace('"harness_workbench"', '"harness_eval"'))
+        done = self.command("run", "--continue", "--yes", FAKE_JUDGE="fail")
+        self.assertEqual(len(self.results()["runs"]), 2, done.stdout + done.stderr)
+        path.write_text(path.read_text().replace('"harness_workbench"', '"harness_eval"'))
+        self.assertEqual(self.command("diagnose", "--yes").returncode, 0)
+        path.write_text(path.read_text().replace('"harness_workbench"', '"harness_eval"'))
+        self.run_one()
+        compared = self.command("compare")
+        self.assertEqual(compared.stderr, "")
+        self.assertNotIn("Something else", compared.stdout)
 
     def test_a_campaign_without_a_copy_of_its_harness_is_not_diagnosed(self):
         self.run_one(judge="fail")

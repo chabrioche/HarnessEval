@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from harness_eval import cost
+from harness_workbench import cost
 
 VERSIONS = {"main_model": "sonnet", "agent_models": {"builder": "sonnet"}, "judge_model": "sonnet",
             "judge_count": 1, "harness": "h", "workspace": "w"}
