@@ -58,8 +58,8 @@ and explains the report.
   <img alt="A session with Claude Code: the user asks whether their harness asks a question when a request is unclear. Claude shows the cost, waits for a yes, runs Harness Workbench, explains the result and proposes one new instruction." src="docs/images/claude-light.svg">
 </picture>
 
-You can also do everything by hand. The repository comes with an example, my own harness
-([generic-agentic-harness](https://github.com/chabrioche/generic-agentic-harness)). To try it:
+The repository comes with [my own harness](https://github.com/chabrioche/generic-agentic-harness) and
+its scenarios, as an example. Replace them with yours in `inputs/`, or try them first:
 
 ```sh
 ./hwb check                             # free
