@@ -21,7 +21,7 @@ class SkillsTest(unittest.TestCase):
 
     def test_the_commands_and_options_of_the_skills_exist(self):
         done = [subprocess.run([sys.executable, str(ROOT / "HarnessEval"), command, "--help"],
-                               capture_output=True, text=True) for command in ("run", "judge", "compare", "check")]
+                               capture_output=True, text=True) for command in ("run", "judge", "compare", "check", "diagnose")]
         known = "".join(item.stdout for item in done)
         text = "".join(path.read_text() for path in SKILLS.glob("*/SKILL.md"))
         for option in set(re.findall(r"(?<=[ `])--[a-z][a-z-]+(?=[ `])", text)) - {"--porcelain"}:

@@ -52,7 +52,7 @@ is ignored.
 | `./HarnessEval run` | Runs the agent, checks the facts, grades, and writes the report | Yes |
 | `./HarnessEval judge` | Grades recorded runs again, without running the agent | Yes, the judge only |
 | `./HarnessEval compare` | Shows what changed between two campaigns: the harness, and the grades | No |
-| `./HarnessEval diagnose` | Looks for the instruction behind each finding | Yes |
+| `./HarnessEval diagnose` | Looks for the instruction behind each finding | Yes, once |
 
 ### Settings
 
@@ -310,13 +310,31 @@ outputs/2026-12-24-153000/
   evidence.
 - The default agent can use the report to improve its subagents or its `AGENTS.md`. It never changes
   the scenarios, changes one thing at a time, and asks for the user's agreement each time.
-- The diagnosis is a separate step, after the grading: another agent compares the findings with the
-  instructions of the harness. The instruction it names and its hypothesis are leads, not facts, and
-  the report says so. It changes no file.
+- The [diagnosis](#diagnosing-a-campaign) is a separate step, after the grading. It adds its leads
+  to the report.
 - `results.json` records the versions used: the testbench, Claude Code, the models, the judge, the
   scenario and the harness.
 - `harness/` is the exact harness of this campaign, without its personal files. There is one copy
   per campaign, because the harness cannot change during it.
+
+### Diagnosing a campaign
+
+`./HarnessEval diagnose` takes one campaign, by default the latest. A model compares its findings
+with the instructions of the harness that was tested, even if the user changed the harness since.
+For each finding, it gives one lead:
+
+| Cause | What the lead contains |
+| --- | --- |
+| An instruction causes it | The file, the exact passage, a hypothesis and a change to try |
+| An instruction is missing | The file where it belongs, a hypothesis and a change to try |
+| The instruction is clear, and was not followed | The file, the exact passage, a hypothesis and a change to try |
+| The cause is not in the harness | A hypothesis, and what to check first |
+
+- Leads are hypotheses, not facts, and the report says so. The comparison of two campaigns is the
+  proof.
+- A lead that quotes a passage that is not in the file is refused.
+- It uses the model of the judge, without tools, and changes nothing in `inputs/`.
+- It shows what earlier diagnoses cost, or that the cost is unknown, and asks before it starts.
 
 ### Comparing two campaigns
 

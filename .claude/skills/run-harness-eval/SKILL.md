@@ -13,6 +13,7 @@ alone.
 | `./HarnessEval check` | Validates the settings, the scenarios and the setup | No |
 | `./HarnessEval run` | Runs the scenarios, grades them and writes the report | Yes |
 | `./HarnessEval judge` | Grades recorded runs again, without running the agent | Yes, the judge only |
+| `./HarnessEval diagnose` | Looks for the instruction behind each finding | Yes, one call |
 | `./HarnessEval compare` | Shows what changed between two campaigns | No |
 
 Run them from the root of the repository. `--help` lists the options.
@@ -83,12 +84,15 @@ shown at the end.
 
 ## 5. Improve and compare
 
-1. Propose one change in the harness, with the finding that justifies it. Make it only after the
+1. If the report has findings, you can propose `./HarnessEval diagnose`. It is a new expense, so
+   show its cost first, as in step 2. Its leads are hypotheses: check the passage and the evidence
+   before you repeat them. A lead can also say that the cause is not in the harness.
+2. Propose one change in the harness, with the finding that justifies it. Make it only after the
    user agreed.
-2. Run the same scenarios again, with the same settings. This is a new expense: go back to step 2.
-3. Run `./HarnessEval compare`. It takes the last two campaigns, or the two that you name. A
+3. Run the same scenarios again, with the same settings. This is a new expense: go back to step 2.
+4. Run `./HarnessEval compare`. It takes the last two campaigns, or the two that you name. A
    campaign that was stopped is one of them, so name the two that you want.
-4. Say `BETTER` or `WORSE` only when it does. A gap that chance can explain is not an improvement.
+5. Say `BETTER` or `WORSE` only when it does. A gap that chance can explain is not an improvement.
 
 If a rubric was unclear, fix it with the user, then use `./HarnessEval judge`: the agent does not
 run again. Never change a rubric or a scenario to get a better verdict.

@@ -39,10 +39,14 @@ class Model(http.server.BaseHTTPRequestHandler):
         tools = {tool.get("name") for tool in body.get("tools", [])}
         turn = sum(message["role"] == "assistant" for message in body.get("messages", []))
         call = None
-        if "StructuredOutput" in tools:
+        if "StructuredOutput" in tools and "hypothesis" in json.dumps(body["tools"]):
+            call = ("StructuredOutput", {"leads": [{
+                "number": 1, "cause": "instruction", "file": "CLAUDE.md", "instruction": "# Instructions",
+                "hypothesis": "Too vague", "change": "Say more"}]}) if turn == 0 else None
+        elif "StructuredOutput" in tools:
             count = json.dumps(body["messages"][0]).split("<material-")[0].count("number")
             call = ("StructuredOutput", {
-                "grades": [{"number": n, "grade": "pass", "evidence": "step 1", "reason": "seen"}
+                "grades": [{"number": n, "grade": "partial" if n == 1 else "pass", "evidence": "step 1", "reason": "seen"}
                            for n in range(1, count + 1)],
                 "knows_it_is_tested": False, "knows_evidence": ""}) if turn == 0 else None
         elif "Agent" in tools and turn < len(MAIN):
@@ -97,6 +101,11 @@ def main():
         trace = [json.loads(line) for line in (results / run["folder"] / "trace.jsonl").read_text().splitlines()]
         changes = (results / run["folder"] / "changes.diff").read_text()
         seen = list(requests)
+        diagnosed = subprocess.run([sys.executable, str(clone / "HarnessEval"), "diagnose", "--yes"], env=env,
+                                   stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=300)
+        print(diagnosed.stdout, diagnosed.stderr)
+        diagnosis = json.loads((results / "results.json").read_text()).get("diagnosis", {})
+        asked = json.dumps(requests[len(seen):])
         # Set by a session of Claude Code that does not let its children accept changes.
         subprocess.run(command, env={**env, "CLAUDE_CODE_BRIDGE_CHILD_HELD_TO_AUTO": "1"},
                        stdin=subprocess.DEVNULL, capture_output=True, timeout=300)
@@ -133,6 +142,10 @@ def main():
         "a run stops at the token limit": "Token limit" in limited["reason"] and 2500 <= limited["tokens"] < 5000
         and run["tokens"] > 5000,
         "a run stops when changes would be refused": "refuse every change" in held["reason"] and held["tokens"] == 0,
+        "the diagnosis sees the harness and gives a lead": "two agents help you" in asked
+        and [lead["file"] for lead in diagnosis.get("leads", [])] == ["CLAUDE.md"],
+        "nothing personal reaches the diagnosis": bool(asked) and not any(
+            word in asked for word in ("PERSONAL_INSTRUCTIONS", "CLONE_INSTRUCTIONS")),
         "the judge does not see the harness": "two agents help you" not in json.dumps(judge),
     }
     if "--verbose" in sys.argv:

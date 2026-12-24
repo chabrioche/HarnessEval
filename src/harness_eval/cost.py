@@ -51,6 +51,12 @@ def of_judge(campaigns, scenario, versions):
         for run in _complete(data, scenario)])
 
 
+def of_diagnosis(campaigns, model):
+    """What a diagnosis cost with this model. None if it is unknown."""
+    return _cost([data["diagnosis"]["tokens"] for data in campaigns
+                  if data.get("diagnosis", {}).get("model") == model])
+
+
 def _complete(data, scenario):
     # A run that was stopped, or not graded, did not show its whole cost.
     return [run for run in data["runs"] if run["scenario"] == scenario and run["judge_tokens"]

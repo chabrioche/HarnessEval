@@ -11,7 +11,7 @@ import unittest
 import unittest.mock
 from pathlib import Path
 
-from harness_eval import ROOT, claude_code
+from harness_eval import ROOT, claude_code, protect
 
 
 class RunTest(unittest.TestCase):
@@ -336,6 +336,53 @@ class RunTest(unittest.TestCase):
         run, = self.results()["runs"]
         self.assertEqual((run["status"], run["tokens"], run["judge_tokens"]), ("unusable", 0, 0))
         self.assertIn("in a terminal", run["reason"])
+
+    def test_diagnoses_the_findings_of_the_latest_campaign(self):
+        self.run_one(judge="fail")
+        shown = self.command("diagnose")
+        self.assertEqual(shown.returncode, 2)
+        self.assertIn("unknown", shown.stdout)
+        self.assertNotIn("diagnosis", self.results())
+        before = protect.fingerprints([self.clone / "inputs"])
+        done = self.command("diagnose", "--yes")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(protect.fingerprints([self.clone / "inputs"]), before)
+        diagnosis = self.results()["diagnosis"]
+        self.assertEqual(diagnosis["tokens"], 70)
+        # The harness that was tested, not the one of today.
+        self.assertIn("Seen 4 files", str(diagnosis["leads"]))
+        text = (self.outputs()[0] / "report.md").read_text()
+        self.assertIn("## Leads", text)
+        self.assertIn("Say it first", text)
+        self.assertIn("70 per run", self.command("diagnose").stdout)
+
+    def test_a_diagnosis_that_quotes_an_unknown_instruction_is_refused(self):
+        self.run_one(judge="fail")
+        done = self.command("diagnose", "--yes", FAKE_DIAGNOSIS="invented")
+        self.assertEqual(done.returncode, 2)
+        self.assertIn("not in", done.stderr)
+        self.assertIn("140 tokens", done.stderr)
+        self.assertNotIn("diagnosis", self.results())
+
+    def test_there_is_nothing_to_diagnose_without_a_finding(self):
+        self.run_one()
+        done = self.command("diagnose", "--yes")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn("no finding", done.stdout)
+        self.assertNotIn("diagnosis", self.results())
+
+    def test_a_diagnosis_does_not_start_above_the_token_limit(self):
+        self.run_one(judge="fail")
+        done = self.command("diagnose", "--yes", "--token-limit", "10")
+        self.assertEqual(done.returncode, 2)
+        self.assertIn("limit", done.stderr)
+
+    def test_continuing_a_campaign_removes_its_old_diagnosis(self):
+        self.command("run", "answers-a-question", "--runs", "3", "--yes", FAKE_JUDGE="fail")
+        self.command("diagnose", "--yes")
+        self.assertIn("diagnosis", self.results())
+        self.command("run", "--continue", "--yes")
+        self.assertNotIn("diagnosis", self.results())
 
     def stop_after_the_first_run(self, *args):
         self.command("run", "answers-a-question", "--runs", "3", "--yes", *args)
