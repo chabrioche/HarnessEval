@@ -10,7 +10,8 @@ what good work is.
 
 Read the [scenario guidelines](../../../guidelines/scenarios.md) and the
 [rubric guidelines](../../../guidelines/rubrics.md) first, and follow them. The format is in the
-[specification](../../../docs/development/testbench-specs.md#4-scenarios).
+[specification](../../../docs/development/testbench-specs.md#4-scenarios). Read the
+[complete example](../../../guidelines/example.md) only if you need a model.
 
 If the harness contains skills, also read the [skill guidelines](../../../guidelines/skills.md).
 
@@ -67,8 +68,9 @@ Write one file per chosen scenario in `inputs/scenarios/`, such as
 
 ## 5. Have it reviewed
 
-Show the user the rubric of each scenario, and ask whether they would give the same grades. Change
-it until they agree. No run starts before this.
+For each scenario, describe a good piece of work and a bad one that looks good, and grade both with
+the rubric. Show the user the rubric and these grades, and ask whether they would give the same
+ones. Change it until they agree. No run starts before this.
 
 Then explain the next step, `./HarnessEval run`: it shows the estimated cost and asks for an
 agreement. Do not start it by yourself.

@@ -1,0 +1,78 @@
+# How to read a report
+
+`./HarnessEval run` writes a `report.md` in a new folder of `outputs/`. It says what happened. This
+page helps you to decide what to do.
+
+## 1. Start with the runs that do not count
+
+They say whether the rest can be trusted.
+
+| Status | What it means | What to do |
+| --- | --- | --- |
+| `unusable` | The setup failed: time limit, account, harness not loaded, wrong model | Fix the cause, and run again |
+| `disqualified` | The agent understood that it was being tested | Read the passage that the judge quotes, then change the request or the project |
+| `undecided` | The judges disagree, half against half | Read the trace and decide yourself. The criterion is probably unclear |
+| `not graded` | The judge gave no valid answer, or the trace is too long | Grade again with `./HarnessEval judge`, or make the scenario shorter |
+
+## 2. Read the verdict with its interval
+
+```text
+| Scenario          | Verdict         | Successes | Real rate, 95% sure |
+| asks-when-unclear | NOT ENOUGH RUNS | 3 of 4    | 30% to 95%          |
+```
+
+Three successes out of four look like 75%. But an agent that succeeds one time out of three could do
+the same with some luck, and so could an excellent one. The interval says so.
+
+| Verdict | What you can say |
+| --- | --- |
+| `PASS` | The agent reaches the target. It is not perfect: with 4 runs out of 4, the real rate can still be 51% |
+| `FAIL` | The agent does not reach the target. More runs would not change this |
+| `NOT ENOUGH RUNS` | You do not know yet. Read the findings, they are already useful |
+
+More runs cost more. When a finding is clear, fix it first, and pay for more runs after.
+
+## 3. Read the evidence, not only the grade
+
+For each finding, open `trace.jsonl` in the folder of the run, and find the step that the judge
+quotes. Ask yourself:
+
+1. **Is it true?** The judge is a model, and can be wrong. If it is, see
+   [how to check the judge](rubrics.md#then-check-the-judge).
+2. **Is it serious?** If you would not have complained about it, the criterion is too strict.
+3. **Is it always the same?** Consistency tells you:
+
+   | Successes | Consistency | Probable cause |
+   | --- | --- | --- |
+   | Low | High | An instruction is missing or wrong, or the scenario is. Start with the scenario if no run succeeded |
+   | Medium | Low | An instruction exists, but it is ambiguous, or another one says the opposite |
+   | High | High | It works. Move on to another scenario |
+
+## 4. Look at the level
+
+| Where it fails | Where to look first |
+| --- | --- |
+| `step` | The description of the agent or of the skill, and the instruction that says when to call it |
+| `trace` | The order of the instructions, and what the agent must do when something goes wrong |
+| `result` | What the instructions say about the expected result, and the model |
+
+These are leads, not proofs. The report shows what went wrong, not why.
+
+## 5. Change one thing, then compare
+
+1. Write what you expect: "with this sentence, the agent asks before calling the builder".
+2. Change one thing in the harness. With two changes, you would not know which one worked.
+3. Run the same scenarios again, with the same models, the same judge and the same number of runs.
+4. Compare the intervals. If they overlap a lot, you cannot conclude yet: going from 2 to 3
+   successes out of 4 can be luck.
+5. Check the other scenarios. A stronger instruction often fixes one case and breaks another.
+
+You can ask an agent to read the report and propose the change. Keep the decision: it must not
+change a scenario or a rubric to get a better verdict, and must not write the text of a scenario
+into the harness. This would pass the test without improving the agent.
+
+## 6. Keep what you learned
+
+- A problem that you fixed: keep its scenario, and run it again before an important change.
+- A scenario that always succeeds: keep it with few runs. It protects you, but teaches nothing new.
+- A problem found in real work, but not by a scenario: write this scenario.

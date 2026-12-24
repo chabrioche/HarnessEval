@@ -39,7 +39,7 @@ HarnessEval/
 │   ├── cost.py                     estimates the cost, from the earlier runs when there are some
 │   ├── report.py                   computes the verdict, writes results.json, then report.md
 │   └── diagnose.py                 looks for the instruction behind a finding (not written yet)
-├── guidelines/                     how to write scenarios, rubrics and workspaces, and test skills
+├── guidelines/                     how to prepare an evaluation, and read its report
 ├── docs/development/               these documents
 ├── CLAUDE.md                       how an agent runs the tool and explains the report
 ├── .claude/skills/
