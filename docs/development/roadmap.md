@@ -26,10 +26,10 @@ model can use a different number.
 ## Done when
 
 1. **Clone, fill, run:** right after a clone, one command runs the example scenarios on the example
-   agents, without any configuration. It also works once `harness/` is replaced. Each cause of an unusable run
-   is covered by a test. An agent that tries to read, change or delete the clone fails, on macOS and
-   on Linux. Nothing that the agent can see mentions the testbench. The README, the MIT licence and
-   the CI are there.
+   agents, without any configuration. It also works once `harness/` is replaced. Each cause of an
+   unusable run is covered by a test. An agent that tries to read, change or delete the clone fails,
+   on macOS and on Linux. Nothing that the agent can see mentions the testbench. The README, the MIT
+   licence and the CI are there.
 2. **Judge, verdict and report:** the default judge can be replaced by another file. A badly
    formatted answer, a very long trace, an agent that gives orders to the judge, and a disqualified
    run are each covered by a test.
