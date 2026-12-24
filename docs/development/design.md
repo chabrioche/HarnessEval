@@ -39,7 +39,7 @@ agentic-testbench/
 │   ├── report.py               computes the verdict, writes results.json, then report.md
 │   └── diagnose.py             looks for the instruction behind a finding
 ├── .claude/skills/
-│   └── test-my-harness/        the skill
+│   └── populate-tool/          the skill
 ├── tests/                      the tests, with a fake Claude Code that costs nothing
 └── docs/development/           these documents
 ```
@@ -80,9 +80,11 @@ starts again from the recorded run.
 
 ## The skill
 
-`test-my-harness` is only text. `SKILL.md` gives the steps and the commands, and refers to
-`guidelines/` for what makes a good scenario, a good rubric and a good workspace. An automated test
-checks that the scenarios of the repository are valid.
+`populate-tool` is only text. Its description says when to use it: to fill in the scenarios and the
+project, and whenever the user asks to test or evaluate their harness, which the name alone does not
+say. `SKILL.md` gives the steps and the commands, and refers to `guidelines/` for what makes a good
+scenario, a good rubric and a good workspace. An automated test checks that the scenarios of the
+repository are valid.
 
 The estimate and the question of `./HarnessEval run` remain when an agent starts it: the skill says
 to pass `--yes` only once the user has seen the cost and agreed.
