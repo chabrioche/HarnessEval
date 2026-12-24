@@ -20,7 +20,7 @@ order of the work is in the [roadmap](roadmap.md).
 ```text
 agentic-testbench/
 ├── HarnessEval                 the script: checks the Python version, then calls cli.py
-├── harness/                    the user's harness (ignored by git)
+├── harness/                    the harness to test, with two example agents
 ├── workspace/                  the fictional project, with an example
 ├── scenarios/                  one TOML file per scenario
 ├── judge/

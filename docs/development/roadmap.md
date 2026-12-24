@@ -25,8 +25,8 @@ model can use a different number.
 
 ## Done when
 
-1. **Clone, fill, run:** after a clone and a copy of a harness into `harness/`, one command runs the
-   first scenarios in the example project, without any configuration. Each cause of an unusable run
+1. **Clone, fill, run:** right after a clone, one command runs the example scenarios on the example
+   agents, without any configuration. It also works once `harness/` is replaced. Each cause of an unusable run
    is covered by a test. An agent that tries to read, change or delete the clone fails, on macOS and
    on Linux. Nothing that the agent can see mentions the testbench. The README, the MIT licence and
    the CI are there.

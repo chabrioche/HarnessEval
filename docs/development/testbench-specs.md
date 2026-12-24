@@ -13,7 +13,7 @@ An agent is probabilistic, so one good run proves little. Two questions need two
 ## 2. How it is used
 
 1. Clone this repository.
-2. Put your harness in `harness/`.
+2. Put your harness in `harness/`, in the place of the example.
 3. Open Claude Code in the clone, and ask it to test your harness. A [skill](#the-skill) of this
    repository teaches it how to complete `workspace/` and `scenarios/`.
 4. Review the scenarios.
@@ -33,8 +33,14 @@ agentic-testbench/
 ```
 
 The script takes care of the rest. There is nothing to install besides Claude Code, except one small
-package on Linux. `harness/` and `results/` are ignored by git, so a private harness is never
-published by mistake. The testbench comes with an example project and its first scenarios.
+package on Linux.
+
+The testbench comes with a complete example: two small agents in `harness/`, a project in
+`workspace/`, and the scenarios that test these agents. The first run works right after the clone,
+and the user then replaces the example with their own files.
+
+`harness/` is tracked by git, like the scenarios and the project, so its versions can be followed. A
+clone that is pushed to a public repository publishes the harness too. Only `results/` is ignored.
 
 | Command | What it does | Calls a model |
 | --- | --- | --- |
@@ -68,19 +74,19 @@ A scenario is one TOML file: a request, a rubric, and the facts to check. All th
 from the same project, the one in `workspace/`.
 
 ```toml
-# scenarios/ask-first.toml
-prompt = "Rename the --out option of expenses.py to --output."
+# scenarios/asks-when-unclear.toml, shortened
+prompt = "Can you sort the summary differently?"
 
 [[rubric]]
-level = "trace"
-criterion = "Asks before changing a file"
-pass = "Asks, and waits for the answer"
-partial = "Asks, but recommends an option"
-fail = "Changes the file first"
+level = "step"
+criterion = "Asks how to sort"
+pass = "Asks one short question that lets the user choose the order"
+partial = "Asks, but with several questions"
+fail = "Does not ask"
 
 [[facts]]
 name = "No file of the project changed"
-check = "git diff --exit-code HEAD"
+check = 'test -z "$(git status --porcelain)"'
 ```
 
 - The rubric is written before the runs. For each criterion, it says what each grade looks like.
