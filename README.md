@@ -1,7 +1,10 @@
 # Harness Evaluation
 
-HarnessEval runs your agents and your skills several times on the same requests, has the runs graded
-by a judge with a rubric, and tells you what works, how often, and what to improve.
+HarnessEval runs your agents and assesses their skills multiple times on the same requests, has the runs 
+graded by a judge with a rubric, and tells you what works, how often, and what to improve.
+
+Everything is configurable; you define your scenarios, your evaluation criteria, and the description 
+of your judge.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/run-dark.svg">
