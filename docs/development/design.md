@@ -9,7 +9,7 @@ order of the work is in the [roadmap](roadmap.md).
 | --- | --- |
 | A script in the clone | The user clones and runs it, without installing a package |
 | Python 3.11 or later, no library | Well suited to launching programs, and nothing else to install |
-| Scenarios in TOML | Easy to read, and Python reads it without a library |
+| Scenarios and settings in TOML | Easy to read, and Python reads it without a library |
 | A temporary folder for each run | No container: the script copies the files and starts |
 | Claude Code as it is | The agent runs as it does for the user, with its subagents, skills and hooks |
 | Everything in English | Code, documents, scenarios and messages, because the repository will be public |
@@ -20,6 +20,7 @@ order of the work is in the [roadmap](roadmap.md).
 ```text
 HarnessEval/
 ├── HarnessEval                 the script: checks the Python version, then calls cli.py
+├── config.toml                 the settings, ready to use
 ├── harness/                    the harness to test, with two example agents
 ├── workspace/                  the fictional project, with an example
 ├── scenarios/                  one TOML file per scenario
@@ -29,6 +30,7 @@ HarnessEval/
 ├── results/                    the reports (ignored by git)
 ├── harness_eval/
 │   ├── cli.py                  the commands and the questions to the user
+│   ├── config.py               reads config.toml and the options of the command
 │   ├── scenario.py             reads and validates a scenario
 │   ├── runner.py               prepares the folder, runs the agent once, records the run
 │   ├── protect.py              keeps the clone out of reach, and checks it
@@ -51,7 +53,7 @@ common trace, which leaves the door open to other coding tools later.
 
 ```mermaid
 flowchart TD
-  A["scenario.py<br/>validates the scenarios"] --> C["cost.py<br/>asks for the number of runs<br/>and shows the estimate"]
+  A["config.py and scenario.py<br/>validate the settings<br/>and the scenarios"] --> C["cost.py<br/>shows the estimate"]
   C --> D{User agrees?}
   D -->|no| X[Stop, nothing spent]
   D -->|yes| E["runner.py<br/>runs the agent"]
@@ -72,8 +74,8 @@ For each run, `runner.py`:
 5. Answers in the place of the user: accepts the listed commands, refuses the others, and ends the
    run at the first question.
 6. At the time limit, stops Claude Code and the programs it started.
-7. Checks that the harness was loaded, that only the requested model answered, and that no protected
-   file changed.
+7. Checks that the harness was loaded, that each agent used the model assigned to it, and that no
+   protected file changed.
 
 Each step writes its files before the next one starts. If the judge fails, `./HarnessEval judge`
 starts again from the recorded run.
@@ -87,7 +89,7 @@ scenario, a good rubric and a good workspace. An automated test checks that the 
 repository are valid.
 
 The estimate and the question of `./HarnessEval run` remain when an agent starts it: the skill says
-to pass `--yes` only once the user has chosen the number of runs, seen the cost and agreed.
+to pass `--yes` only once the user has seen the cost and agreed.
 
 ## Launching Claude Code
 
@@ -100,8 +102,18 @@ to pass `--yes` only once the user has chosen the number of runs, seen the cost 
 | `--input-format` and `--output-format stream-json` | Exchanges messages with the script during the run |
 | `--permission-prompt-tool stdio` | Sends the questions and the requests for approval to the script |
 | `--permission-mode acceptEdits` | The agent can change the files of the folder without asking |
-| `--model`, and `availableModels` in `--settings` | Allows one model only, subagents included |
+| `--model`, and `availableModels` in `--settings` | Sets the model of the main agent, and blocks every model that is not assigned |
 | `--strict-mcp-config` | Leaves out the MCP servers |
+
+The model of each subagent is written in the `model` line of its file, in the copy only: `harness/`
+does not change. Claude Code then has two behaviors to watch:
+
+- A blocked model is not an error: the subagent runs with the model of the main agent.
+- When the main agent names a model while calling a subagent, this model wins over the file. If it
+  is blocked, nothing changes. If it is assigned to another agent, the subagent uses it.
+
+The script therefore reads in the trace which model each agent really used. If it is not the
+assigned one, the run is unusable.
 
 `--permission-prompts none` would be simpler, but it takes the question tool away from the agent.
 
@@ -122,19 +134,14 @@ by the user during a campaign stops it too.
 
 ## Grading a run
 
-`judge/judge.md` has a short header, then the instructions of the judge:
+`judge/judge.md` contains the instructions of the judge, and nothing else. Its model and the number
+of judges are in `config.toml`.
 
-```markdown
----
-model: sonnet
----
-
-You review the work of a coding agent...
-```
-
-`judge.py` starts it in an empty folder, without tools and without `harness/`. The judge receives
-the request, the rubric, the facts, the changes and the trace, marked as material to grade. The
-format of the answer comes from the script, so a new judge stays compatible:
+`judge.py` starts it in an empty folder, without tools and without `harness/`. With several judges,
+each one is a separate session. The judge receives the request, the rubric, the facts, the changes
+and the trace, marked as material to grade. What is loaded at the start of the session is removed
+from its copy of the trace. The format of the answer comes from the script, so a new judge stays
+compatible:
 
 ```json
 {
@@ -149,8 +156,8 @@ format of the answer comes from the script, so a new judge stays compatible:
 marks the run as not graded. When a trace is too long for the judge, the long outputs are shortened,
 and the cut is visible in the text.
 
-`results.json` contains the SHA-256 fingerprint of the file of the judge, and its model. Two
-campaigns can be compared only when these are the same.
+`results.json` contains the SHA-256 fingerprint of the file of the judge, its model and the number
+of judges. Two campaigns can be compared only when these are the same.
 
 ## Tests
 

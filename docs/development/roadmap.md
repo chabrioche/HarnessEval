@@ -26,13 +26,13 @@ model can use a different number.
 ## Done when
 
 1. **Clone, fill, run:** right after a clone, one command runs the example scenarios on the example
-   agents, without any configuration. It also works once `harness/` is replaced. Each cause of an
-   unusable run is covered by a test. An agent that tries to read, change or delete the clone fails,
-   on macOS and on Linux. Nothing that the agent can see mentions the testbench. The README, the MIT
-   licence and the CI are there.
-2. **Judge, verdict and report:** the default judge can be replaced by another file. A badly
-   formatted answer, a very long trace, an agent that gives orders to the judge, and a disqualified
-   run are each covered by a test.
+   agents, without changing `config.toml`. It also works once `harness/` is replaced. Each cause of
+   an unusable run is covered by a test. An agent that tries to read, change or delete the clone
+   fails, on macOS and on Linux. Nothing that the agent can see mentions the testbench. The README,
+   the MIT licence and the CI are there.
+2. **Judge, verdict and report:** the default judge can be replaced by another file, and several
+   judges can grade the same run. A badly formatted answer, a very long trace, an agent that gives
+   orders to the judge, and a disqualified run are each covered by a test.
 3. **Budget, new grading and diagnosis:** no model is called without an agreement, and a new grading
    never runs the agent.
 4. **The skill:** from a new harness, an agent has completed a scenario and the project in a way
@@ -44,9 +44,9 @@ model can use a different number.
 
 ## What a verdict costs
 
-The user chooses the number of runs. The higher the target, the more runs it takes: this is the
-minimum to get `PASS` on one scenario
-when every run succeeds:
+The user chooses the number of runs, 4 in the `config.toml` that comes with the testbench. The
+higher the target, the more runs it takes: this is the minimum to get `PASS` on one scenario when
+every run succeeds:
 
 | Target | Runs | Agent tokens, about |
 | --- | --- | --- |
@@ -57,10 +57,8 @@ when every run succeeds:
 
 ## Later
 
-- a second judge, to find disagreements;
 - the automatic comparison of two versions, to catch a regression;
 - scenarios hidden from the agent that improves itself;
-- stopping as soon as the answer is clear, with a suitable statistical method;
 - scenarios where the user answers the questions of the agent;
 - other coding tools, starting with OpenCode;
 - harnesses that only exist as a plugin.

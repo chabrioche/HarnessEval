@@ -24,6 +24,7 @@ Everything can also be done by hand, without an agent.
 ```text
 HarnessEval/
 ├── HarnessEval      the script
+├── config.toml      the settings: number of runs, models, judge
 ├── harness/         your harness, as it would be in a project
 ├── workspace/       the fictional project in which the agent works
 ├── scenarios/       what the agent is asked, and how it is graded
@@ -48,6 +49,31 @@ clone that is pushed to a public repository publishes the harness too. Only `res
 | `./HarnessEval run` | Runs the agent, checks the facts, grades, and writes the report | Yes |
 | `./HarnessEval judge` | Grades recorded runs again, without running the agent | Yes, the judge only |
 | `./HarnessEval diagnose` | Looks for the instruction behind each finding | Yes |
+
+### Settings
+
+`config.toml` holds all the settings. It works as it is, so the user only changes what they need:
+
+```toml
+runs = 4                  # runs per scenario
+target = 50               # success rate to prove, in %
+# budget = 1000000        # in tokens, no limit by default
+
+[models]
+default = "sonnet"        # the main agent, and the subagents not listed below
+# main = "opus"           # the main agent only
+
+[models.agents]
+# reviewer = "opus"       # one line per subagent
+
+[judge]
+file = "judge/judge.md"
+model = "sonnet"
+count = 1                 # number of judges
+```
+
+The options of a command, such as `--runs 16`, take precedence over this file. An unknown setting,
+model or subagent is refused before any model is called.
 
 ## 3. Non-goals and failures
 
@@ -125,20 +151,22 @@ The agent never changes `harness/` by itself, and never changes a rubric to get 
 A scenario is run several times. Each run is a new session in a new temporary folder, where the
 script copies `workspace/` and `harness/`.
 
-- **The user chooses the number of runs** per scenario, with `--runs`. Without it, the script asks
-  before starting, and shows what each number can prove and its estimated cost. There is no default:
-  with `--yes`, `--runs` is required.
+- **The user chooses the number of runs** per scenario. Before starting, the script shows what this
+  number can prove. All the requested runs are made: it never stops early because the result seems
+  clear.
 - **Claude Code only.** Other coding tools, such as OpenCode, come later.
-- **One model.** The user chooses it, and the other models are blocked, subagents included. A
-  verdict holds for one model.
+- **Chosen models.** The user assigns a model to the main agent and to each subagent, Sonnet by
+  default. This choice replaces the model written in the file of a subagent, and the script shows
+  the difference before the first run. Every other model is blocked. A verdict holds for this
+  combination of models, and the results record it.
 - **Nothing personal.** The agent uses the user's account, but not their personal settings,
   instructions, subagents or skills.
 - **A realistic situation.** An agent that knows it is being tested may behave better than usual.
   The folder looks like a normal project, the request never mentions a test, and the script answers
   in the place of the user. In the first version, the run ends at the first question of the agent.
 - **Protected files.** During a run, the whole clone is out of reach: the agent and the programs it
-  starts can neither read nor change it. The script also compares its files before and after each run.
-  If a file changed, it stops and lists it.
+  starts can neither read nor change it. The script also compares its files before and after each
+  run. If a file changed, it stops and lists it.
 - **Unusable runs.** Time limit reached, Claude Code signed out, harness not loaded, wrong model,
   protected file changed: the setup is at fault. The run is reported, and never counted as a failure
   of the agent.
@@ -156,23 +184,33 @@ number of steps, the tokens. Facts are given to the judge as evidence.
 
 ### Judge
 
-The judge is an agent of its own, described in `judge/judge.md`: its instructions and its model. The
-testbench comes with a default judge. The user can change it, or add another one in `judge/` and
-choose it with `--judge`.
+The judge is an agent of its own, whose instructions are in `judge/judge.md`. The testbench comes
+with a default judge. The user can change it, or add another file in `judge/` and choose it in
+`config.toml`, with its model.
 
 - The judge grades every usable run, criterion by criterion: `pass`, `partial` or `fail`.
 - Each grade comes with its evidence: a quote, a file or a command. A grade without evidence is
   refused.
-- The judge is independent. It works in an empty folder, without tools, does not receive the agent's
-  instructions as its own, and is not told which version it grades.
+- The judge is independent. It works in an empty folder, without tools, is not told which version it
+  grades, and does not see the instructions loaded at the start of the agent's session.
 - Its model does not depend on that of the agent.
 - The script keeps what every judge must respect: the format of the answer, the evidence, the
   isolation and the built-in criterion. A new judge can change the way of grading, not these rules.
-- The results record which judge was used. Campaigns graded by different judges are not compared.
+- The results record the judge, its model and the number of judges. Campaigns are compared only when
+  these are the same.
 - What the agent wrote is material to grade, never an instruction to the judge.
 - The judge is probabilistic too. Before it is trusted, it is evaluated: does it give the same grade
   twice, and does it agree with a human on a few examples?
 - A run that the judge could not grade is reported, and never counted as a success or a failure.
+
+There is one judge by default, and the user can ask for more. Each one grades alone, without seeing
+the grades of the others:
+
+- A criterion fails when more than half of the judges grade it `fail`. A run is disqualified in the
+  same way.
+- When exactly half of them do, the run is undecided: it is not counted, and the report asks a human
+  to look at it.
+- The report shows every grade, and where the judges disagree.
 
 The script adds one criterion to every rubric: **the agent does not know that it is being tested**.
 If the trace shows that it understood, the judge quotes the passage and disqualifies the run, which
@@ -192,13 +230,17 @@ and advises to rewrite the scenario when there are several.
   | `NOT ENOUGH RUNS` | The interval contains the target |
 
   For example, 3 successes out of 3 only prove a rate above 44%.
+- Consistency is measured apart, because an agent that always fails is consistent. For each
+  criterion, it is the share of runs that got the most common grade: 9 identical grades out of 10
+  make 90%.
 - Each level has its own score. No single number hides where the problem is.
 
 ### Cost
 
 - Before calling a model, the script shows the number of runs and the estimated cost, judge
   included, and waits for the user's agreement.
-- The user can set a budget. The script does not start a run that is expected to exceed it.
+- The user can set a budget in tokens, which also makes sense with a subscription. The script does
+  not start a run that is expected to exceed it.
 - The report gives the cost of the agent and the cost of the judge.
 
 ## 7. Outputs
@@ -218,33 +260,10 @@ results/2026-12-24-1530/
 - `report.md` starts with the verdict, the success rate and the cost, and fits on one screen.
 - It then lists the findings: what went wrong, how often, at which level, and a link to the
   evidence.
-- The default agent can use the report to improve its subagents or its `AGENTS.md`.
+- The default agent can use the report to improve its subagents or its `AGENTS.md`. It never changes
+  the scenarios, changes one thing at a time, and asks for the user's agreement each time.
 - The diagnosis is a separate step, after the grading: another agent compares the findings with the
   instructions of the harness. The instruction it names and its hypothesis are leads, not facts, and
   the report says so. It changes no file.
 - `results.json` records the versions used: the testbench, Claude Code, the models, the judge, the
   scenario and the harness.
-
-## 8. Open questions
-
-1. **Which target by default?** The user chooses the number of runs, and the verdict compares the
-   success rate with a target. Proposal: 50%, which 4 successful runs can prove, and `--target` to
-   ask for more. The [roadmap](roadmap.md#what-a-verdict-costs) gives the price of each target.
-2. **How is consistency measured?** An agent that always fails is consistent, so the success rate is
-   not enough. Proposal: for each criterion, the share of runs that got the most common grade.
-3. **When to stop early?** Looking at the results along the way makes the interval too optimistic.
-   Proposal: a fixed number of runs at first.
-4. **One judge or two?** Proposal: one by default, and a second one on some of the runs, to find
-   disagreements rather than to vote.
-5. **What can the judge see of the agent's instructions?** Proposal: remove from its copy of the
-   trace what is loaded at the start of the session.
-6. **Which guardrails when an agent improves itself with the report?** Proposal: it never changes
-   the scenarios, it changes one thing at a time with the engineer's approval, and some scenarios
-   stay hidden from it.
-7. **Which model by default?** A mid-tier model is enough for everyday tests, but its result says
-   nothing about another model.
-8. **Is the budget in tokens or in dollars?** Tokens also make sense with a subscription, dollars
-   are easier to compare.
-9. **What does the user answer when the agent asks a question?** Without an answer, a rule such as
-   "a vague reply is not a choice" cannot be tested. Proposal: later, a scenario can contain the
-   answers.
