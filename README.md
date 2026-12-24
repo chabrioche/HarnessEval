@@ -1,4 +1,4 @@
-# HarnessEval
+# Harness Evaluation
 
 HarnessEval runs your agents and your skills several times on the same requests, has the runs graded
 by a judge with a rubric, and tells you what works, how often, and what to improve.
@@ -9,10 +9,10 @@ You need [Claude Code](https://code.claude.com/docs), Python 3.11 or later, and 
 install `bubblewrap`.
 
 ```sh
-git clone https://github.com/chabrioche/harness-evaluator.git
-cd harness-evaluator
-./HarnessEval check      # validates everything, without calling a model
-./HarnessEval run        # shows the estimated cost, asks for your agreement, then starts
+git clone https://github.com/chabrioche/HarnessEval.git
+cd HarnessEval
+./HarnessEval check # validates everything, without calling a model
+./HarnessEval run   # shows the estimated cost, asks for your agreement, then starts
 ```
 
 This runs the example: two small agents and a skill in `inputs/harness/`, in the project of
@@ -86,25 +86,6 @@ HarnessEval/
 ├── README.md
 └── LICENSE
 ```
-
-To do the same, from the root of the clone:
-
-```sh
-HARNESS=/path/to/my-harness            # an absolute path
-
-rm -r inputs/harness                   # removes the example
-mkdir -p inputs/harness/.claude/agents
-ln -s "$HARNESS/AGENTS.md" inputs/harness/CLAUDE.md
-ln -s "$HARNESS"/.claude/agents/*.md inputs/harness/.claude/agents/
-
-./HarnessEval check                    # lists the agents that it found
-```
-
-- **Your files are safe.** Each run works on copies, and the originals are out of its reach, like
-  the clone.
-- **Do not edit the harness during a run.** It would stop, because the version under test changed.
-- **Do not commit the links.** They contain a path of your machine, and work nowhere else.
-- **Write your own scenarios.** Those of the example test the agents of the example.
 
 ## More
 
