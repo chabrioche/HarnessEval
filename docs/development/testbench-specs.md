@@ -137,8 +137,8 @@ In practice, an agent does most of the work. Two skills come with the clone:
 - **`populate-workspace`** comes first, because the scenarios depend on the project. The agent reads
   `harness/`, asks the user what their agents work on, and fills in `workspace/` with a small
   project where the rules of the harness matter.
-- **`populate-scenarios`** comes next. The agent asks the user what they expect or have seen go wrong,
-  and proposes a short list of scenarios. The user chooses. The agent then writes them, until
+- **`populate-scenarios`** comes next. The agent asks the user what they expect or have seen go
+  wrong, and proposes a short list of scenarios. The user chooses. The agent then writes them, until
   `./HarnessEval check` accepts everything. The user reviews the rubric before the first run: the
   agent proposes the criteria, the user decides what good work is.
 
@@ -174,8 +174,8 @@ script copies `workspace/` and `harness/`.
   protected file changed: the setup is at fault. The run is reported, and never counted as a failure
   of the agent.
 - **Recorded runs.** Every run is recorded, so it can be graded again without paying for it again.
-- **When something is wrong.** After three unusable runs in a row, the script stops, because the setup
-  needs the user.
+- **When something is wrong.** After three unusable runs in a row, the script stops, because the
+  setup needs the user.
 
 There is no container. The rest of the machine is not protected: a command allowed by a scenario,
 and the hooks of the harness, keep the rights of the user there. The README says so.

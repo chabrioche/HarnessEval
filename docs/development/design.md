@@ -166,8 +166,8 @@ of judges. Two campaigns can be compared only when these are the same.
 ## Tests
 
 The automated tests replace Claude Code with a small program that replays recorded output. They run
-in CI on every pull request, and cost nothing. `tests/check_claude_code.py` launches the real Claude Code
-against a local server that plays the part of the model, to check its options after an update,
+in CI on every pull request, and cost nothing. `tests/check_claude_code.py` launches the real Claude
+Code against a local server that plays the part of the model, to check its options after an update,
 without any token.
 
 Neither proves that the judge grades well: this takes the real runs planned in the
