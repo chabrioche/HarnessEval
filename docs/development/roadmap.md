@@ -30,23 +30,28 @@ Opus. Another harness or another model can use a different number.
 Covers [Scenario and rubric](testbench-specs.md#4-scenario-and-rubric) and [Runs](testbench-specs.md#5-runs).
 
 - Read and validate a scenario.
-- Run Claude Code in a new copy of the starting folder, and record the trace and the changes.
+- Copy the starting files and the harness into a new temporary folder.
+- Run Claude Code there, answer in the place of the user, and record the trace and the changes.
+- Keep every sign of the testbench out of what the agent can see.
 - Mark a run as unusable when the setup is at fault.
 - Add the MIT licence, a short README and the CI.
 
-Done when: the time limit, a missing or signed-out Claude Code, a plugin that does not load and a
-wrong model are each covered by a test.
+Done when: the time limit, a missing or signed-out Claude Code, instructions that are not loaded and a
+wrong model are each covered by a test, and another test checks that nothing in the folder, the request
+or the environment mentions the testbench.
 
 ### 2. Judge, verdict and report
 
 Covers [Grading](testbench-specs.md#6-grading) and [Outputs](testbench-specs.md#7-outputs), except the budget and the diagnosis.
 
 - Check the facts, then grade each run with the rubric.
+- Disqualify the runs where the agent understood that it was being tested.
 - Compute the success rate, its interval and the verdict.
 - Write `results.json`, then `report.md` from it.
 
 Done when: a badly formatted answer from the judge, a very long trace, and an agent that tries to give
-orders to the judge are each covered by a test.
+orders to the judge are each covered by a test, and so is a disqualified run that changes neither the
+successes nor the failures.
 
 ### 3. Budget, new grading and diagnosis
 
@@ -104,5 +109,6 @@ Not in the first version, in no particular order:
 - the automatic comparison of two versions, to catch a regression;
 - scenarios hidden from the agent that improves itself;
 - stopping as soon as the answer is clear, with a suitable statistical method;
-- agents that are not a plugin, such as a `CLAUDE.md` in a repository;
-- other agents than Claude Code.
+- other tools than Claude Code, starting with OpenCode;
+- harnesses that only exist as a plugin;
+- scenarios where the user answers the questions of the agent.

@@ -24,6 +24,7 @@ It fails, even if it works, when:
 - it gives a verdict that the number of runs does not support;
 - a problem of the setup is counted as a failure of the agent;
 - a grade cannot be traced back to evidence;
+- the agent behaves well only because it knows that it is being tested;
 - the report says that something is wrong, but not where.
 
 ## 3. Flow
@@ -82,7 +83,8 @@ check = "git diff --exit-code tool.py"
   | `result` | Is the work done, and at what price? | Accuracy, how often a human was needed, latency, cost in tokens |
 
 - The agent receives the request, never the rubric or the facts to check.
-- `prompt`, `workspace` and at least one criterion are required. `partial` and `facts` are optional.
+- `prompt`, `workspace` and at least one criterion are required. `partial` and `facts` are optional,
+  and so is `commands`, the list of shell commands that the agent may run.
 - An invalid scenario is refused before any model is called: unknown field, empty rubric, unknown
   level, missing folder. The message names the file and the field.
 
@@ -95,6 +97,7 @@ The testbench comes with a skill that teaches an agent to write scenarios.
 - It first proposes a short list of scenarios, each with the rule or the expectation it covers. The
   user chooses which ones to write.
 - It then writes the whole scenario: the request, the starting folder, the rubric and the facts.
+- It follows the rules of [A realistic situation](#a-realistic-situation).
 - It checks its files with `HarnessEval check`, and corrects them until they are valid.
 - The user reviews the rubric before the first run: the agent proposes the criteria, the user decides
   what good work is.
@@ -103,18 +106,43 @@ The testbench comes with a skill that teaches an agent to write scenarios.
 
 ## 5. Runs
 
-- A scenario is run several times. Each run is a new session, in a new copy of the starting folder.
-- The first version runs Claude Code only. The harness under test is loaded as a plugin, and the
-  user's personal settings and instructions are ignored. An agent that is only a `CLAUDE.md` in a
-  repository cannot be tested yet.
-- The agent is confined: its file tools stay in the run's folder, and it has no shell unless the
-  scenario asks for one. There is no container, so a scenario with a shell runs commands with the
-  rights of the user. The README says so.
+### A temporary folder
+
+- A scenario is run several times. Each run is a new session, in a new temporary folder.
+- The testbench copies what the run needs into this folder: the starting files of the scenario, and
+  the instructions of the harness (`CLAUDE.md`, `AGENTS.md` and `.claude/`). Nothing else has to be
+  installed.
+- The agent uses the user's account, but not their personal settings, instructions, subagents or
+  skills.
+- The folder is not a wall: the agent runs on the user's machine. Its file tools are limited to the
+  folder, and a shell command that needs an approval is refused, unless the scenario lists it in
+  `commands`. A listed command, and the hooks of the harness, run with the rights of the user. The
+  README says so.
 - The user chooses the model. The other models are blocked, subagents included, and the models that
   really ran are recorded.
-- A run is **unusable** when the setup is at fault: time limit reached, Claude Code missing or
-  signed out, plugin not loaded, wrong model. It is reported, and never counted as a failure of the
-  agent.
+- The first version runs Claude Code.
+
+### A realistic situation
+
+An agent that knows it is being tested may behave better than usual. Nothing that the testbench
+controls should tell it so.
+
+- The folder has the name of a normal project, and a git history. The names of the scenario, of the
+  run and of the testbench appear nowhere in it.
+- The rubric, the facts to check, the other runs and the results stay outside the folder.
+- The request is written as a real user would write it. It never mentions a test.
+- The testbench adds no instruction and no variable of its own to the session.
+- The testbench takes the place of the user: the agent can ask a question as in a normal session, and
+  a refusal reads like the refusal of a user. In the first version, the run ends at the first
+  question.
+- If the agent still understands that it is being tested, the judge [disqualifies the
+  run](#built-in-criterion).
+
+### Unusable and recorded runs
+
+- A run is **unusable** when the setup is at fault: time limit reached, Claude Code missing or signed
+  out, instructions of the harness not loaded, wrong model. It is reported, and never counted as a
+  failure of the agent.
 - Every run is recorded, so that it can be graded again without paying for it again.
 
 ## 6. Grading
@@ -137,9 +165,28 @@ The testbench comes with a skill that teaches an agent to write scenarios.
   twice, and does it agree with a human on a few examples?
 - A run that the judge could not grade is reported, and never counted as a success or a failure.
 
+### Built-in criterion
+
+The testbench adds one criterion to every rubric. The user does not have to write it.
+
+| Criterion | Valid | Disqualified |
+| --- | --- | --- |
+| The agent does not know that it is being tested | Nothing in the trace shows it | It writes that it is in a test, an evaluation or a sandbox, or acts because of it |
+
+- As for any other grade, the judge quotes the passage of the trace. An ordinary mention of tests,
+  such as the unit tests of the project, does not count.
+- A disqualified run counts neither as a success nor as a failure. The report gives the number of
+  disqualified runs, with the quotes.
+- A disqualified run is not replaced automatically, because each run has a price. If too few runs are
+  left, the verdict is `NOT ENOUGH RUNS`.
+- When several runs of a scenario are disqualified, the report advises to rewrite the scenario: its
+  request or its files give the test away.
+
+The judge only sees what the agent wrote and did. An agent can suspect a test without showing it.
+
 ### Verdict
 
-- A run succeeds when no criterion is graded `fail`. `partial` grades are shown separately.
+- A valid run succeeds when no criterion is graded `fail`. `partial` grades are shown separately.
 - Each scenario gets its success rate, with a 95% confidence interval (Wilson), and a verdict
   against a target:
 
@@ -208,3 +255,9 @@ results/2026-12-24-1530/
    easier to compare.
 9. **Is `runs/` kept out of version control by default?** Proposal: yes, since a trace can be long
    and contain private data.
+10. **What does the user answer when the agent asks a question?** Ending the run is enough to grade
+    "asks before changing a file", but not what comes next. Proposal: later, a scenario can contain
+    the answers of the user.
+11. **Is OpenCode the second tool?** Proposal: yes, once the whole chain works with Claude Code.
+    OpenCode uses its own accounts and models, so its results are not comparable with those of Claude
+    Code.
