@@ -87,14 +87,7 @@ HarnessEval/
 ├── HarnessEval
 ├── inputs/
 │   ├── config.toml
-│   ├── harness/
-│   │   ├── CLAUDE.md               <- $HARNESS/AGENTS.md
-│   │   └── .claude/
-│   │       └── agents/
-│   │           ├── analyzer.md     <- $HARNESS/.claude/agents/analyzer.md
-│   │           ├── builder.md      <- $HARNESS/.claude/agents/builder.md
-│   │           ├── helper.md       <- $HARNESS/.claude/agents/helper.md
-│   │           └── orchestrator.md <- $HARNESS/.claude/agents/orchestrator.md
+│   ├── harness/ <- $HARNESS
 │   ├── workspace/
 │   ├── scenarios/
 │   └── judge/
