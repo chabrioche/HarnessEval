@@ -330,6 +330,13 @@ class RunTest(unittest.TestCase):
         self.assertIn("Time limit", outcome["problem"])
         self.assertGreater(outcome["tokens"], 1000)
 
+    def test_stops_before_the_agent_works_when_it_could_not_change_files(self):
+        done = self.command("run", "answers-a-question", "--runs", "3", "--yes", FAKE_AGENT="held")
+        self.assertEqual(done.returncode, 1, done.stderr)
+        run, = self.results()["runs"]
+        self.assertEqual((run["status"], run["tokens"], run["judge_tokens"]), ("unusable", 0, 0))
+        self.assertIn("in a terminal", run["reason"])
+
     def stop_after_the_first_run(self, *args):
         self.command("run", "answers-a-question", "--runs", "3", "--yes", *args)
         self.assertEqual(len(self.results()["runs"]), 1)

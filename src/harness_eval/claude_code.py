@@ -241,6 +241,10 @@ class _Session:
             missing = sorted(set(self.agent_models) - set(event.get("agents", [])))
             if missing:
                 self.problem = f"The harness was not loaded: {', '.join(missing)} missing."
+            elif event.get("permissionMode", "acceptEdits") != "acceptEdits":
+                # Comes before the first call to the model, so nothing is spent.
+                self.problem = ("Claude Code would refuse every change of a file, because of the session that "
+                                "started HarnessEval. Start it in a terminal instead.")
         elif kind == "system" and event.get("subtype") == "background_tasks_changed":
             self.background = event.get("tasks", [])
         elif kind == "control_request":

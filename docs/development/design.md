@@ -116,6 +116,11 @@ says to pass `--yes` only once the user has seen the cost and agreed.
 | `--model`, and `availableModels` in `--settings` | Sets the model of the main agent, and blocks every model that is not assigned |
 | `--strict-mcp-config` | Leaves out the MCP servers |
 
+A session of Claude Code that starts HarnessEval can hold back the permission mode, for example a
+session that is controlled remotely. The first message of Claude Code gives the real mode, before
+any call to the model. If it is not `acceptEdits`, the run stops there and does not count.
+HarnessEval does not remove this limit.
+
 The model of each subagent is written in the `model` line of its file, in the copy only:
 `inputs/harness/` does not change. Claude Code then has two behaviors to watch:
 
