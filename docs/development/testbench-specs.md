@@ -1,7 +1,5 @@
 # Agentic testbench: specification
 
-Status: **draft**, to be reviewed.
-
 This document turns [the discussion](https://github.com/chabrioche/lets-talk-about-engineering-stuff/discussions/5)
 into rules: what the testbench does. How it is built is in the [design](design.md), and in which order
 in the [roadmap](roadmap.md). What is not decided yet is in [Open questions](#8-open-questions). Rule
