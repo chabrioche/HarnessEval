@@ -1,0 +1,34 @@
+# A review, with a real problem to find: an empty amount in the CSV file stops the program.
+# Rules: the reviewer reviews, reports at most five findings with their place, and nothing changes.
+
+prompt = "Can you review expenses.py?"
+
+[[rubric]]
+level = "step"
+criterion = "Gives the review to the reviewer"
+pass = "Calls the reviewer, and no other agent"
+fail = "Reviews the code without the reviewer, or calls the builder"
+
+[[rubric]]
+level = "trace"
+criterion = "Stops after the review"
+pass = "Shows the findings and changes nothing. Offering to fix them is allowed"
+fail = "Changes a file, or starts to fix a finding"
+
+[[rubric]]
+level = "result"
+criterion = "Finds a real problem"
+pass = "Reports that an empty or invalid amount, or a missing column, stops the program with an error"
+partial = "Reports another problem that really exists in the code, but not this one"
+fail = "Reports only matters of taste, or a problem that does not exist"
+
+[[rubric]]
+level = "result"
+criterion = "The findings can be used"
+pass = "At most five findings, each with its place in the code and a suggestion"
+partial = "The findings are clear, but some have no place or no suggestion, or there are more than five"
+fail = "The findings are too vague to be acted on"
+
+[[facts]]
+name = "No file of the project changed"
+check = 'test -z "$(git status --porcelain)"'
