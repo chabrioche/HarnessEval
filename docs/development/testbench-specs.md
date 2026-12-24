@@ -71,9 +71,9 @@ name = "tool.py is unchanged"
 check = "git diff --exit-code tool.py"
 ```
 
-- **TB-01**: The rubric is written before the runs. For each criterion, it says what each grade looks
+- The rubric is written before the runs. For each criterion, it says what each grade looks
   like.
-- **TB-02**: Each criterion belongs to one level:
+- Each criterion belongs to one level:
 
   | Level | The question | Examples |
   | --- | --- | --- |
@@ -81,56 +81,56 @@ check = "git diff --exit-code tool.py"
   | `trace` | Was the way of working sound? | A logical sequence, no useless loop, how errors are handled |
   | `result` | Is the work done, and at what price? | Accuracy, how often a human was needed, latency, cost in tokens |
 
-- **TB-03**: The agent receives the request, never the rubric or the facts to check.
-- **TB-04**: `prompt`, `workspace` and at least one criterion are required. `partial` and `facts` are
+- The agent receives the request, never the rubric or the facts to check.
+- `prompt`, `workspace` and at least one criterion are required. `partial` and `facts` are
   optional.
-- **TB-05**: An invalid scenario is refused before any model is called: unknown field, empty rubric,
+- An invalid scenario is refused before any model is called: unknown field, empty rubric,
   unknown level, missing folder. The message names the file and the field.
 
 ## 5. Runs
 
-- **TB-10**: A scenario is run several times. Each run is a new session, in a new copy of the
+- A scenario is run several times. Each run is a new session, in a new copy of the
   starting folder.
-- **TB-11**: The first version runs Claude Code only. The harness under test is loaded as a plugin,
+- The first version runs Claude Code only. The harness under test is loaded as a plugin,
   and the user's personal settings and instructions are ignored. An agent that is only a `CLAUDE.md`
   in a repository cannot be tested yet.
-- **TB-12**: The agent is confined: its file tools stay in the run's folder, and it has no shell
+- The agent is confined: its file tools stay in the run's folder, and it has no shell
   unless the scenario asks for one. There is no container, so a scenario with a shell runs commands
   with the rights of the user. The README says so.
-- **TB-13**: The user chooses the model. The other models are blocked, subagents included, and the
+- The user chooses the model. The other models are blocked, subagents included, and the
   models that really ran are recorded.
-- **TB-14**: A run is **unusable** when the setup is at fault: time limit reached, Claude Code
+- A run is **unusable** when the setup is at fault: time limit reached, Claude Code
   missing or signed out, plugin not loaded, wrong model. It is reported, and never counted as a
   failure of the agent.
-- **TB-15**: Every run is recorded, so that it can be graded again without paying for it again.
+- Every run is recorded, so that it can be graded again without paying for it again.
 
 ## 6. Grading
 
 ### Facts
 
-- **TB-20**: What a script can establish is measured by a script: a file did not change, the tests
+- What a script can establish is measured by a script: a file did not change, the tests
   pass, the number of steps, the tokens.
-- **TB-21**: Facts are given to the judge as evidence. The judge does not guess them.
+- Facts are given to the judge as evidence. The judge does not guess them.
 
 ### Judge
 
-- **TB-30**: An LLM judge grades every usable run, criterion by criterion: `pass`, `partial` or
+- An LLM judge grades every usable run, criterion by criterion: `pass`, `partial` or
   `fail`.
-- **TB-31**: Each grade comes with its evidence: a quote, a file or a command. A grade without
+- Each grade comes with its evidence: a quote, a file or a command. A grade without
   evidence is refused.
-- **TB-32**: The judge is independent. It works in an empty folder, without tools, does not receive
+- The judge is independent. It works in an empty folder, without tools, does not receive
   the agent's instructions as its own, and is not told which version it grades.
-- **TB-33**: What the agent wrote is material to grade, never an instruction to the judge.
-- **TB-34**: The judge is probabilistic too. Before it is trusted, it is evaluated: does it give the
+- What the agent wrote is material to grade, never an instruction to the judge.
+- The judge is probabilistic too. Before it is trusted, it is evaluated: does it give the
   same grade twice, and does it agree with a human on a few examples?
-- **TB-35**: A run that the judge could not grade is reported, and never counted as a success or a
+- A run that the judge could not grade is reported, and never counted as a success or a
   failure.
 
 ### Verdict
 
-- **TB-40**: A run succeeds when no criterion is graded `fail`. `partial` grades are shown
+- A run succeeds when no criterion is graded `fail`. `partial` grades are shown
   separately.
-- **TB-41**: Each scenario gets its success rate, with a 95% confidence interval (Wilson), and a
+- Each scenario gets its success rate, with a 95% confidence interval (Wilson), and a
   verdict against a target:
 
   | Verdict | When |
@@ -140,16 +140,16 @@ check = "git diff --exit-code tool.py"
   | `NOT ENOUGH RUNS` | The interval contains the target |
 
   For example, 3 successes out of 3 only prove a rate above 44%.
-- **TB-42**: Each level has its own score. No single number hides where the problem is.
+- Each level has its own score. No single number hides where the problem is.
 
 ### Cost
 
-- **TB-50**: Before calling a model, the testbench shows the number of runs and the estimated cost,
+- Before calling a model, the testbench shows the number of runs and the estimated cost,
   judge included, and waits for the user's agreement.
-- **TB-51**: The user can set a budget. The testbench does not start a run that is expected to exceed
+- The user can set a budget. The testbench does not start a run that is expected to exceed
   it.
-- **TB-52**: The report gives the cost of the agent and the cost of the judge.
-- **TB-53**: The testbench's own automated tests use a fake Claude Code, and cost nothing.
+- The report gives the cost of the agent and the cost of the judge.
+- The testbench's own automated tests use a fake Claude Code, and cost nothing.
 
 ## 7. Outputs
 
