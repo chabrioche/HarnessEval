@@ -26,14 +26,15 @@ This runs the example: two small agents and a skill in `inputs/harness/`, in the
 1. Replace the content of `inputs/harness/` with your `CLAUDE.md` or `AGENTS.md`, and your
    `.claude/`.
 2. Replace the project in `inputs/workspace/`, if the example does not suit your agents.
-3. Write your scenarios in `inputs/scenarios/`. The [guidelines](guidelines/) explain how.
+3. Write your scenarios in `inputs/scenarios/`. The [guidelines](guidelines/README.md) explain how.
 4. Choose the number of runs and the models in `inputs/config.toml`.
 
 Claude Code can do most of steps 2 and 3 with you: open it in this folder, and use the skills
 `/populate-workspace`, then `/populate-scenarios`.
 
-The report is in `outputs/`. To grade the same runs again, for example after a change in a rubric,
-use `./HarnessEval judge`: it does not run the agent again.
+The report is in `outputs/`, and the guidelines explain [how to read it](guidelines/reports.md). To
+grade the same runs again, for example after a change in a rubric, use `./HarnessEval judge`: it
+does not run the agent again.
 
 ## Before you start
 

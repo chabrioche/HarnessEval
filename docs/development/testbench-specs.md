@@ -31,7 +31,7 @@ HarnessEval/
 │   ├── scenarios/       what the agent is asked, and how it is graded
 │   └── judge/           the agent that grades the runs
 ├── outputs/             the reports
-├── guidelines/          how to write a good scenario, rubric and workspace
+├── guidelines/          how to prepare an evaluation, and read its report
 └── src/                 the code of the tool
 ```
 
