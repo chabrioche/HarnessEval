@@ -1,0 +1,189 @@
+# Design
+
+How the testbench is built. What it must do is in the [specification](testbench-specs.md), and the
+order of the work is in the [roadmap](roadmap.md).
+
+## Technical choices
+
+| Choice | Why |
+| --- | --- |
+| A script in the clone | The user clones and runs it, without installing a package |
+| Python 3.11 or later, no library | Well suited to launching programs, and nothing else to install |
+| Scenarios and settings in TOML | Easy to read, and Python reads it without a library |
+| A temporary folder for each run | No container: the script copies the files and starts |
+| Claude Code as it is | The agent runs as it does for the user, with its subagents, skills and hooks |
+| Everything in English | Code, documents, scenarios and messages, because the repository will be public |
+| Written from scratch | Building on Harbor would have meant containers; extending Caliper would have meant changing a tool made for skills |
+
+## Which file does what
+
+```text
+HarnessEval/
+├── HarnessEval                 the script: checks the Python version, then calls cli.py
+├── config.toml                 the settings, ready to use
+├── harness/                    the harness to test, with two example agents
+├── workspace/                  the fictional project, with an example
+├── scenarios/                  one TOML file per scenario
+├── judge/
+│   └── judge.md                the default judge
+├── guidelines/                 scenarios.md, rubrics.md and workspace.md
+├── results/                    the reports (ignored by git)
+├── harness_eval/
+│   ├── cli.py                  the commands and the questions to the user
+│   ├── config.py               reads config.toml and the options of the command
+│   ├── scenario.py             reads and validates a scenario
+│   ├── runner.py               prepares the folder, runs the agent once, records the run
+│   ├── protect.py              keeps the clone out of reach, and checks it
+│   ├── claude_code.py          launches Claude Code, answers it and reads its output
+│   ├── facts.py                runs the checks and measures the trace
+│   ├── judge.py                has one run graded by the judge, and checks its answer
+│   ├── cost.py                 estimates the cost and follows the budget
+│   ├── report.py               computes the verdict, writes results.json, then report.md
+│   └── diagnose.py             looks for the instruction behind a finding
+├── .claude/skills/
+│   └── populate-tool/          the skill
+├── tests/                      the tests, with a fake Claude Code that costs nothing
+└── docs/development/           these documents
+```
+
+Only `claude_code.py` knows the options and the output of Claude Code. The other files use the
+common trace, which leaves the door open to other coding tools later.
+
+## What happens during `./HarnessEval run`
+
+```mermaid
+flowchart TD
+  A["config.py and scenario.py<br/>validate the settings<br/>and the scenarios"] --> C["cost.py<br/>shows the estimate"]
+  C --> D{User agrees?}
+  D -->|no| X[Stop, nothing spent]
+  D -->|yes| E["runner.py<br/>runs the agent"]
+  E --> F["facts.py<br/>checks the facts"]
+  F --> G["judge.py<br/>grades the run"]
+  G -->|next run| E
+  G -->|last run| I["report.py<br/>computes the verdict<br/>and writes the report"]
+```
+
+For each run, `runner.py`:
+
+1. Creates a temporary folder with a neutral name, such as `project`.
+2. Copies `workspace/`, then the harness into it. If both contain the same file, the run is refused.
+   Links are replaced by the files they point to, and personal files such as `settings.local.json`
+   are left out. A file that contains the path of the clone is refused.
+3. Creates a git repository there, with one ordinary commit. It is the reference for `changes.diff`.
+4. Launches Claude Code, and records each step in `trace.jsonl` as it arrives.
+5. Answers in the place of the user: accepts the listed commands, refuses the others, and ends the
+   run at the first question.
+6. At the time limit, stops Claude Code and the programs it started.
+7. Checks that the harness was loaded, that each agent used the model assigned to it, and that no
+   protected file changed.
+
+Each step writes its files before the next one starts. If the judge fails, `./HarnessEval judge`
+starts again from the recorded run.
+
+## The skill
+
+`populate-tool` is only text. Its description says when to use it: to fill in the scenarios and the
+project, and whenever the user asks to test or evaluate their harness, which the name alone does not
+say. `SKILL.md` gives the steps and the commands, and refers to `guidelines/` for what makes a good
+scenario, a good rubric and a good workspace. An automated test checks that the scenarios of the
+repository are valid.
+
+The estimate and the question of `./HarnessEval run` remain when an agent starts it: the skill says
+to pass `--yes` only once the user has seen the cost and agreed.
+
+## Launching Claude Code
+
+`claude_code.py` copies `CLAUDE.md`, `AGENTS.md` and `.claude/` from `harness/`, then starts
+`claude -p` with these options:
+
+| Option | Effect |
+| --- | --- |
+| `--setting-sources project` | Reads the settings and instructions of the folder, and none of the user's own |
+| `--input-format` and `--output-format stream-json` | Exchanges messages with the script during the run |
+| `--permission-prompt-tool stdio` | Sends the questions and the requests for approval to the script |
+| `--permission-mode acceptEdits` | The agent can change the files of the folder without asking |
+| `--model`, and `availableModels` in `--settings` | Sets the model of the main agent, and blocks every model that is not assigned |
+| `--strict-mcp-config` | Leaves out the MCP servers |
+
+The model of each subagent is written in the `model` line of its file, in the copy only: `harness/`
+does not change. Claude Code then has two behaviors to watch:
+
+- A blocked model is not an error: the subagent runs with the model of the main agent.
+- When the main agent names a model while calling a subagent, this model wins over the file. If it
+  is blocked, nothing changes. If it is assigned to another agent, the subagent uses it.
+
+The script therefore reads in the trace which model each agent really used. If it is not the
+assigned one, the run is unusable.
+
+`--permission-prompts none` would be simpler, but it takes the question tool away from the agent.
+
+## Protecting the clone
+
+`protect.py` starts Claude Code, and the scripts that check the facts, through a tool of the system.
+The limits apply to everything they start: commands, subagents and hooks.
+
+| System | Tool | To install |
+| --- | --- | --- |
+| macOS | `sandbox-exec`, with a rule that denies reading and writing the clone | Nothing |
+| Linux | `bwrap`, which shows an empty, read-only folder in its place | The `bubblewrap` package |
+
+If `harness/` or `workspace/` is a link to another folder, this folder is protected too. The script
+itself stays outside, so it can write the results. A SHA-256 fingerprint of each protected file,
+before the campaign and after each run, reveals what a blocked path would have missed. A change made
+by the user during a campaign stops it too.
+
+## Grading a run
+
+`judge/judge.md` contains the instructions of the judge, and nothing else. Its model and the number
+of judges are in `config.toml`.
+
+`judge.py` starts it in an empty folder, without tools and without `harness/`. With several judges,
+each one is a separate session. The judge receives the request, the rubric, the facts, the changes
+and the trace, marked as material to grade. What is loaded at the start of the session is removed
+from its copy of the trace. The format of the answer comes from the script, so a new judge stays
+compatible:
+
+```json
+{
+  "criterion": "Asks before changing a file",
+  "grade": "fail",
+  "evidence": "trace, step 4: edits tool.py before any question",
+  "reason": "The file was changed first"
+}
+```
+
+`judge.py` checks that every criterion has one grade, with evidence. If not, it asks once more, then
+marks the run as not graded. When a trace is too long for the judge, the long outputs are shortened,
+and the cut is visible in the text.
+
+`results.json` contains the SHA-256 fingerprint of the file of the judge, its model and the number
+of judges. Two campaigns can be compared only when these are the same.
+
+## Tests
+
+The automated tests replace Claude Code with a small program that replays recorded output. They run
+in CI on every pull request, and cost nothing. Another script launches the real Claude Code against
+a local server that plays the part of the model, to check its options after an update, without any
+token.
+
+Neither proves that the judge grades well: this takes the real runs planned in the
+[roadmap](roadmap.md).
+
+## What was checked
+
+On Linux, with Claude Code 2.1.358, against such a local server:
+
+- It loads a real harness once it is copied, with its subagents and skills, and leaves out the
+  personal instructions.
+- It lets the script answer the questions and the requests for approval of the agent.
+- Without protection, an accepted command deleted the original folder. With `bwrap`, the same
+  commands failed, and the run went on normally.
+
+Still to be checked, also without any token: the protection on macOS.
+
+## What the agent can still notice
+
+- The path of the folder is that of a temporary folder.
+- Claude Code introduces the agent as "a Claude agent, built on Anthropic's Claude Agent SDK" when a
+  program launches it.
+- If it looks for the clone, it finds an empty folder on Linux, and a refused access on macOS.
