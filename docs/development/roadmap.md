@@ -37,8 +37,8 @@ can use a different number.
    orders to the judge, and a disqualified run are each covered by a test.
 4. **Budget, new grading and diagnosis:** no model is called without an agreement, and a new grading
    never runs the agent.
-5. **The skill:** its examples pass `./HarnessEval check` in the automated tests, and from a new
-   harness, an agent has completed a scenario and the project in a way that the user accepts.
+5. **The skill:** from a new harness, an agent has completed a scenario and the project in a way
+   that the user accepts.
 6. **First real run:** the recorded traces replace the made-up data of the tests. The account and the
    model to use with OpenCode are chosen before this step.
 7. **The removed rule:** without the rule, the criterion that covers it gets worse grades, and the

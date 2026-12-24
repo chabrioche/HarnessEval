@@ -27,6 +27,7 @@ agentic-testbench/
 ├── harness/         your harness, as it would be in a project
 ├── workspace/       the fictional project in which the agent works
 ├── scenarios/       what the agent is asked, and how it is graded
+├── guidelines/      how to write a good scenario, rubric and workspace
 └── results/         the reports
 ```
 
@@ -108,7 +109,9 @@ coding tool, and teaches the agent to use the testbench from end to end:
 - **Run:** it shows the estimated cost, and starts a run only after the user's agreement, each time.
 - **Explain:** it reads the report with the user, and explains the findings.
 
-It never changes `harness/` by itself, and never changes a rubric to get a better verdict.
+The skill stays short, and refers to `guidelines/`, which people can read too.
+
+The agent never changes `harness/` by itself, and never changes a rubric to get a better verdict.
 
 ## 5. Runs
 

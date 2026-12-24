@@ -12,6 +12,7 @@ order of the work is in the [roadmap](roadmap.md).
 | Scenarios in TOML | Easy to read, and Python reads it without a library |
 | A temporary folder for each run | No container: the script copies the files and starts |
 | The coding tools as they are | The agent runs as it does for the user, with its subagents, skills and hooks |
+| Everything in English | Code, documents, scenarios and messages, because the repository will be public |
 | Written from scratch | Building on Harbor would have meant containers; extending Caliper would have meant changing a tool made for skills |
 
 ## Which file does what
@@ -22,6 +23,7 @@ agentic-testbench/
 ├── harness/                    the user's harness (ignored by git)
 ├── workspace/                  the fictional project, with an example
 ├── scenarios/                  one TOML file per scenario
+├── guidelines/                 scenarios.md, rubrics.md and workspaces.md
 ├── results/                    the reports (ignored by git)
 ├── testbench/
 │   ├── cli.py                  the commands and the questions to the user
@@ -81,17 +83,12 @@ starts again from the recorded run.
 
 ## The skill
 
-`tools-for-harness-evaluation` is only text: `SKILL.md` gives the steps and the commands, and
-`references/` describes the format of a scenario, with examples. It explains what makes a good test:
+`tools-for-harness-evaluation` is only text. `SKILL.md` gives the steps and the commands, and refers
+to `guidelines/` for what makes a good scenario, a good rubric and a good workspace. An automated
+test checks that the scenarios of the repository are valid.
 
-- the project is small and believable, and the request sounds like a real one;
-- each criterion covers one thing, and can be graded from the trace or the files;
-- a grade describes what the agent does, not an opinion such as "good quality";
-- what a script can check is a fact, not a criterion.
-
-An automated test checks that its examples are valid scenarios. The estimate and the question of
-`./HarnessEval run` remain when an agent starts it: the skill says to pass `--yes` only once the user
-has seen the cost and agreed.
+The estimate and the question of `./HarnessEval run` remain when an agent starts it: the skill says
+to pass `--yes` only once the user has seen the cost and agreed.
 
 ## Adapters
 
