@@ -31,6 +31,10 @@ cd HarnessEval
 ./HarnessEval run   # shows what is known of the cost, asks for your agreement, then starts
 ```
 
+If you prefer not to clone the repository, download the source code of the
+[latest release](https://github.com/chabrioche/harness-evaluator/releases/latest), unzip it, and run
+the same `./HarnessEval` commands in its folder.
+
 This runs the example: two small agents and a skill in `inputs/harness/`, in the project of
 `inputs/workspace/`. To test your own agents:
 
