@@ -76,7 +76,7 @@ def fingerprints(paths):
 def _walk(folder):
     # Follows the links, because the script copies what they point to.
     for path in sorted(folder.iterdir()):
-        if path.name in ("__pycache__", ".git"):
+        if path.name in ("__pycache__", ".git", ".DS_Store"):
             continue
         if path.is_dir():
             yield from _walk(path)

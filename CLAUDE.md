@@ -13,6 +13,7 @@ This repository tests the agents of a harness. Read [README.md](README.md) first
    to this cost, each time. The same goes for `./HarnessEval judge`.
 5. Read `report.md` with the user, with the help of [guidelines/reports.md](guidelines/reports.md).
    Check a finding in the trace of its run before you explain it.
+6. After a change in the harness and a new run, use `./HarnessEval compare`. It costs nothing.
 
 ## Rules
 

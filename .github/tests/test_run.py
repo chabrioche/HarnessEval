@@ -254,6 +254,46 @@ class RunTest(unittest.TestCase):
                          ("failure", "success"))
         self.assertEqual(second["graded_again_from"], folders[0].name)
 
+    def test_each_campaign_keeps_a_copy_of_the_harness_that_it_tested(self):
+        path = self.clone / "inputs/harness/CLAUDE.md"
+        original = path.read_text()
+        (self.clone / "inputs/harness/.claude/settings.local.json").write_text("{}")
+        _, folder = self.run_one()
+        path.write_text("Changed later.")
+        copied = folder.parent.parent / "harness"
+        self.assertEqual((copied / "CLAUDE.md").read_text(), original)
+        self.assertEqual((copied / ".claude/agents/builder.md").read_text(),
+                         (self.clone / "inputs/harness/.claude/agents/builder.md").read_text())
+        self.assertFalse((copied / ".claude/settings.local.json").exists())
+
+        self.command("judge", "--yes")
+        again = max((self.clone / "outputs").iterdir())
+        self.assertNotEqual(again, folder.parent.parent)
+        self.assertEqual((again / "harness/CLAUDE.md").read_text(), original)
+
+    def test_compares_two_campaigns_without_calling_a_model(self):
+        _, first = self.run_one("good", "fail")
+        path = self.clone / "inputs/harness/CLAUDE.md"
+        path.write_text(path.read_text() + "\nA NEW RULE\n")
+        _, second = self.run_one("good", "pass")
+        names = [folder.parent.parent.name for folder in (first, second)]
+        (self.base / "bin/claude").unlink()
+        latest, named, reverse = (self.command("compare", *args) for args in ((), names, names[::-1]))
+        self.assertEqual(latest.returncode, 0, latest.stderr)
+        self.assertIn("+A NEW RULE", latest.stdout)
+        self.assertIn("0 of 1 | 1 of 1", latest.stdout)
+        self.assertEqual(latest.stdout, named.stdout)
+        self.assertIn("-A NEW RULE", reverse.stdout)
+
+    def test_compare_needs_two_recorded_campaigns(self):
+        self.assertIn("two", self.command("compare").stderr)
+        self.run_one()
+        self.assertEqual(self.command("compare").returncode, 2)
+        self.run_one()
+        done = self.command("compare", "missing")
+        self.assertEqual(done.returncode, 2)
+        self.assertIn("missing", done.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()

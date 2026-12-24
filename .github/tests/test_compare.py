@@ -1,0 +1,126 @@
+import copy
+import tempfile
+import unittest
+from pathlib import Path
+
+from harness_eval import compare, report
+
+VERSIONS = {
+    "harness_eval": "0.1", "claude_code": "2.1", "main_model": "sonnet",
+    "agent_models": {"builder": "sonnet"}, "judge_model": "sonnet", "judge_count": 1,
+    "judge": "j", "harness": "h", "workspace": "w", "scenarios": {"asks": "s"},
+}
+
+
+def campaign(successes, total, **versions):
+    runs = [{
+        "scenario": "asks", "number": n, "status": "success" if n <= successes else "failure",
+        "tokens": 1000, "judge_tokens": 0, "skills": [],
+        "grades": [
+            {"level": "step", "criterion": "Asks", "grade": "pass" if n <= successes else "fail"},
+            {"level": "result", "criterion": "Is polite", "grade": "pass"}],
+    } for n in range(1, total + 1)]
+    return {"versions": {**copy.deepcopy(VERSIONS), **versions}, "prompts": {"asks": "Sort it."},
+            "scenarios": {"asks": report.summarize(runs, 50)}, "runs": runs}
+
+
+class ChanceTest(unittest.TestCase):
+    def test_known_values_of_the_exact_test_of_fisher(self):
+        for counts, expected in (((0, 4, 4, 4), 0.0286), ((1, 4, 4, 4), 0.1429), ((3, 4, 3, 4), 1.0),
+                                 ((1, 10, 8, 10), 0.0055), ((7, 12, 1, 9), 0.0669)):
+            self.assertAlmostEqual(compare.chance(*counts), expected, places=4)
+
+    def test_no_run_proves_nothing(self):
+        self.assertEqual(compare.chance(0, 0, 4, 4), 1.0)
+
+
+class CompareTest(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.old, self.new = Path(folder.name) / "old", Path(folder.name) / "new"
+
+    def harness(self, folder, files):
+        for name, text in files.items():
+            path = folder / "harness" / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(text) if isinstance(text, bytes) else path.write_text(text)
+
+    def compare(self, before, after):
+        self.old.mkdir(exist_ok=True)
+        self.new.mkdir(exist_ok=True)
+        return compare.write_markdown(self.old, before, self.new, after)
+
+    def test_a_clear_gain_a_clear_loss_and_a_gap_that_can_be_chance(self):
+        for before, after, verdict in ((0, 4, "BETTER"), (4, 0, "WORSE"), (1, 4, "NOT ENOUGH RUNS"),
+                                       (4, 4, "SAME RATE")):
+            with self.subTest(verdict):
+                text, worse = self.compare(campaign(before, 4), campaign(after, 4))
+                self.assertIn(f"| asks | **{verdict}** | {before} of 4 | {after} of 4 |", text)
+                self.assertEqual(worse, verdict == "WORSE")
+
+    def test_only_shows_the_criteria_whose_grades_changed(self):
+        text, _ = self.compare(campaign(1, 4), campaign(4, 4))
+        self.assertIn("| asks | step | Asks | 1 pass, 3 fail | 4 pass |", text)
+        self.assertNotIn("Is polite", text)
+
+    def test_the_same_shares_with_more_runs_are_not_a_change(self):
+        text, _ = self.compare(campaign(2, 4), campaign(4, 8))
+        self.assertIn("SAME RATE", text)
+        self.assertIn("No criterion was graded differently", text)
+
+    def test_shows_what_changed_in_the_harness(self):
+        self.harness(self.old, {"CLAUDE.md": "Ask first.\n", ".claude/agents/a.md": "x\n", "same.md": "s\n"})
+        self.harness(self.new, {"CLAUDE.md": "Ask first.\nBe brief.\n", "b.bin": b"\xff\x00", "same.md": "s\n"})
+        text, _ = self.compare(campaign(4, 4), campaign(4, 4))
+        self.assertIn("+Be brief.", text)
+        self.assertIn("-x", text)
+        self.assertIn("b.bin", text)
+        self.assertNotIn("same.md", text)
+
+    def test_a_diff_that_contains_a_code_block_stays_in_its_own_block(self):
+        self.harness(self.old, {"CLAUDE.md": "a\n"})
+        self.harness(self.new, {"CLAUDE.md": "a\n````sh\nls\n````\n"})
+        self.assertIn("`````diff\n", self.compare(campaign(4, 4), campaign(4, 4))[0])
+
+    def test_says_when_the_harness_is_the_same(self):
+        for folder in (self.old, self.new):
+            self.harness(folder, {"CLAUDE.md": "a\n"})
+        self.assertIn("The harness is the same", self.compare(campaign(4, 4), campaign(4, 4))[0])
+
+    def test_an_older_campaign_without_a_copy_of_its_harness(self):
+        self.harness(self.new, {"CLAUDE.md": "a\n"})
+        text, _ = self.compare(campaign(4, 4), campaign(4, 4, harness="other"))
+        self.assertIn("The harness changed, but `old` has no copy of it", text)
+
+    def test_warns_when_something_else_changed(self):
+        self.assertNotIn("Something else", self.compare(campaign(4, 4), campaign(4, 4))[0])
+        for name, value, expected in (
+                ("judge", "x", "the instructions of the judge"), ("workspace", "x", "the workspace"),
+                ("main_model", "opus", "sonnet → opus"), ("judge_count", 3, "1 → 3"),
+                ("agent_models", {"builder": "opus"}, "builder"),
+                ("scenarios", {"asks": "x"}, "the scenario asks")):
+            with self.subTest(name):
+                text, _ = self.compare(campaign(4, 4), campaign(4, 4, **{name: value}))
+                self.assertIn("Something else than the harness changed", text)
+                self.assertIn(expected, text)
+
+    def test_a_new_subagent_is_a_change_of_the_harness_only(self):
+        models = {"builder": "sonnet", "new": "opus"}
+        self.assertNotIn("Something else", self.compare(campaign(4, 4), campaign(4, 4, agent_models=models))[0])
+
+    def test_two_different_requests_cannot_be_compared(self):
+        after = campaign(0, 4)
+        after["prompts"]["asks"] = "Something else."
+        text, worse = self.compare(campaign(4, 4), after)
+        self.assertIn("**NOT COMPARABLE**", text)
+        self.assertFalse(worse)
+
+    def test_names_the_scenarios_that_are_in_one_campaign_only(self):
+        after = campaign(4, 4)
+        after["scenarios"]["other"] = after["scenarios"]["asks"]
+        self.assertIn("Only in `new`: other", self.compare(campaign(4, 4), after)[0])
+
+
+if __name__ == "__main__":
+    unittest.main()

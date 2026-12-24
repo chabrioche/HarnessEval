@@ -63,8 +63,9 @@ These are leads, not proofs. The report shows what went wrong, not why.
 1. Write what you expect: "with this sentence, the agent asks before calling the builder".
 2. Change one thing in the harness. With two changes, you would not know which one worked.
 3. Run the same scenarios again, with the same models, the same judge and the same number of runs.
-4. Compare the intervals. If they overlap a lot, you cannot conclude yet: going from 2 to 3
-   successes out of 4 can be luck.
+4. Use `./HarnessEval compare`. It shows the change in the harness, the change in the grades, and
+   whether luck can explain it. With 4 runs on each side, only a change from 0 to 4 successes is
+   clear: going from 2 to 3 proves nothing.
 5. Check the other scenarios. A stronger instruction often fixes one case and breaks another.
 
 You can ask an agent to read the report and propose the change. Keep the decision: it must not

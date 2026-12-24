@@ -38,6 +38,7 @@ HarnessEval/
 │   ├── judge.py                    has one run graded by the judge, and checks its answer
 │   ├── cost.py                     estimates the cost, from the earlier runs when there are some
 │   ├── report.py                   computes the verdict, writes results.json, then report.md
+│   ├── compare.py                  compares two campaigns, and the copies of their harness
 │   └── diagnose.py                 looks for the instruction behind a finding (not written yet)
 ├── guidelines/                     how to prepare an evaluation, and read its report
 ├── docs/development/               these documents
@@ -173,7 +174,20 @@ marks the run as not graded. When a trace is too long for the judge, the long ou
 and the cut is visible in the text.
 
 `results.json` contains the SHA-256 fingerprint of the file of the judge, its model and the number
-of judges. Two campaigns can be compared only when these are the same.
+of judges. `compare` warns when they are not the same.
+
+## Comparing two campaigns
+
+`run` copies the harness into the folder of the campaign before the first run, with the same filter
+as for the agent: links become files, and personal files are left out. The models are not written in
+this copy, so it only shows what the user changed. `judge` keeps the copy of the campaign that it
+grades again.
+
+`compare.py` reads the two `results.json` and the two copies, and writes nothing. It uses Fisher's
+exact test, because it stays valid with very few runs. Comparing the two intervals would be easier
+to explain, but would miss real changes. Each scenario has its own test: with twenty scenarios,
+expect up to one false alarm. A campaign older than this command has no copy: only its fingerprint
+says whether the harness changed.
 
 ## Tests
 

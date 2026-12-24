@@ -51,6 +51,7 @@ is ignored.
 | `./HarnessEval check` | Validates the scenarios | No |
 | `./HarnessEval run` | Runs the agent, checks the facts, grades, and writes the report | Yes |
 | `./HarnessEval judge` | Grades recorded runs again, without running the agent | Yes, the judge only |
+| `./HarnessEval compare` | Shows what changed between two campaigns: the harness, and the grades | No |
 | `./HarnessEval diagnose` | Looks for the instruction behind each finding | Yes |
 
 ### Settings
@@ -219,8 +220,8 @@ choose it in `inputs/config.toml`, with its model.
 - Its model does not depend on that of the agent.
 - The script keeps what every judge must respect: the format of the answer, the evidence, the
   isolation and the built-in criterion. A new judge can change the way of grading, not these rules.
-- The results record the judge, its model and the number of judges. Campaigns are compared only when
-  these are the same.
+- The results record the judge, its model and the number of judges. A comparison says when they are
+  not the same.
 - What the agent wrote is material to grade, never an instruction to the judge.
 - The judge is probabilistic too. Before it is trusted, it is evaluated: does it give the same grade
   twice, and does it agree with a human on a few examples?
@@ -272,6 +273,7 @@ and advises to rewrite the scenario when there are several.
 outputs/2026-12-24-153000/
 ├── report.md        for the engineer and the default agent
 ├── results.json     for the machines: CI, comparison between versions
+├── harness/         a copy of the harness that was tested
 └── runs/            the evidence: one folder per run
     └── ask-first-01/
         ├── trace.jsonl    every step of the agent
@@ -290,3 +292,27 @@ outputs/2026-12-24-153000/
   the report says so. It changes no file.
 - `results.json` records the versions used: the testbench, Claude Code, the models, the judge, the
   scenario and the harness.
+- `harness/` is the exact harness of this campaign, without its personal files. There is one copy
+  per campaign, because the harness cannot change during it.
+
+### Comparing two campaigns
+
+The user changes the harness, runs the same scenarios again, and wants to know what the change did.
+`./HarnessEval compare` takes two campaigns, by default the last two, and prints:
+
+- **Something else that changed**, if any: the judge, a model, the workspace, a scenario or a
+  version. The difference may then not come from the harness.
+- **The successes of each scenario**, before and after, with the tokens per run:
+
+  | Change | When |
+  | --- | --- |
+  | `BETTER`, `WORSE` | Chance alone gives such a gap less than 5% of the time (Fisher's exact test) |
+  | `NOT ENOUGH RUNS` | The rates differ, but chance alone can explain it |
+  | `SAME RATE` | The rates are equal. This does not prove that the versions are equivalent |
+  | `NOT COMPARABLE` | The request of the scenario is not the same |
+
+- **The criteria** that were graded differently.
+- **The difference between the two copies** of the harness, line by line.
+
+With 4 runs on each side, only a change from 0 to 4 successes is clear. The comparison calls no
+model.
