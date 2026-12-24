@@ -43,10 +43,11 @@ HarnessEval/
 │   └── diagnose.py                 looks for the instruction behind a finding (not written yet)
 ├── guidelines/                     how to prepare an evaluation, and read its report
 ├── docs/development/               these documents
-├── CLAUDE.md                       how an agent runs the tool and explains the report
+├── CLAUDE.md                       the rules for an agent that works in this repository
 ├── .claude/skills/
 │   ├── populate-workspace/         fills in the project
-│   └── populate-scenarios/         fills in the scenarios
+│   ├── populate-scenarios/         fills in the scenarios
+│   └── run-harness-eval/           runs the tool, explains the report and compares
 └── .github/
     ├── tests/                      the tests, with a fake Claude Code that costs nothing
     └── workflows/                  runs the tests on Linux and macOS
@@ -89,15 +90,16 @@ starts again from the recorded run.
 
 ## The skills
 
-`populate-workspace` and `populate-scenarios` are only text. Each `SKILL.md` gives the steps, and
-refers to `guidelines/` for what makes a good workspace, a good scenario and a good rubric. Their
-descriptions say when to use them, and in which order. An automated test checks that the scenarios
-of the repository are valid.
+`populate-workspace`, `populate-scenarios` and `run-harness-eval` are only text. Each `SKILL.md`
+gives the steps, and refers to `guidelines/` for what makes a good workspace, a good scenario, a
+good rubric, and for reading a report. Their descriptions say when to use them, and in which order.
+An automated test checks that the scenarios of the repository are valid.
 
-The `CLAUDE.md` of the repository explains how to run the tool and read the report. A run cannot
-load it: the temporary folder is outside the clone, which is out of reach. The tests check it.
+The `CLAUDE.md` of the repository only gives the rules, and names the skill to use. A run cannot
+load it or the skills: the temporary folder is outside the clone, which is out of reach. The tests
+check it.
 
-The cost and the questions of `./HarnessEval run` remain when an agent starts it: `CLAUDE.md`
+The cost and the questions of `./HarnessEval run` remain when an agent starts it: the skill
 says to pass `--yes` only once the user has seen the cost and agreed.
 
 ## Launching Claude Code

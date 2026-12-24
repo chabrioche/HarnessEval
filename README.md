@@ -41,7 +41,8 @@ This runs the example: two small agents and a skill in `inputs/harness/`, in the
 4. Choose the number of runs and the models in `inputs/config.toml`.
 
 Claude Code can do most of steps 2 and 3 with you: open it in this folder, and use the skills
-`/populate-workspace`, then `/populate-scenarios`.
+`/populate-workspace`, then `/populate-scenarios`. It can also run everything for you and explain the
+report, with `/run-harness-eval`. It shows you the cost and waits for your agreement.
 
 The report is in `outputs/`, and the guidelines explain [how to read it](guidelines/reports.md). To
 grade the same runs again, for example after a change in a rubric, use `./HarnessEval judge`: it

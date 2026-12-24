@@ -1,4 +1,6 @@
 import re
+import subprocess
+import sys
 import unittest
 
 from harness_eval import ROOT
@@ -7,9 +9,9 @@ SKILLS = ROOT / ".claude/skills"
 
 
 class SkillsTest(unittest.TestCase):
-    def test_both_skills_are_there(self):
+    def test_the_skills_are_there(self):
         self.assertEqual(sorted(path.name for path in SKILLS.iterdir()),
-                         ["populate-scenarios", "populate-workspace"])
+                         ["populate-scenarios", "populate-workspace", "run-harness-eval"])
 
     def test_the_header_names_the_folder_and_says_when_to_use_the_skill(self):
         for path in SKILLS.glob("*/SKILL.md"):
@@ -17,9 +19,21 @@ class SkillsTest(unittest.TestCase):
             self.assertIn(f"\nname: {path.parent.name}\n", header)
             self.assertRegex(header, r"\ndescription: .*Use it when")
 
+    def test_the_commands_and_options_of_the_skills_exist(self):
+        done = [subprocess.run([sys.executable, str(ROOT / "HarnessEval"), command, "--help"],
+                               capture_output=True, text=True) for command in ("run", "judge", "compare", "check")]
+        known = "".join(item.stdout for item in done)
+        text = "".join(path.read_text() for path in SKILLS.glob("*/SKILL.md"))
+        for option in set(re.findall(r"(?<=[ `])--[a-z][a-z-]+(?=[ `])", text)) - {"--porcelain"}:
+            self.assertIn(option, known)
+        for command in set(re.findall(r"\./HarnessEval ([a-z]+)", text)):
+            self.assertIn(f"HarnessEval {command}", known)
+
     def test_the_links_lead_to_a_file(self):
         for path in SKILLS.glob("*/SKILL.md"):
             links = re.findall(r"\]\(([^)#]+)", path.read_text())
             self.assertTrue(links)
             for link in links:
+                if link.startswith("https://"):
+                    continue
                 self.assertTrue((path.parent / link).exists(), f"{path}: {link}")
