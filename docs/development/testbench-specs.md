@@ -125,6 +125,9 @@ The agent never changes `harness/` by itself, and never changes a rubric to get 
 A scenario is run several times. Each run is a new session in a new temporary folder, where the
 script copies `workspace/` and `harness/`.
 
+- **The user chooses the number of runs** per scenario, with `--runs`. Without it, the script asks
+  before starting, and shows what each number can prove and its estimated cost. There is no default:
+  with `--yes`, `--runs` is required.
 - **Claude Code only.** Other coding tools, such as OpenCode, come later.
 - **One model.** The user chooses it, and the other models are blocked, subagents included. A
   verdict holds for one model.
@@ -224,8 +227,9 @@ results/2026-12-24-1530/
 
 ## 8. Open questions
 
-1. **How many runs by default, and which target?** Proposal: 4 runs and 50% every day, 80% before an
-   important release. The [roadmap](roadmap.md#what-a-verdict-costs) gives the price of each target.
+1. **Which target by default?** The user chooses the number of runs, and the verdict compares the
+   success rate with a target. Proposal: 50%, which 4 successful runs can prove, and `--target` to
+   ask for more. The [roadmap](roadmap.md#what-a-verdict-costs) gives the price of each target.
 2. **How is consistency measured?** An agent that always fails is consistent, so the success rate is
    not enough. Proposal: for each criterion, the share of runs that got the most common grade.
 3. **When to stop early?** Looking at the results along the way makes the interval too optimistic.

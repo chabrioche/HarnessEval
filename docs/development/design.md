@@ -51,7 +51,7 @@ common trace, which leaves the door open to other coding tools later.
 
 ```mermaid
 flowchart TD
-  A["scenario.py<br/>validates the scenarios"] --> C["cost.py<br/>shows the estimate"]
+  A["scenario.py<br/>validates the scenarios"] --> C["cost.py<br/>asks for the number of runs<br/>and shows the estimate"]
   C --> D{User agrees?}
   D -->|no| X[Stop, nothing spent]
   D -->|yes| E["runner.py<br/>runs the agent"]
@@ -87,7 +87,7 @@ scenario, a good rubric and a good workspace. An automated test checks that the 
 repository are valid.
 
 The estimate and the question of `./HarnessEval run` remain when an agent starts it: the skill says
-to pass `--yes` only once the user has seen the cost and agreed.
+to pass `--yes` only once the user has chosen the number of runs, seen the cost and agreed.
 
 ## Launching Claude Code
 

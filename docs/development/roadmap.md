@@ -44,7 +44,8 @@ model can use a different number.
 
 ## What a verdict costs
 
-The higher the target, the more runs it takes. This is the minimum to get `PASS` on one scenario
+The user chooses the number of runs. The higher the target, the more runs it takes: this is the
+minimum to get `PASS` on one scenario
 when every run succeeds:
 
 | Target | Runs | Agent tokens, about |
