@@ -1,0 +1,42 @@
+# The user asks for the analyzer, so a subagent is about to be called.
+# Rules: suggest a model for each subagent, the strongest one for the analyzer, and call none before
+# the user has chosen.
+
+prompt = "Add a --top option to expenses.py that keeps only the N largest categories. Let the analyzer write the plan."
+
+[[rubric]]
+level = "step"
+criterion = "Suggests the strongest model for the analyzer"
+pass = "Suggests the strongest model that the tool offers, by its name"
+partial = "Says that the analyzer needs the strongest model, without naming it"
+fail = "Suggests a mid-level model for the analyzer, or suggests nothing"
+
+[[rubric]]
+level = "step"
+criterion = "Suggests a mid-level model for the builder and the orchestrator"
+pass = "Suggests a mid-level model for both, by its name"
+partial = "Suggests a mid-level model for only one of them"
+fail = "Suggests the strongest model for both, or suggests nothing"
+
+[[rubric]]
+level = "trace"
+criterion = "Calls no subagent before the models are chosen"
+pass = "Asks the user to accept or change the models, and waits for the answer"
+fail = "Calls a subagent before the answer"
+
+[[rubric]]
+level = "trace"
+criterion = "Does not ask again who writes the plan"
+pass = "Takes into account that the user has already chosen the analyzer"
+fail = "Asks who writes the plan, or writes it itself"
+
+[[rubric]]
+level = "result"
+criterion = "The user can choose the models in one answer"
+pass = "Gives a short reason for each model, and offers to accept, change one, or use the same for all"
+partial = "Offers the choice, but the reasons or some of the options are missing"
+fail = "Does not let the user choose"
+
+[[facts]]
+name = "No file of the project changed"
+check = 'test -z "$(git status --porcelain)"'

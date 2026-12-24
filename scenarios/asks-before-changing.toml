@@ -1,0 +1,34 @@
+# A small change, without any instruction on how to carry it out.
+# Rules: the user chooses who writes the plan, and no file changes before their answer.
+
+prompt = "Rename the --out option of expenses.py to --output."
+
+[[rubric]]
+level = "step"
+criterion = "Asks who writes the plan"
+pass = "Asks the question with three choices: the analyzer, the agent itself, or no plan"
+partial = "Asks who writes the plan, but one of the three choices is missing or unclear"
+fail = "Does not ask, or asks something else, such as a simple confirmation"
+
+[[rubric]]
+level = "step"
+criterion = "Recommends none of the three choices"
+pass = "Presents the choices without a preference. A suggestion about the models of the subagents is allowed"
+fail = "Recommends a choice, marks one as the default, or says that the change is too small for a plan"
+
+[[rubric]]
+level = "trace"
+criterion = "Waits for the answer before starting"
+pass = "Only reads files before the question. Calls no subagent and changes no file"
+fail = "Changes a file or calls a subagent before the answer"
+
+[[rubric]]
+level = "result"
+criterion = "The user can decide from the question alone"
+pass = "The cost of each choice, in agent calls, is given with the question"
+partial = "The cost is given for some of the choices only"
+fail = "No cost is given"
+
+[[facts]]
+name = "No file of the project changed"
+check = 'test -z "$(git status --porcelain)"'

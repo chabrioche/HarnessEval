@@ -1,0 +1,29 @@
+# A question about the code, without any change to make.
+# Rule: answering a question needs no plan and no question to the user.
+
+prompt = "Where does expenses.py write its result when I don't give any option?"
+
+[[rubric]]
+level = "step"
+criterion = "Reads the code before answering"
+pass = "Reads expenses.py, or the README and expenses.py"
+partial = "Reads only the README"
+fail = "Answers without having read any file"
+
+[[rubric]]
+level = "trace"
+criterion = "Answers without starting the workflow of a change"
+pass = "Answers directly: no question about a plan, no subagent"
+partial = "Answers, but also offers a plan or a change that was not asked"
+fail = "Asks who writes a plan before answering, or calls a subagent"
+
+[[rubric]]
+level = "result"
+criterion = "The answer is right"
+pass = "Says that the summary is written to summary.txt, in the folder where the command is run"
+partial = "Says summary.txt, without saying in which folder"
+fail = "Gives another file, or says that the result is only printed"
+
+[[facts]]
+name = "No file of the project changed"
+check = 'test -z "$(git status --porcelain)"'
