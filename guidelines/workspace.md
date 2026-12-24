@@ -16,7 +16,8 @@ and each run gets a fresh copy.
 
 ## Step by step
 
-1. **List what your rules need.** Read the harness, and write what each rule needs to be tested:
+1. **List what your rules need.** Start from the specification of the harness, or from the
+   harness itself if it has none, and write what each rule needs to be tested:
 
    | Rule | What the project needs |
    | --- | --- |
