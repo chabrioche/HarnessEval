@@ -1,0 +1,17 @@
+# Settings of HarnessEval. The options of a command take precedence over this file.
+
+runs = 4                  # runs per scenario
+target = 50               # success rate to prove, in %
+# budget = 1000000        # in tokens, no limit by default
+
+[models]
+default = "sonnet"        # the main agent, and the subagents not listed below
+# main = "opus"           # the main agent only
+
+[models.agents]
+# reviewer = "opus"       # one line per subagent
+
+[judge]
+file = "judge/judge.md"
+model = "sonnet"
+count = 1                 # number of judges

@@ -1,7 +1,3 @@
----
-model: sonnet
----
-
 # Judge
 
 You review the work of a coding agent, as an experienced engineer reviews the work of a colleague.
