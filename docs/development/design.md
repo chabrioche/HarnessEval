@@ -30,6 +30,11 @@ agentic-testbench/
 │   ├── report.py               writes results.json, then report.md
 │   ├── cost.py                 estimates the cost and follows the budget
 │   └── diagnose.py             looks for the instruction behind a finding
+├── .claude-plugin/             makes the skill installable in Claude Code
+├── skills/
+│   └── tools-for-scenarios/
+│       ├── SKILL.md            how to write a good scenario, step by step
+│       └── references/         the format of a scenario, and examples of rubrics
 ├── tests/
 │   ├── fake_claude.py          stands in for Claude Code, and costs nothing
 │   └── test_*.py               one file per module
@@ -47,6 +52,34 @@ later means adding a file next to it, not changing the others.
 | `facts.py` | `check_facts(scenario, workdir) -> list[Fact]` |
 | `judge.py` | `grade(scenario, run, facts) -> list[Grade]` |
 | `stats.py` | `verdict(successes, runs, target) -> Verdict` |
+
+## Writing the scenarios
+
+The skill `tools-for-scenarios` runs in the user's own session, with the agent and the model they
+already use. The Python code calls no model for it.
+
+```mermaid
+flowchart LR
+  A[Instructions<br/>of the harness] --> S[Agent with<br/>the skill]
+  U[What the user<br/>expects] --> S
+  S --> L{User picks<br/>scenarios}
+  L --> W[Writes<br/>the files]
+  W --> C[HarnessEval check]
+  C -->|errors| W
+  C -->|valid| R{User reviews<br/>the rubric}
+  R -->|to change| W
+  R -->|approved| E[Ready to run]
+```
+
+`SKILL.md` mostly explains what makes a scenario useful:
+
+- the request sounds like a real one, and does not reveal what is tested;
+- each criterion can be graded from the trace or the files, and covers one thing;
+- the grades describe what the agent does, not an opinion such as "good quality";
+- what a script can check is a fact, not a criterion.
+
+The format is described in `references/`, and an automated test checks that its examples are valid
+scenarios. The skill cannot fall behind the code without a test failing.
 
 ## What happens during `HarnessEval run`
 
@@ -134,4 +167,5 @@ grades well: this takes the real runs planned in the [roadmap](roadmap.md).
 | Without a container, a scenario with a shell acts on the user's machine | No shell by default, and a clear warning in the README |
 | Claude Code changes its options or its output format | Everything is in `claude.py`, and the version is recorded with the results |
 | The agent writes a text that gives orders to the judge | The judge has no tools, the text is marked as material to grade, and a test covers this case |
+| The agent writes a rubric that is too easy, or that only repeats its instructions | The user reviews the rubric, and the skill asks what they expect besides the written rules |
 | The trace reveals private data | `runs/` stays out of version control (to be confirmed) |

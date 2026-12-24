@@ -15,10 +15,11 @@ Each step is one pull request or one trial, and starts when the previous one is 
 | 1. Scenarios and runs | `HarnessEval check` and `HarnessEval run`, with recorded traces | 0 | In progress |
 | 2. Judge, verdict and report | Grades with evidence, `results.json` and `report.md` | 0 | To do |
 | 3. Budget, new grading and diagnosis | Cost estimate and budget, `HarnessEval judge` and `HarnessEval diagnose` | 0 | To do |
-| 4. First real run | Proof that the whole chain works with Claude Code | about 44,000, plus the judge | To do |
-| 5. The removed rule | Proof that the testbench finds a defect | about 350,000, plus the judge | To do |
+| 4. Scenario skill | An agent writes the scenarios, and the user reviews them | 0 to develop; trying it uses one session, not measured yet | To do |
+| 5. First real run | Proof that the whole chain works with Claude Code | about 44,000, plus the judge | To do |
+| 6. The removed rule | Proof that the testbench finds a defect | about 350,000, plus the judge | To do |
 
-Steps 1 to 3 are developed with a fake Claude Code that replays recorded answers. No real run starts
+Steps 1 to 4 are developed with a fake Claude Code that replays recorded answers. No real run starts
 without an estimate and an explicit agreement.
 
 The estimates assume about 44,000 tokens per agent run, the average of 12 runs of one harness on
@@ -57,12 +58,23 @@ Covers [Cost](testbench-specs.md#cost), and the diagnosis in [Outputs](testbench
 
 Done when: no model is called without an agreement, and a new grading never runs the agent.
 
-### 4. First real run
+### 4. Scenario skill
 
-One scenario, one run, on a real harness. The recorded trace also replaces the made-up data of the
+Covers [Writing scenarios with an agent](testbench-specs.md#writing-scenarios-with-an-agent).
+
+- Write the skill `tools-for-scenarios` and its reference of the format.
+- Make it installable in Claude Code.
+- Try it on a real harness, with the user's agreement.
+
+Done when: the examples of the skill pass `HarnessEval check` in the automated tests, and the skill
+has written a scenario that the user accepts.
+
+### 5. First real run
+
+One scenario written with the skill, one run, on a real harness. The recorded trace also replaces the made-up data of the
 fake Claude Code.
 
-### 5. The removed rule
+### 6. The removed rule
 
 The same scenario, 4 runs with the complete harness and 4 runs without one of its rules.
 

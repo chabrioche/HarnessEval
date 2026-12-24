@@ -52,7 +52,8 @@ The command line follows the same steps:
 
 ## 4. Scenario and rubric
 
-A scenario is one TOML file: a request, a starting folder, a rubric, and the facts to check.
+A scenario is one TOML file: a request, a starting folder, a rubric, and the facts to check. In
+practice, an agent writes it and the user reviews it, so the format must first be easy to read.
 
 ```toml
 # scenarios/ask-first.toml
@@ -84,6 +85,21 @@ check = "git diff --exit-code tool.py"
 - `prompt`, `workspace` and at least one criterion are required. `partial` and `facts` are optional.
 - An invalid scenario is refused before any model is called: unknown field, empty rubric, unknown
   level, missing folder. The message names the file and the field.
+
+### Writing scenarios with an agent
+
+The testbench comes with a skill that teaches an agent to write scenarios.
+
+- The skill starts from the instructions of the harness under test, such as `AGENTS.md`, its
+  subagents and its skills, and from what the user expects or has seen go wrong.
+- It first proposes a short list of scenarios, each with the rule or the expectation it covers. The
+  user chooses which ones to write.
+- It then writes the whole scenario: the request, the starting folder, the rubric and the facts.
+- It checks its files with `HarnessEval check`, and corrects them until they are valid.
+- The user reviews the rubric before the first run: the agent proposes the criteria, the user decides
+  what good work is.
+- The skill never starts a run. It changes neither the harness under test nor an existing scenario,
+  unless the user asks for it.
 
 ## 5. Runs
 
