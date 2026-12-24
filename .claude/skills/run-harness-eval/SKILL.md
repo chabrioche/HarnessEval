@@ -17,6 +17,11 @@ alone.
 
 Run them from the root of the repository. `--help` lists the options.
 
+A session of Claude Code in the terminal of the user can start real runs. A session controlled
+remotely, from a phone or the web for example, cannot: Claude Code then refuses the changes of the
+tested agent. A local session of the desktop app was not tested. When these changes would be
+refused, the run stops before it spends anything.
+
 ## 1. Prepare
 
 1. Look at `inputs/harness/`, `inputs/workspace/` and `inputs/scenarios/`. The content of
@@ -99,7 +104,7 @@ run again. Never change a rubric or a scenario to get a better verdict.
 | `Not logged in` | The user runs `claude` in a terminal and signs in. Never look for a password or a key |
 | `Token limit reached` | Read the trace first: the agent may go round in circles. Otherwise, propose a higher `token_limit` |
 | `Time limit reached` | Same, with `time_limit` |
-| Claude Code would refuse every change of a file | Your session limits what it starts, for example when it is controlled remotely. Do not work around it: ask the user to run the command in their terminal |
+| Claude Code would refuse every change of a file | Your session is probably controlled remotely, which limits what it starts. Nothing was spent. Do not work around it: the user starts the command, or a session of Claude Code, in their own terminal |
 | The harness was not loaded | Check that the agents are in `inputs/harness/.claude/agents/`, each with a `name` |
 | Protected files changed | A file of the repository changed during the campaign. Find out whether it was you, the user or the agent |
 | The first run did not give the cost | The report says why this run does not count. Fix this, then start a new campaign |
