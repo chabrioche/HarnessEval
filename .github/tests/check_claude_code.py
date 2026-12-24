@@ -96,7 +96,7 @@ def main():
         env = {"PATH": os.environ["PATH"], "HOME": str(home), "NO_PROXY": "127.0.0.1",
                "ANTHROPIC_API_KEY": "no-real-key", "IS_SANDBOX": "1",
                "ANTHROPIC_BASE_URL": f"http://127.0.0.1:{server.server_port}"}
-        command = [sys.executable, str(clone / "HarnessEval"), "run", "answers-a-question", "--runs", "1", "--yes"]
+        command = [sys.executable, str(clone / "hwb"), "run", "answers-a-question", "--runs", "1", "--yes"]
         done = subprocess.run(command, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=300)
         print(done.stdout, done.stderr)
         results = next((clone / "outputs").iterdir())
@@ -104,7 +104,7 @@ def main():
         trace = [json.loads(line) for line in (results / run["folder"] / "trace.jsonl").read_text().splitlines()]
         changes = (results / run["folder"] / "changes.diff").read_text()
         seen = list(requests)
-        diagnosed = subprocess.run([sys.executable, str(clone / "HarnessEval"), "diagnose", "--yes"], env=env,
+        diagnosed = subprocess.run([sys.executable, str(clone / "hwb"), "diagnose", "--yes"], env=env,
                                    stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=300)
         print(diagnosed.stdout, diagnosed.stderr)
         diagnosis = json.loads((results / "results.json").read_text()).get("diagnosis", {})
@@ -140,7 +140,7 @@ def main():
         "each agent has its model": "sonnet" in str(run["models"].get("main")) and "opus" in str(run["models"].get("reviewer")),
         "the run ends at the question": trace[-1]["kind"] == "question" and "too-late" not in changes,
         "the agent is not told about a test": not any(
-            word in lower for word in ("harnesseval", "sandbox", "rubric", "non-interactive")),
+            word in lower for word in ("harnessworkbench", "harness workbench", "sandbox", "rubric", "non-interactive")),
         "the judge has no tool of its own": bool(judge) and {t["name"] for t in judge[0]["tools"]} <= {"StructuredOutput", "DeferredToolPlaceholder"},
         "a run stops at the token limit": "Token limit" in limited["reason"] and 2500 <= limited["tokens"] < 5000
         and run["tokens"] > 5000,

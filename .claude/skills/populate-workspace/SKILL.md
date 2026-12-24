@@ -1,6 +1,6 @@
 ---
 name: populate-workspace
-description: Fills in inputs/workspace/, the fictional project in which HarnessEval runs the agents. Use it when the user wants to test or evaluate their own harness and inputs/workspace/ is empty, does not suit their agents, or still contains the example, and when a scenario needs something that the project does not have. Comes before populate-scenarios.
+description: Fills in inputs/workspace/, the fictional project in which Harness Workbench runs the agents. Use it when the user wants to test or evaluate their own harness and inputs/workspace/ is empty, does not suit their agents, or still contains the example, and when a scenario needs something that the project does not have. Comes before populate-scenarios.
 ---
 
 # Fill in the workspace
@@ -52,7 +52,7 @@ Add a `.gitignore` for what the project generates. Otherwise, running its tests 
    copy=$(mktemp -d) && cp -R inputs/workspace/. "$copy" && cd "$copy"
    ```
 
-2. Run `./HarnessEval check` from the root of the repository.
+2. Run `./hwb check` from the root of the repository.
 3. If `inputs/scenarios/` contains scenarios, check that each one still makes sense in this project.
    List those that do not: the skill `populate-scenarios` rewrites them.
 

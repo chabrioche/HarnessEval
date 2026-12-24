@@ -1,6 +1,6 @@
 import unittest
 
-from harness_eval import report
+from harness_workbench import report
 
 
 class VerdictTest(unittest.TestCase):

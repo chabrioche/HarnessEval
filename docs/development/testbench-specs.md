@@ -1,4 +1,4 @@
-# HarnessEval: specification
+# Harness Workbench: specification
 
 ## 1. Why
 
@@ -17,13 +17,13 @@ An agent is probabilistic, so one good run proves little. Two questions need two
 3. Open Claude Code in the clone, and ask it to test your harness. Three [skills](#the-skills) of
    this repository teach it how to fill in `inputs/workspace/`, then `inputs/scenarios/`.
 4. Review the scenarios.
-5. Run `./HarnessEval run`, or let the agent do it, then read the report.
+5. Run `./hwb run`, or let the agent do it, then read the report.
 
 Everything can also be done by hand, without an agent.
 
 ```text
-HarnessEval/
-├── HarnessEval          the script
+harness-workbench/
+├── hwb                  the script
 ├── inputs/              everything that you can change
 │   ├── config.toml      the settings: number of runs, models, judge
 │   ├── harness/         your harness, as it would be in a project
@@ -49,12 +49,12 @@ is ignored.
 
 | Command | What it does | Calls a model |
 | --- | --- | --- |
-| `./HarnessEval check` | Validates the scenarios | No |
-| `./HarnessEval run` | Runs the agent, checks the facts, grades, and writes the report | Yes |
-| `./HarnessEval run --continue` | Finishes a campaign that was stopped, and keeps the runs already done | Yes |
-| `./HarnessEval judge` | Grades recorded runs again, without running the agent | Yes, the judge only |
-| `./HarnessEval compare` | Shows what changed between two campaigns: the harness, and the grades | No |
-| `./HarnessEval diagnose` | Looks for the instruction behind each finding | Yes, once |
+| `./hwb check` | Validates the scenarios | No |
+| `./hwb run` | Runs the agent, checks the facts, grades, and writes the report | Yes |
+| `./hwb run --continue` | Finishes a campaign that was stopped, and keeps the runs already done | Yes |
+| `./hwb judge` | Grades recorded runs again, without running the agent | Yes, the judge only |
+| `./hwb compare` | Shows what changed between two campaigns: the harness, and the grades | No |
+| `./hwb diagnose` | Looks for the instruction behind each finding | Yes, once |
 
 ### Settings
 
@@ -80,7 +80,7 @@ file = "judge/judge.md"
 model = "sonnet"
 count = 1                 # number of judges
 
-[diagnosis]               # only used by ./HarnessEval diagnose
+[diagnosis]               # only used by ./hwb diagnose
 file = "diagnosis/diagnosis.md"
 model = "sonnet"
 ```
@@ -156,9 +156,9 @@ In practice, an agent does most of the work. Three skills come with the clone:
   a small project where the rules of the harness matter.
 - **`populate-scenarios`** comes next. The agent asks the user what they expect or have seen go
   wrong, and proposes a short list of scenarios. The user chooses. The agent then writes them, until
-  `./HarnessEval check` accepts everything. The user reviews the rubric before the first run: the
-  agent proposes the criteria, the user decides what good work is.
-- **`run-harness-eval`** uses the tool for the user: it checks the setup, shows the cost, runs,
+  `./hwb check` accepts everything. The user reviews the rubric before the first run:
+  the agent proposes the criteria, the user decides what good work is.
+- **`run-harness-workbench`** uses the tool for the user: it checks the setup, shows the cost, runs,
   explains the report, compares two versions, and knows what to do when a command fails. It calls
   the two others when something is missing.
 
@@ -221,7 +221,7 @@ answers the first one, the judge answers the second one.
 - A skill counts as used when any agent calls it successfully, or when the request calls it by name.
 - The text of a skill is removed from the trace: the judge grades the work, not the instructions.
 - A skill uses the model of the agent that calls it. A model written in its file is ignored, and
-  `./HarnessEval check` says so.
+  `./hwb check` says so.
 - The report says in how many runs each skill was used.
 
 ### Judge
@@ -297,7 +297,7 @@ measures, and never estimates:
 - **Agreements.** `--yes` accepts the cost that is shown, and nothing more: when it was unknown, the
   script stops after the first runs, or asks if someone is there to answer. `--continue` then does
   the others. `--accept-any-cost` never asks, for a CI. Only the limits then stop the runs.
-- The same rules apply to `./HarnessEval judge`, where only the judge costs something.
+- The same rules apply to `./hwb judge`, where only the judge costs something.
 - The report gives the cost of the agent and the cost of the judge.
 
 ## 7. Outputs
@@ -329,9 +329,9 @@ outputs/2026-12-24-153000/
 
 ### Diagnosing a campaign
 
-`./HarnessEval diagnose` takes one campaign, by default the latest. A model compares its findings
-with the instructions of the harness that was tested, even if the user changed the harness since.
-For each finding, it gives one lead:
+`./hwb diagnose` takes one campaign, by default the latest. A model compares its
+findings with the instructions of the harness that was tested, even if the user changed the harness
+since. For each finding, it gives one lead:
 
 | Cause | What the lead contains |
 | --- | --- |
@@ -352,7 +352,7 @@ For each finding, it gives one lead:
 ### Comparing two campaigns
 
 The user changes the harness, runs the same scenarios again, and wants to know what the change did.
-`./HarnessEval compare` takes two campaigns, by default the last two, and prints:
+`./hwb compare` takes two campaigns, by default the last two, and prints:
 
 - **Something else that changed**, if any: the judge, a model, the workspace, a scenario or a
   version. The difference may then not come from the harness.

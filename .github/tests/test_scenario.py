@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from harness_eval import INPUTS, UserError, scenario
+from harness_workbench import INPUTS, UserError, scenario
 
 VALID = """
 prompt = "Do it."

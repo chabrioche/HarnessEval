@@ -9,7 +9,7 @@ from pathlib import Path
 from . import UserError
 
 # What a run must never change. The results are written by the script itself.
-PROTECTED = ("HarnessEval", "inputs", "src")
+PROTECTED = ("hwb", "inputs", "src")
 
 
 def hidden_paths(root):
@@ -51,7 +51,7 @@ def wrapper(paths):
 def check(root, paths):
     """Checks that the protection works on this machine."""
     if sys.platform not in ("darwin", "linux"):
-        raise UserError("HarnessEval works on macOS and Linux. On Windows, use WSL.")
+        raise UserError("Harness Workbench works on macOS and Linux. On Windows, use WSL.")
     tool = "sandbox-exec" if sys.platform == "darwin" else "bwrap"
     if not shutil.which(tool):
         raise UserError(f"`{tool}` is missing. On Linux, install the `bubblewrap` package.")

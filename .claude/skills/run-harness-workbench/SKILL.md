@@ -1,20 +1,20 @@
 ---
-name: run-harness-eval
-description: Uses HarnessEval for the user - checks the setup, runs the scenarios, explains the report, grades again and compares two versions of a harness. Use it when the user wants to test, evaluate or improve their agents, skills or harness with this repository, asks what a run costs or what a result means, or when a HarnessEval command fails.
+name: run-harness-workbench
+description: Uses Harness Workbench for the user - checks the setup, runs the scenarios, explains the report, grades again and compares two versions of a harness. Use it when the user wants to test, evaluate or improve their agents, skills or harness with this repository, asks what a run costs or what a result means, or when a Harness Workbench command fails.
 ---
 
-# Use HarnessEval
+# Use Harness Workbench
 
 The user talks to you, and you run the commands. Real runs spend their tokens: you never decide that
 alone.
 
 | Command | What it does | Spends tokens |
 | --- | --- | --- |
-| `./HarnessEval check` | Validates the settings, the scenarios and the setup | No |
-| `./HarnessEval run` | Runs the scenarios, grades them and writes the report | Yes |
-| `./HarnessEval judge` | Grades recorded runs again, without running the agent | Yes, the judge only |
-| `./HarnessEval diagnose` | Looks for the instruction behind each finding | Yes, one call |
-| `./HarnessEval compare` | Shows what changed between two campaigns | No |
+| `./hwb check` | Validates the settings, the scenarios and the setup | No |
+| `./hwb run` | Runs the scenarios, grades them and writes the report | Yes |
+| `./hwb judge` | Grades recorded runs again, without running the agent | Yes, the judge only |
+| `./hwb diagnose` | Looks for the instruction behind each finding | Yes, one call |
+| `./hwb compare` | Shows what changed between two campaigns | No |
 
 Run them from the root of the repository. `--help` lists the options.
 
@@ -32,13 +32,13 @@ refused, the run stops before it spends anything.
    the user wants to try the example or to test their own harness.
 3. If the project does not suit the harness, use the skill `populate-workspace`. If scenarios are
    missing, use `populate-scenarios`. The user reviews each new or changed rubric before a run.
-4. Run `./HarnessEval check`, and fix what it reports until it accepts everything. Ask before you
-   change anything in `inputs/harness/`.
+4. Run `./hwb check`, and fix what it reports until it accepts everything. Ask before
+   you change anything in `inputs/harness/`.
 
 ## 2. Agree on the cost
 
 1. Run the command that you plan to use, without `--yes`: for example
-   `./HarnessEval run asks-who-plans --runs 4`. It shows the cost and starts nothing. It ends
+   `./hwb run asks-who-plans --runs 4`. It shows the cost and starts nothing. It ends
    with code 2 and "Nothing was started", which is normal here.
 2. Tell the user the number of runs, the models, the cost and the maximum that is shown. Do not add
    an estimate of your own: when the cost is `unknown`, say so.
@@ -47,9 +47,9 @@ refused, the run stops before it spends anything.
 
 When a cost was unknown, `--yes` only starts one run of each of these scenarios, to measure it. The
 campaign then stops, and shows the cost of the others. This is a second expense: show it, and wait
-for a second yes. Then use `./HarnessEval run --continue --yes`: it does the other runs in the same
-campaign, without paying for the first ones again. Do not use the first command again, which starts
-from zero.
+for a second yes. Then use `./hwb run --continue --yes`: it does the other runs in the
+same campaign, without paying for the first ones again. Do not use the first command again, which
+starts from zero.
 
 For a first try, propose one scenario with `--runs 1`. It checks that everything works, and proves
 nothing about the agent.
@@ -62,9 +62,9 @@ it.
 - A campaign can take longer than one of your commands is allowed to. Start it in the background,
   and read its output from time to time.
 - Change no file of the repository until it ends: this stops it.
-- If it was interrupted, `./HarnessEval run --continue` shows the cost of what is left. It refuses
-  when the harness, the workspace, a scenario, the judge or a model changed since the start: tell
-  the user, who chooses between putting it back and a new campaign.
+- If it was interrupted, `./hwb run --continue` shows the cost of what is left. It
+  refuses when the harness, the workspace, a scenario, the judge or a model changed since the start:
+  tell the user, who chooses between putting it back and a new campaign.
 - Do not start it again because it seems slow or because the result is disappointing. Each start
   spends tokens.
 - Code 0 means that every scenario got `PASS`. Code 1 means that one did not, or that the campaign
@@ -85,25 +85,25 @@ shown at the end.
 
 ## 5. Improve and compare
 
-1. If the report has findings, you can propose `./HarnessEval diagnose`. It is a new expense, so
-   show its cost first, as in step 2. Its leads are hypotheses: check the passage and the evidence
-   before you repeat them. A lead can also say that the cause is not in the harness.
+1. If the report has findings, you can propose `./hwb diagnose`. It is a new expense,
+   so show its cost first, as in step 2. Its leads are hypotheses: check the passage and the
+   evidence before you repeat them. A lead can also say that the cause is not in the harness.
 2. Propose one change in the harness, with the finding that justifies it. Make it only after the
    user agreed.
 3. Run the same scenarios again, with the same settings. This is a new expense: go back to step 2.
-4. Run `./HarnessEval compare`. It takes the last two campaigns, or the two that you name. A
+4. Run `./hwb compare`. It takes the last two campaigns, or the two that you name. A
    campaign that was stopped is one of them, so name the two that you want.
 5. Say `BETTER` or `WORSE` only when it does. A gap that chance can explain is not an improvement.
 
-If a rubric was unclear, fix it with the user, then use `./HarnessEval judge`: the agent does not
-run again. Never change a rubric or a scenario to get a better verdict.
+If a rubric was unclear, fix it with the user, then use `./hwb judge`: the agent does
+not run again. Never change a rubric or a scenario to get a better verdict.
 
 ## When something fails
 
 | What you see | What to do |
 | --- | --- |
 | The `claude` command was not found | The desktop app is not enough: the user installs [Claude Code](https://code.claude.com/docs) for the terminal, and signs in |
-| Python 3.11 or later is needed | Look for a newer one, such as `python3.13`, and run `python3.13 HarnessEval check` |
+| Python 3.11 or later is needed | Look for a newer one, such as `python3.13`, and run `python3.13 hwb check` |
 | `bwrap` is missing, or cannot hide the folder | On Linux, the user installs `bubblewrap`. If it is there, your own commands may run in a sandbox that forbids it: ask the user to run the command in their terminal |
 | `sandbox-exec` cannot hide the folder | Same cause on macOS: ask the user to run the command in their terminal |
 | `Not logged in` | The user runs `claude` in a terminal and signs in. Never look for a password or a key |

@@ -18,8 +18,8 @@ order of the work is in the [roadmap](roadmap.md).
 ## Which file does what
 
 ```text
-HarnessEval/
-├── HarnessEval                     the script: checks the Python version, then calls cli.py
+harness-workbench/
+├── hwb                             the script: checks the Python version, then calls cli.py
 ├── inputs/
 │   ├── config.toml                 the settings, ready to use
 │   ├── harness/                    the harness to test, with an example: four agents and a skill
@@ -28,7 +28,7 @@ HarnessEval/
 │   ├── judge/judge.md              the default judge
 │   └── diagnosis/diagnosis.md      the default agent of the diagnosis
 ├── outputs/                        the reports (ignored by git)
-├── src/harness_eval/
+├── src/harness_workbench/
 │   ├── cli.py                      the commands and the questions to the user
 │   ├── config.py                   reads config.toml and the options of the command
 │   ├── scenario.py                 reads and validates a scenario
@@ -48,7 +48,7 @@ HarnessEval/
 ├── .claude/skills/
 │   ├── populate-workspace/         fills in the project
 │   ├── populate-scenarios/         fills in the scenarios
-│   └── run-harness-eval/           runs the tool, explains the report, diagnoses and compares
+│   └── run-harness-workbench/      runs the tool, explains the report, diagnoses and compares
 └── .github/
     ├── tests/                      the tests, with a fake Claude Code that costs nothing
     └── workflows/                  runs the tests on Linux and macOS
@@ -57,7 +57,7 @@ HarnessEval/
 Only `claude_code.py` knows the options and the output of Claude Code. The other files use the
 common trace, which leaves the door open to other coding tools later.
 
-## What happens during `./HarnessEval run`
+## What happens during `./hwb run`
 
 ```mermaid
 flowchart TD
@@ -87,21 +87,21 @@ For each run, `runner.py`:
 7. Checks that the harness was loaded, that each agent used the model assigned to it, and that no
    protected file changed.
 
-Each step writes its files before the next one starts. If the judge fails, `./HarnessEval judge`
-starts again from the recorded run.
+Each step writes its files before the next one starts. If the judge fails, `./hwb
+judge` starts again from the recorded run.
 
 ## The skills
 
-`populate-workspace`, `populate-scenarios` and `run-harness-eval` are only text. Each `SKILL.md`
-gives the steps, and refers to `guidelines/` for what makes a good workspace, a good scenario, a
-good rubric, and for reading a report. Their descriptions say when to use them, and in which order.
-An automated test checks that the scenarios of the repository are valid.
+`populate-workspace`, `populate-scenarios` and `run-harness-workbench` are only text. Each
+`SKILL.md` gives the steps, and refers to `guidelines/` for what makes a good workspace, a good
+scenario, a good rubric, and for reading a report. Their descriptions say when to use them, and in
+which order. An automated test checks that the scenarios of the repository are valid.
 
 The `CLAUDE.md` of the repository only gives the rules, and names the skill to use. A run cannot
 load it or the skills: the temporary folder is outside the clone, which is out of reach. The tests
 check it.
 
-The cost and the questions of `./HarnessEval run` remain when an agent starts it: the skill
+The cost and the questions of `./hwb run` remain when an agent starts it: the skill
 says to pass `--yes` only once the user has seen the cost and agreed.
 
 ## Launching Claude Code
@@ -118,10 +118,10 @@ says to pass `--yes` only once the user has seen the cost and agreed.
 | `--model`, and `availableModels` in `--settings` | Sets the model of the main agent, and blocks every model that is not assigned |
 | `--strict-mcp-config` | Leaves out the MCP servers |
 
-A session of Claude Code that starts HarnessEval can hold back the permission mode, for example a
-session that is controlled remotely. The first message of Claude Code gives the real mode, before
-any call to the model. If it is not `acceptEdits`, the run stops there and does not count.
-HarnessEval does not remove this limit.
+A session of Claude Code that starts Harness Workbench can hold back the permission mode, for
+example a session that is controlled remotely. The first message of Claude Code gives the real mode,
+before any call to the model. If it is not `acceptEdits`, the run stops there and does not count.
+Harness Workbench does not remove this limit.
 
 The model of each subagent is written in the `model` line of its file, in the copy only:
 `inputs/harness/` does not change. Claude Code then has two behaviors to watch:

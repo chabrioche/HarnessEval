@@ -114,8 +114,8 @@ clear enough, and the judge will hesitate too.
 ## 7. The run
 
 ```sh
-./HarnessEval check
-./HarnessEval run asks-who-plans --runs 1
+./hwb check
+./hwb run asks-who-plans --runs 1
 ```
 
 Start with one run. It proves nothing about the agent, but it tests the scenario. Read its trace and

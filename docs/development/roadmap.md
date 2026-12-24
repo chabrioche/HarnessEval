@@ -12,11 +12,11 @@ Each step is one pull request or one trial, and starts when the previous one is 
 
 | Step | What we get | Agent tokens |
 | --- | --- | --- |
-| 1. The whole chain | `./HarnessEval check`, `run` and `judge`: recorded runs, grades with evidence, verdict, report, cost and budget | 0 |
+| 1. The whole chain | `./hwb check`, `run` and `judge`: recorded runs, grades with evidence, verdict, report, cost and budget | 0 |
 | 2. The two skills | An agent fills in the project and the scenarios for a new harness | One session to try them, not measured yet |
 | 3. First real run | Proof that the whole chain works, with one run | 9,304, plus 3,841 for the judge (done) |
-| 4. The comparison | A copy of the harness in each campaign, and `./HarnessEval compare` | 0 |
-| 5. The diagnosis | `./HarnessEval diagnose`: the instruction that may cause each finding | 0 |
+| 4. The comparison | A copy of the harness in each campaign, and `./hwb compare` | 0 |
+| 5. The diagnosis | `./hwb diagnose`: the instruction that may cause each finding | 0 |
 | 6. The removed rule | Proof that the testbench finds a defect: 4 runs with the rule, 4 without | Unknown, the first run measures it |
 
 No real run starts without an explicit agreement. The cost of a scenario depends on the harness, the
@@ -57,7 +57,7 @@ when every run succeeds:
 | 80% | 16 |
 | 90% | 35 |
 
-Multiply by the cost of one run, which `./HarnessEval run` shows after the first one.
+Multiply by the cost of one run, which `./hwb run` shows after the first one.
 
 ## Later
 

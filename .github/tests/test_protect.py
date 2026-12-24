@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from harness_eval import protect
+from harness_workbench import protect
 
 
 class FingerprintTest(unittest.TestCase):

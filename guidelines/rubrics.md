@@ -80,7 +80,7 @@ After the first runs, read the traces and grade them yourself before you look at
 judge. Compare, criterion by criterion:
 
 - **You disagree, and the rubric is unclear:** rewrite the criterion, then grade the same runs again
-  with `./HarnessEval judge`. The agent does not run again.
+  with `./hwb judge`. The agent does not run again.
 - **You disagree, and the rubric is clear:** the judge is wrong. Try another model in `config.toml`,
   or more judges.
 - **You changed your mind when you saw the work:** this is normal, real work shows what you forgot.

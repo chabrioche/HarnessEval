@@ -1,6 +1,6 @@
 import unittest
 
-from harness_eval import claude_code
+from harness_workbench import claude_code
 
 
 class ModelLineTest(unittest.TestCase):

@@ -72,7 +72,12 @@ def summarize(runs, target):
 
 
 def read(folder):
-    return json.loads((folder / "results.json").read_text(encoding="utf-8"))
+    results = json.loads((folder / "results.json").read_text(encoding="utf-8"))
+    # The tool was called HarnessEval until version 0.1: its old campaigns can still be used.
+    versions = results["versions"]
+    if "harness_eval" in versions:
+        versions["harness_workbench"] = versions.pop("harness_eval")
+    return results
 
 
 def write(folder, results):

@@ -86,7 +86,7 @@ def other_changes(old, new, scenarios):
     changes = []
     for key, label in (("main_model", "the model of the main agent"), ("judge_model", "the model of the judge"),
                        ("judge_count", "the number of judges"), ("claude_code", "Claude Code"),
-                       ("harness_eval", "HarnessEval")):
+                       ("harness_workbench", "Harness Workbench")):
         if old[key] != new[key]:
             changes.append(f"{label}: {old[key]} → {new[key]}")
     for name, model in old["agent_models"].items():
