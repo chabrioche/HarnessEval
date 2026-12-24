@@ -28,7 +28,7 @@ install `bubblewrap`.
 git clone https://github.com/chabrioche/HarnessEval.git
 cd HarnessEval
 ./HarnessEval check # validates everything, without calling a model
-./HarnessEval run   # shows the estimated cost, asks for your agreement, then starts
+./HarnessEval run   # shows what is known of the cost, asks for your agreement, then starts
 ```
 
 This runs the example: two small agents and a skill in `inputs/harness/`, in the project of
@@ -62,8 +62,9 @@ can explain the difference. It calls no model.
 
 ## Before you start
 
-- **It uses your Claude account.** A run of an agent takes tens of thousands of tokens. Nothing
-  starts before you accept the estimate.
+- **It uses your Claude account.** Nobody can guess the cost of a new scenario, so its first run
+  measures it, and you are asked again before the others. A run is stopped at about 200,000 tokens:
+  change `token_limit` in `inputs/config.toml` if this is too much.
 - **There is no container.** Each run works in a temporary folder, and this repository is out of its
   reach. The rest of your machine is not: the commands listed in a scenario, and the hooks of the
   harness, have your rights there. So do the commands that a skill allows. Only test a harness that

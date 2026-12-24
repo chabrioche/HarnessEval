@@ -44,7 +44,7 @@ def project(inputs, agent_models, hidden):
         shutil.rmtree(base, ignore_errors=True)
 
 
-def run_once(inputs, scenario, settings, folder, wrap, hidden):
+def run_once(inputs, scenario, settings, folder, wrap, hidden, token_limit):
     """Runs the agent once, then checks the facts. Returns the record of the run."""
     folder.mkdir(parents=True)
     trace = []
@@ -59,7 +59,7 @@ def run_once(inputs, scenario, settings, folder, wrap, hidden):
 
         outcome = claude_code.run_agent(
             copy, scenario.prompt, scenario.commands, settings.main_model, settings.agent_models,
-            settings.time_limit * 60, wrap, hidden, record)
+            settings.time_limit * 60, wrap, hidden, record, token_limit)
         # The agent may have changed the settings of git: these commands are protected too.
         checks = facts.check(copy, scenario.facts, wrap)
         facts.run(GIT + ["add", "-A"], copy, wrap)
@@ -86,7 +86,7 @@ def run_once(inputs, scenario, settings, folder, wrap, hidden):
     }
 
 
-def grade(scenario, settings, folder, wrap, hidden):
+def grade(scenario, settings, folder, wrap, hidden, token_limit):
     """Has a recorded run graded, and returns what changes in its record."""
     trace = [json.loads(line) for line in (folder / "trace.jsonl").read_text(encoding="utf-8").splitlines()]
     measured = json.loads((folder / "facts.json").read_text(encoding="utf-8"))
@@ -102,7 +102,7 @@ def grade(scenario, settings, folder, wrap, hidden):
             lambda material: claude_code.ask_judge(
                 instructions, settings.judge_model, wrap, hidden, material),
             text, scenario.rubric, settings.judge_count,
-            facts.skill_grades(scenario, measured["measured"].get("skills_used", [])))
+            facts.skill_grades(scenario, measured["measured"].get("skills_used", [])), token_limit)
     _write(folder / "grades.json", {key: result[key] for key in ("status", "reason", "grades")})
     return {"status": result["status"], "reason": result["reason"], "grades": result["grades"],
             "judge_tokens": result["tokens"]}

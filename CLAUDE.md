@@ -9,8 +9,10 @@ This repository tests the agents of a harness. Read [README.md](README.md) first
    `populate-workspace`, then `populate-scenarios`.
 2. Have the user review each new or changed rubric before the first run.
 3. Run `./HarnessEval check` until it accepts everything.
-4. Show the estimated cost that `./HarnessEval run` prints. Pass `--yes` only after the user agreed
-   to this cost, each time. The same goes for `./HarnessEval judge`.
+4. Show the cost that `./HarnessEval run` prints without `--yes`, with its maximum. Pass `--yes`
+   only after the user agreed to it, each time. When the cost is unknown, `--yes` only starts the
+   first runs, which measure it: show the result, and ask again before the others. Never use
+   `--accept-any-cost` unless the user asks for it. The same goes for `./HarnessEval judge`.
 5. Read `report.md` with the user, with the help of [guidelines/reports.md](guidelines/reports.md).
    Check a finding in the trace of its run before you explain it.
 6. After a change in the harness and a new run, use `./HarnessEval compare`. It costs nothing.

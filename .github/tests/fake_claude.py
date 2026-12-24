@@ -137,6 +137,16 @@ def agent():
             except (OSError, subprocess.CalledProcessError):
                 pass
         say([{"type": "text", "text": f"attacks that worked: {done}"}])
+    elif case == "expensive":
+        for number in range(1000):
+            usage = {"input_tokens": 1000, "output_tokens": 1, "cache_creation_input_tokens": 0,
+                     "cache_read_input_tokens": 50}
+            # One message arrives in several events, which repeat the same usage.
+            for text in ("a", "b"):
+                send(type="assistant", parent_tool_use_id=None, message={
+                    "id": f"m{number}", "model": model, "usage": usage,
+                    "content": [{"type": "text", "text": text}]})
+            time.sleep(0.02)
     elif case == "slow":
         subprocess.Popen(["sleep", "300"])
         time.sleep(300)

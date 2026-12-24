@@ -63,7 +63,8 @@ need:
 runs = 4                  # runs per scenario
 target = 50               # success rate to prove, in %
 time_limit = 15           # minutes per run
-# budget = 1000000        # in tokens, no limit by default
+token_limit = 200000      # tokens per run: a run that goes over it is stopped
+# budget = 1000000        # tokens for the whole campaign, no limit by default
 
 [models]
 default = "sonnet"        # the main agent, and the subagents not listed below
@@ -152,8 +153,8 @@ In practice, an agent does most of the work. Two skills come with the clone:
 The skills stay short, and refer to `guidelines/`, which people can read too.
 
 The `CLAUDE.md` of the repository covers the rest: running the tool and explaining the report. The
-agent shows the estimated cost, and starts a run only after the user's agreement, each time. It
-never changes `inputs/harness/` by itself, and never changes a rubric to get a better verdict.
+agent shows what is known of the cost, and starts a run only after the user's agreement, each time.
+It never changes `inputs/harness/` by itself, and never changes a rubric to get a better verdict.
 Neither the tested agent nor the judge can load this file.
 
 ## 5. Runs
@@ -177,9 +178,9 @@ script copies `inputs/workspace/` and `inputs/harness/`.
 - **Protected files.** During a run, the whole clone is out of reach: the agent and the programs it
   starts can neither read nor change it. The script also compares its files before and after each
   run. If a file changed, it stops and lists it.
-- **Unusable runs.** Time limit reached, Claude Code signed out, harness not loaded, wrong model,
-  protected file changed: the setup is at fault. The run is reported, and never counted as a failure
-  of the agent.
+- **Unusable runs.** Time or token limit reached, Claude Code signed out, harness not loaded, wrong
+  model, protected file changed: the setup is at fault. The run is reported, and never counted as a
+  failure of the agent.
 - **Recorded runs.** Every run is recorded, so it can be graded again without paying for it again.
 - **When something is wrong.** After three unusable runs in a row, the script stops, because the
   setup needs the user.
@@ -261,10 +262,25 @@ and advises to rewrite the scenario when there are several.
 
 ### Cost
 
-- Before calling a model, the script shows the number of runs and the estimated cost, judge
-  included, and waits for the user's agreement.
-- The user can set a budget in tokens, which also makes sense with a subscription. The script does
-  not start a run that is expected to exceed it.
+Nobody can guess what a new scenario costs with a harness that never ran it. The script therefore
+measures, and never estimates:
+
+- **Unknown cost.** When a scenario never ran with these models, subagents included, the script says
+  that its cost is unknown. Its first run is the measure. The script then shows the cost of the
+  others, and asks again before it goes on.
+- **Known cost.** The script shows what the earlier runs cost, from the cheapest to the most
+  expensive, and what the planned runs cost at this price. If they only ran with another version of
+  the harness or of the workspace, it says so.
+- **A limit for each run.** `token_limit` stops a run that goes over it, judge included. The run is
+  unusable: neither a success nor a failure. The script shows the most that the runs can cost before
+  it asks. The limit is approximate, because the last answer of the model is only counted once
+  written.
+- **A budget for the campaign**, if the user sets one. The script refuses to start runs that can
+  exceed it.
+- **Agreements.** `--yes` accepts the cost that is shown, and nothing more: when it was unknown, the
+  script stops after the first runs, or asks if someone is there to answer. `--accept-any-cost`
+  never asks, for a CI. Only the limits then stop the runs.
+- The same rules apply to `./HarnessEval judge`, where only the judge costs something.
 - The report gives the cost of the agent and the cost of the judge.
 
 ## 7. Outputs

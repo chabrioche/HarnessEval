@@ -1,33 +1,63 @@
-"""Estimates the cost of a campaign, in tokens."""
+"""Says what earlier runs really cost, in tokens. A cost that was never measured is not guessed."""
 
 import json
-
-# The average of 12 earlier runs of one harness, on Opus.
-AGENT = 44_000
-# Not measured yet.
-JUDGE = 20_000
+from dataclasses import dataclass
 
 
-def per_run(results, settings):
-    """The expected tokens of one run and of one judge, and where the numbers come from.
+@dataclass(frozen=True)
+class Cost:
+    """The cheapest and the most expensive of the recorded runs."""
 
-    Uses the recorded runs with the same models when there are some.
-    """
-    agent, judge = [], []
-    for path in results.glob("*/results.json"):
+    low: int
+    high: int
+    runs: int
+    changed: bool = False  # only measured with another version of the harness or of the workspace
+
+
+def recorded(outputs):
+    """The earlier campaigns, without the files that cannot be read."""
+    campaigns = []
+    for path in sorted(outputs.glob("*/results.json")):
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
-            same = data["versions"]["main_model"] == settings.main_model
-            judged = data["versions"]["judge_model"] == settings.judge_model
-            for run in data["runs"]:
-                if same and run["status"] != "unusable" and run["tokens"]:
-                    agent.append(run["tokens"])
-                if judged and run["judge_tokens"]:
-                    judge.append(run["judge_tokens"] / data["versions"]["judge_count"])
-        except (OSError, ValueError, KeyError, TypeError):
+        except (OSError, ValueError):
             continue
-    return (
-        round(sum(agent) / len(agent)) if agent else AGENT,
-        round(sum(judge) / len(judge)) if judge else JUDGE,
-        "your earlier runs" if agent and judge else "rough figures, until you have your own runs",
-    )
+        if isinstance(data, dict) and {"versions", "prompts", "runs"} <= data.keys():
+            campaigns.append(data)
+    return campaigns
+
+
+def of_runs(campaigns, scenario, prompt, versions):
+    """What one run of a scenario cost, judge included, with these models. None if it is unknown."""
+    same, other = [], []
+    for data in campaigns:
+        old = data["versions"]
+        if data["prompts"].get(scenario) != prompt or any(
+                old[key] != versions[key] for key in ("main_model", "agent_models", "judge_model")):
+            continue
+        unchanged = all(old[key] == versions[key] for key in ("harness", "workspace"))
+        (same if unchanged else other).extend(
+            run["tokens"] + _judges(run, old, versions) for run in _complete(data, scenario) if run["tokens"])
+    return _cost(same) or _cost(other, changed=True)
+
+
+def of_judge(campaigns, scenario, versions):
+    """What grading one run of a scenario cost, with this model. None if it is unknown."""
+    return _cost([
+        _judges(run, data["versions"], versions)
+        for data in campaigns if data["versions"]["judge_model"] == versions["judge_model"]
+        for run in _complete(data, scenario)])
+
+
+def _complete(data, scenario):
+    # A run that was stopped, or not graded, did not show its whole cost.
+    return [run for run in data["runs"] if run["scenario"] == scenario and run["judge_tokens"]
+            and run["status"] not in ("unusable", "not graded")]
+
+
+def _judges(run, old, versions):
+    return round(run["judge_tokens"] / old["judge_count"] * versions["judge_count"])
+
+
+def _cost(tokens, changed=False):
+    return Cost(min(tokens), max(tokens), len(tokens), changed) if tokens else None

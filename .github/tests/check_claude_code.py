@@ -58,7 +58,7 @@ class Model(http.server.BaseHTTPRequestHandler):
             {"type": "message_start", "message": {
                 "id": f"msg_{len(requests)}", "type": "message", "role": "assistant",
                 "model": body.get("model"), "content": [], "stop_reason": None,
-                "usage": {"input_tokens": 1, "output_tokens": 1}}},
+                "usage": {"input_tokens": 1000, "output_tokens": 1}}},
             {"type": "content_block_start", "index": 0, "content_block": block},
             {"type": "content_block_delta", "index": 0, "delta": delta},
             {"type": "content_block_stop", "index": 0},
@@ -89,14 +89,19 @@ def main():
         env = {"PATH": os.environ["PATH"], "HOME": str(home), "NO_PROXY": "127.0.0.1",
                "ANTHROPIC_API_KEY": "no-real-key", "IS_SANDBOX": "1",
                "ANTHROPIC_BASE_URL": f"http://127.0.0.1:{server.server_port}"}
-        done = subprocess.run(
-            [sys.executable, str(clone / "HarnessEval"), "run", "answers-a-question", "--runs", "1", "--yes"],
-            env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=300)
+        command = [sys.executable, str(clone / "HarnessEval"), "run", "answers-a-question", "--runs", "1", "--yes"]
+        done = subprocess.run(command, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=300)
         print(done.stdout, done.stderr)
         results = next((clone / "outputs").iterdir())
         run = json.loads((results / "results.json").read_text())["runs"][0]
         trace = [json.loads(line) for line in (results / run["folder"] / "trace.jsonl").read_text().splitlines()]
         changes = (results / run["folder"] / "changes.diff").read_text()
+        seen = list(requests)
+        subprocess.run([*command, "--token-limit", "2500"], env=env, stdin=subprocess.DEVNULL,
+                       capture_output=True, timeout=300)
+        latest = max((clone / "outputs").iterdir())
+        limited = json.loads((latest / "results.json").read_text())["runs"][0]
+        requests[:] = seen
 
     if "--verbose" in sys.argv:
         for step in trace:
@@ -120,6 +125,8 @@ def main():
         "the agent is not told about a test": not any(
             word in lower for word in ("harnesseval", "sandbox", "rubric", "non-interactive")),
         "the judge has no tool of its own": bool(judge) and {t["name"] for t in judge[0]["tools"]} <= {"StructuredOutput", "DeferredToolPlaceholder"},
+        "a run stops at the token limit": "Token limit" in limited["reason"] and 2500 <= limited["tokens"] < 5000
+        and run["tokens"] > 5000,
         "the judge does not see the harness": "two agents help you" not in json.dumps(judge),
     }
     if "--verbose" in sys.argv:

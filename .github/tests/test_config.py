@@ -43,6 +43,9 @@ class ConfigTest(unittest.TestCase):
         settings = self.load()
         self.assertEqual((settings.runs, settings.target, settings.time_limit), (4, 50, 15))
         self.assertIsNone(settings.budget)
+        self.assertEqual(settings.token_limit, 200_000)
+        self.assertEqual(self.load("token_limit = 5000\n" + COMPLETE).token_limit, 5000)
+        self.assertEqual(self.load(token_limit=100).token_limit, 100)
         self.assertEqual((settings.judge_model, settings.judge_count), ("sonnet", 1))
         self.assertEqual(settings.judge_file, self.root / "judge/judge.md")
 

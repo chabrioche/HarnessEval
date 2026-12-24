@@ -73,9 +73,10 @@ class Progress:
             self.thread.join()
             self._erase()
 
-    def scenario(self, name, total):
+    def scenario(self, name, total, runs=()):
+        """Starts a scenario. `runs` are those that already happened."""
         with self.lock:
-            self.name, self.total, self.runs, self.doing = name, total, [], ""
+            self.name, self.total, self.runs, self.doing = name, total, list(runs), ""
 
     def step(self, doing):
         """Says what happens now, such as `the agent works`."""
@@ -89,6 +90,19 @@ class Progress:
         if not self.live:
             reason = f" ({clean(run['reason'])})" if run["reason"] else ""
             print(f"  {self.name} {run['number']}/{self.total}: {run['status']}{reason}", flush=True)
+
+    def measured(self):
+        """Leaves the line of the first run of a scenario, which says what it cost."""
+        with self.lock:
+            name, run = self.name, self.runs[-1]
+            self.name = ""
+            self._erase()
+            _, painted = _marks([run], 1)
+            tokens = f"{run['tokens'] + run['judge_tokens']:,} tokens"
+            reason = f"  {clean(run['reason'])}" if run["reason"] else ""
+            print(f"  {name:<{self.width}}  {painted}  {tokens}"
+                  + paint(cut(reason, columns() - 8 - self.width - len(tokens)) if self.live else "", YELLOW))
+            sys.stdout.flush()
 
     def scenario_done(self, summary):
         """Leaves the final line of the scenario, and the runs that do not count under it."""
@@ -145,6 +159,33 @@ def _marks(runs, total, current="·"):
     marks += [("·", DIM)] * (total - len(marks))
     space = " " if total <= 8 else ""
     return space.join(mark for mark, _ in marks), space.join(paint(*mark) for mark in marks)
+
+
+def costs(known, counts):
+    """What one run of each scenario cost so far, and what these runs should cost.
+
+    `known` gives the cost of each scenario, or None. `counts` gives how many runs are planned.
+    """
+    title("Cost, in tokens, cache reads excluded")
+    width = max(map(len, counts))
+    for name in counts:
+        cost = known[name]
+        if not cost:
+            print(f"  {name:<{width}}  {paint('unknown', YELLOW)}")
+            continue
+        source = f"from {plural(cost.runs, 'run')}{'*' if cost.changed else ''}"
+        print(f"  {name:<{width}}  {between(cost.low, cost.high)} per run, " + paint(source, DIM))
+    if all(known[name] for name in counts):
+        low, high = (sum(getattr(known[name], side) * count for name, count in counts.items())
+                     for side in ("low", "high"))
+        print(f"  {paint(f'{between(low, high)} tokens', BOLD)} for {plural(sum(counts.values()), 'run')}, "
+              "if they cost the same as before")
+    if any(known[name] and known[name].changed for name in counts):
+        print("  * with another version of the harness or workspace")
+
+
+def between(low, high):
+    return f"{low:,}" if low == high else f"{low:,} to {high:,}"
 
 
 def summary(data, report_path):
