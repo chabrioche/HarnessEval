@@ -14,8 +14,8 @@ An agent is probabilistic, so one good run proves little. Two questions need two
 
 1. Clone this repository.
 2. Put your harness in `inputs/harness/`, in the place of the example.
-3. Open Claude Code in the clone, and ask it to test your harness. Two [skills](#the-skills) of this
-   repository teach it how to fill in `inputs/workspace/`, then `inputs/scenarios/`.
+3. Open Claude Code in the clone, and ask it to test your harness. Three [skills](#the-skills) of
+   this repository teach it how to fill in `inputs/workspace/`, then `inputs/scenarios/`.
 4. Review the scenarios.
 5. Run `./HarnessEval run`, or let the agent do it, then read the report.
 
@@ -140,7 +140,7 @@ check = 'test -z "$(git status --porcelain)"'
 
 ### The skills
 
-In practice, an agent does most of the work. Two skills come with the clone:
+In practice, an agent does most of the work. Three skills come with the clone:
 
 - **`populate-workspace`** comes first, because the scenarios depend on the project. The agent reads
   `inputs/harness/`, asks the user what their agents work on, and fills in `inputs/workspace/` with
@@ -149,13 +149,16 @@ In practice, an agent does most of the work. Two skills come with the clone:
   wrong, and proposes a short list of scenarios. The user chooses. The agent then writes them, until
   `./HarnessEval check` accepts everything. The user reviews the rubric before the first run: the
   agent proposes the criteria, the user decides what good work is.
+- **`run-harness-eval`** uses the tool for the user: it checks the setup, shows the cost, runs,
+  explains the report, compares two versions, and knows what to do when a command fails. It calls
+  the two others when something is missing.
 
 The skills stay short, and refer to `guidelines/`, which people can read too.
 
-The `CLAUDE.md` of the repository covers the rest: running the tool and explaining the report. The
-agent shows what is known of the cost, and starts a run only after the user's agreement, each time.
-It never changes `inputs/harness/` by itself, and never changes a rubric to get a better verdict.
-Neither the tested agent nor the judge can load this file.
+The agent shows what is known of the cost, and starts a run only after the user's agreement, each
+time, including after a first run that measured it. It never changes `inputs/harness/` by itself,
+and never changes a rubric to get a better verdict. The `CLAUDE.md` of the repository repeats these
+rules. Neither the tested agent nor the judge can load this file or these skills.
 
 ## 5. Runs
 
