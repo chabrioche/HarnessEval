@@ -136,8 +136,10 @@ def environment(variables, folder, hidden):
 
 
 def run_agent(project, prompt, commands, main_model, agent_models, seconds, wrap, hidden, record,
-              token_limit=None):
+              token_limit=None, answers=()):
     """Runs the agent once in the project, and gives each step to `record`.
+
+    Each question of the agent gets the next one of `answers`. Without an answer left, it ends the run.
 
     The result contains `problem`, a text that is empty when the run is usable. The tokens of a run
     that was stopped are a minimum: Claude Code only gives the exact number at the end.
@@ -157,7 +159,7 @@ def run_agent(project, prompt, commands, main_model, agent_models, seconds, wrap
     if commands:
         command += ["--allowedTools"]
         command += [rule for text in commands for rule in (f"Bash({text})", f"Bash({text}:*)")]
-    session = _Session(main_model, agent_models, record, token_limit)
+    session = _Session(main_model, agent_models, record, token_limit, answers)
     with tempfile.TemporaryFile("w+") as errors:
         started = time.monotonic()
         process = subprocess.Popen(
@@ -165,8 +167,7 @@ def run_agent(project, prompt, commands, main_model, agent_models, seconds, wrap
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=errors,
             text=True, encoding="utf-8", start_new_session=True)
         try:
-            _send(process, {"type": "user", "parent_tool_use_id": None, "session_id": "",
-                            "message": {"role": "user", "content": prompt}})
+            _say(process, prompt)
             session.follow(process, started + seconds)
         finally:
             _stop(process)
@@ -178,6 +179,7 @@ def run_agent(project, prompt, commands, main_model, agent_models, seconds, wrap
     return {
         "problem": problem,
         "asked": session.asked,
+        "answers_given": session.answered,
         "seconds": round(time.monotonic() - started),
         "models": {name: sorted(models) for name, models in session.models.items()},
         "claude_code": session.version,
@@ -188,7 +190,8 @@ def run_agent(project, prompt, commands, main_model, agent_models, seconds, wrap
 class _Session:
     """Follows the messages of one session."""
 
-    def __init__(self, main_model, agent_models, record, token_limit=None):
+    def __init__(self, main_model, agent_models, record, token_limit=None, answers=()):
+        self.answers, self.answered = list(answers), 0
         self.token_limit = token_limit
         self.main_model, self.agent_models, self.record = main_model, agent_models, record
         self.problem, self.version = "", ""
@@ -225,6 +228,10 @@ class _Session:
             if self.problem:
                 return
             if event.get("type") == "result" and (self.asked or not self.background):
+                if not self.asked and "?" in str(event.get("result")) and (reply := self.next_answer()):
+                    # The agent asked in plain text, and waits for the next message.
+                    _say(process, reply)
+                    continue
                 self.finished = True
                 if self.asked:
                     # The end of a subagent in the background would wake up the agent.
@@ -344,16 +351,33 @@ class _Session:
         if self.token_limit and self.usage()["tokens"] >= self.token_limit and not self.problem:
             self.problem = f"Token limit reached: {self.token_limit:,}."
 
+    def next_answer(self):
+        """The next answer of the scenario, or None."""
+        if self.answered == len(self.answers):
+            return None
+        reply = self.answers[self.answered]
+        self.answered += 1
+        self.step("user", "answer", text=reply)
+        return reply
+
     def answer(self, event, process):
         """Answers in the place of the user."""
         request = event.get("request", {})
         if request.get("subtype") != "can_use_tool":
             response = {"subtype": "error", "error": "Not supported"}
         elif request.get("tool_name") in QUESTIONS:
-            self.step("main", "question", tool=request["tool_name"], input=request.get("input"))
-            self.asked = True
-            response = {"subtype": "success", "response": {
-                "behavior": "deny", "message": "Wait.", "interrupt": True}}
+            given = request.get("input") or {}
+            self.step("main", "question", tool=request["tool_name"], input=given)
+            # A plan is approved or not: a text cannot say it, so this always ends the run.
+            reply = self.next_answer() if request["tool_name"] == "AskUserQuestion" else None
+            if reply is None:
+                self.asked = True
+                decision = {"behavior": "deny", "message": "Wait.", "interrupt": True}
+            else:
+                # One call can hold several questions: the same answer goes to each of them.
+                replies = {item["question"]: reply for item in given.get("questions", [])}
+                decision = {"behavior": "allow", "updatedInput": {**given, "answers": replies}}
+            response = {"subtype": "success", "response": decision}
         elif request.get("tool_name") == "Skill":
             # Claude Code asks for a skill that allows commands. It belongs to the harness.
             response = {"subtype": "success", "response": {
@@ -363,6 +387,12 @@ class _Session:
                 "behavior": "deny", "message": "The user refused this. Continue without it."}}
         response["request_id"] = event.get("request_id")
         _send(process, {"type": "control_response", "response": response})
+
+
+def _say(process, text):
+    """Sends a message of the user."""
+    _send(process, {"type": "user", "parent_tool_use_id": None, "session_id": "",
+                    "message": {"role": "user", "content": text}})
 
 
 def _send(process, message):

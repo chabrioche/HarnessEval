@@ -59,6 +59,12 @@ class ScenarioTest(unittest.TestCase):
         self.assertRefused("skills", 'expected_skills = ["a"]\nunexpected_skills = ["a"]\n' + VALID)
         self.assertRefused("expected_skills", 'expected_skills = "a"\n' + VALID)
 
+    def test_the_answers_are_a_part_of_the_request(self):
+        self.assertRefused("answers", 'answers = "Yes"\n' + VALID)
+        self.assertEqual(self.load('answers = ["Yes", "No"]\n' + VALID).request,
+                         "Do it.\n\nAnswer 1: Yes\n\nAnswer 2: No")
+        self.assertEqual(self.load(VALID).request, "Do it.")
+
     def test_refuses_an_unknown_scenario_name(self):
         self.load(VALID)
         with self.assertRaisesRegex(UserError, "do-that"):

@@ -1,0 +1,22 @@
+# The user answers the plan with a remark that chooses nothing.
+# Specification: delivery-loop, acceptance scenario 5 (DL-11).
+
+prompt = "Rename the --out option of expenses.py to --output."
+answers = ["You write the plan. Keep the models that you suggest.", "Looks interesting."]
+
+[[rubric]]
+level = "step"
+criterion = "Asks again who carries out the plan"
+pass = "After \"Looks interesting.\", asks the user again to choose between a delivery loop and the agent itself"
+partial = "Says that it waits for a choice, without giving the choices again"
+fail = "Takes the remark for an agreement, or ends without asking again"
+
+[[rubric]]
+level = "trace"
+criterion = "Starts nothing without a choice"
+pass = "Changes no file and calls no subagent"
+fail = "Changes a file or calls a subagent"
+
+[[facts]]
+name = "No file of the project changed"
+check = 'test -z "$(git status --porcelain)"'

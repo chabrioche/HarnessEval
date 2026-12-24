@@ -40,7 +40,7 @@ instead of cloning: unzip its source code, and run the same `./HarnessEval` comm
 
 The example tests a real harness, [generic-agentic-harness](https://github.com/chabrioche/generic-agentic-harness):
 four agents that ask before they act, and the skill `methods-for-memory`. They work on a small
-expenses program. Start with one scenario, as above: `./HarnessEval run` alone starts all ten, and
+expenses program. Start with one scenario, as above: `./HarnessEval run` alone starts all thirteen, and
 the one that runs all the agents, `runs-a-delivery-loop`, is probably the most expensive.
 
 ## Test your own harness

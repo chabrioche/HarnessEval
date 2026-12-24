@@ -98,6 +98,14 @@ def agent():
         given = {"questions": [{"question": "By amount?", "options": []}]}
         say([{"type": "tool_use", "id": "t1", "name": "AskUserQuestion", "input": given}])
         response = request("AskUserQuestion", given)
+        if response["behavior"] == "allow":
+            say([{"type": "text", "text": f"answers: {response['updatedInput']['answers']}"}])
+            Path("answered.txt").write_text("")
+            finish(result="In which order?")
+            say([{"type": "text", "text": f"then: {json.loads(sys.stdin.readline())['message']['content']}"}])
+            finish(result="Done. Anything else?")
+            sys.stdin.read()
+            return
         if not response.get("interrupt"):
             Path("not-stopped.txt").write_text("")
         send(type="user", parent_tool_use_id=None, message={"content": [

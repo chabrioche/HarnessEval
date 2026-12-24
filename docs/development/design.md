@@ -80,8 +80,9 @@ For each run, `runner.py`:
    `settings.local.json` are left out. A file that contains the path of the clone is refused.
 3. Creates a git repository there, with one ordinary commit. It is the reference for `changes.diff`.
 4. Launches Claude Code, and records each step in `trace.jsonl` as it arrives.
-5. Answers in the place of the user: accepts the listed commands, refuses the others, and ends the
-   run at the first question.
+5. Answers in the place of the user: accepts the listed commands, refuses the others, and gives the
+   next of the `answers` of the scenario to each question. The run ends at the first question without
+   an answer, and at a request to approve a plan in plan mode.
 6. At the time limit, stops Claude Code and the programs it started.
 7. Checks that the harness was loaded, that each agent used the model assigned to it, and that no
    protected file changed.

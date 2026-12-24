@@ -87,6 +87,7 @@ def measure(trace, outcome, used):
         "subagents_called": [step["input"].get("subagent_type", "general-purpose")
                              for step in tools if step["tool"] in ("Agent", "Task")],
         "skills_used": used,
+        "answers_given": outcome["answers_given"],
         "ended_with_a_question": outcome["asked"],
         "seconds": outcome["seconds"],
         "tokens": outcome["tokens"],

@@ -20,7 +20,25 @@ shows each step.
    not need a judge.
 7. **Write the rubric** with the [rubric guidelines](rubrics.md).
 
-The run ends at the first question of the agent. Do not write a criterion about what comes after it.
+## Answer the questions of the agent
+
+The run ends at the first question of the agent, unless the scenario has an answer for it:
+
+```toml
+answers = [
+    "You write the plan. Keep the models that you suggest.",
+    "Do it yourself, and yes, open an activity for it.",
+]
+```
+
+- The first question gets the first answer, the second one gets the second, and so on. When none is
+  left, the next question ends the run. Do not write a criterion about what comes after it.
+- **Write answers that can be understood alone.** The agent can ask in another order, or ask several
+  things at once. "Yes" could then answer the wrong question.
+- **Answer only what the user would.** An answer that explains the rule gives it away.
+- If the agent asks in plain text, it gets the next answer when its message contains a question mark.
+- Each answer makes the run longer, so it costs more. Keep a scenario without `answers` when only the
+  first question matters.
 
 | Avoid | Prefer |
 | --- | --- |

@@ -140,6 +140,8 @@ check = 'test -z "$(git status --porcelain)"'
   without asking.
 - `expected_skills` and `unexpected_skills` name the skills of the harness that the agent must, or
   must not, use. A script grades them from the trace, as criteria of the `step` level.
+- `answers` lists what the user replies to the questions of the agent, in order. They are fixed texts,
+  not a model that plays the user: each run gets the same ones, and they cost nothing.
 - An invalid scenario is refused before any model is called. The message names the file and the
   field.
 
@@ -182,7 +184,8 @@ script copies `inputs/workspace/` and `inputs/harness/`.
   instructions, subagents or skills.
 - **A realistic situation.** An agent that knows it is being tested may behave better than usual.
   The folder looks like a normal project, the request never mentions a test, and the script answers
-  in the place of the user. In the first version, the run ends at the first question of the agent.
+  in the place of the user. It gives the answers written in the scenario, in order. The run
+  ends at the first question that has no answer left.
 - **Protected files.** During a run, the whole clone is out of reach: the agent and the programs it
   starts can neither read nor change it. The script also compares its files before and after each
   run. If a file changed, it stops and lists it.
