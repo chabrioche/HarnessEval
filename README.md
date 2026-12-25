@@ -28,7 +28,8 @@ criteria. You can use it to:
 - **Evaluate a harness that you already have.** Find what goes wrong, change one thing, and see
   whether it helped.
 - **Build a harness from a spec.** Write what you expect, turn it into scenarios, then add
-  instructions until they pass. It is test-driven development, for agents.
+  instructions until they pass. It is test-driven development, for agents. It also works for one agent
+  or one skill: ask yours to create it.
 
 ## How
 

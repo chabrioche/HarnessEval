@@ -431,6 +431,26 @@ class RunTest(unittest.TestCase):
         self.run_one()
         self.assertIn("+Read the code first.", self.command("compare").stdout)
 
+    def test_creates_an_agent_between_two_passes(self):
+        # What the skill agentic-test-driven-development says: the second pass has an unknown cost, and is compared with the first.
+        config = self.clone / "inputs/config.toml"
+        settings = config.read_text()
+        assigned = settings.replace("[models.agents]\n", '[models.agents]\nchecker = "claude-opus-5-6"\n')
+        self.assertNotEqual(assigned, settings)
+        config.write_text(assigned)
+        self.assertIn("`checker`, which is not a subagent", self.command("check").stderr)
+        config.write_text(settings)
+        self.run_one(judge="fail")
+        (self.clone / "inputs/harness/.claude/agents/checker.md").write_text(
+            "---\nname: checker\ndescription: Checks the totals.\n---\nCheck the totals.\n")
+        config.write_text(assigned)
+        self.assertEqual(self.command("check").returncode, 0)
+        self.assertIn("unknown", self.command("run", "answers-a-question").stdout)
+        self.run_one()
+        shown = self.command("compare").stdout
+        self.assertIn("+Check the totals.", shown)
+        self.assertNotIn("Something else than the harness changed", shown)
+
     def test_a_campaign_made_under_the_old_name_of_the_tool_still_works(self):
         self.command("run", "answers-a-question", "--runs", "2", "--yes", FAKE_JUDGE="fail")
         path = self.outputs()[0] / "results.json"
