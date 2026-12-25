@@ -3,7 +3,7 @@
 > Copy of the [original](https://github.com/chabrioche/generic-agentic-harness/blob/869ba955a1bb5f98a84ce1afd13f690708b717d3/docs/development/skills/specs/methods-for-memory-specs.md), which is the reference. The files it names are in that repository.
 
 Status: **approved** by the user on 2026-12-21, revised on 2026-12-22, then shortened; no rule
-changed.
+changed. MM-55 was added on 2026-12-25.
 
 The detail is in `skills/methods-for-memory/`. Ids are never reused: missing numbers were removed,
 and the next is MM-56. `PM-xx` ids come from the former `project-memory` specification; new rules
@@ -51,18 +51,18 @@ It fails, even if it works, when:
 - **MM-11**: In both parts, a line with a link or a path may pass 100 characters rather than lose
   its meaning.
 - **MM-12**: The skill adds a behaviour to the agent, so it is named `methods-for-memory`.
-- **MM-55**: Some things are never kept, even when they look useful: a secret, what the code already
-  shows, and a fact that the same part already holds. A guess never enters knowledge, but an activity
-  may hold it as an open question.
 - **MM-13**: The memory folder is `memory/`, or `agent-memory/` when `memory/` is used for something
   else. The names are fixed, so that the `description` can cite both.
 - **PM-15**: In both parts, no new section is added. The one exception is the knowledge index
   heading of a new nature.
 - **PM-16**: In both parts, a section holding only its hint is empty.
+- **MM-55**: Some things are never kept, even when they look useful: a secret, what the code already
+  shows, and a fact that the same part already holds. A guess never enters knowledge, but an activity
+  may hold it as an open question.
 
 Details: `SKILL.md`, "Locating the memory" and "Creating it"; `references/activities.md`, "Fixed
-formats"; `references/knowledge.md`, "Where an entry goes" and "Writing rules";
-`CONTRIBUTING.md`, "Skill format".
+formats" and "When and what to write"; `references/knowledge.md`, "Where an entry goes", "What
+goes in" and "Writing rules"; `CONTRIBUTING.md`, "Skill format".
 
 ### Loading
 
