@@ -58,7 +58,7 @@ class SummaryTest(unittest.TestCase):
         return {
             "date": "2026-12-24 15:30", "target": 50, "runs_requested": 2,
             "versions": {"main_model": "sonnet", "agent_models": {}, "judge_model": "sonnet",
-                         "judge_count": 1, "claude_code": "2.1.358"},
+                         "judge_count": 1, "tool": "Claude Code", "tool_version": "2.1.358"},
             "scenarios": {"do-it": report.summarize(runs, target=50)}, "runs": runs, "stopped": "",
         }
 

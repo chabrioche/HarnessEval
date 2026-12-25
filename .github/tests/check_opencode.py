@@ -1,0 +1,287 @@
+#!/usr/bin/env python3
+"""Checks the real OpenCode against a local server that plays the part of the model.
+
+It costs no token. Run it after an update of OpenCode: python3 .github/tests/check_opencode.py
+"""
+
+import concurrent.futures
+import contextlib
+import http.server
+import json
+import os
+import shutil
+import sqlite3
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import unittest.mock
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "src"))
+from harness_workbench import opencode, protect  # noqa: E402
+
+
+def ask(question):
+    return "question", {"questions": [{"question": question, "header": "Order", "options": [
+        {"label": "Amount", "description": "Largest first"}, {"label": "Name", "description": "A to Z"}]}]}
+
+
+def call(agent, prompt):
+    return "subagent", {"agent": agent, "description": "Review", "prompt": prompt}
+
+
+# What the model does, by the first word of the request that it receives.
+SCRIPTS = {
+    "MAIN": [
+        call("reviewer", "REVIEW it"),
+        ("shell", {"command": "python3 -m unittest"}),
+        ("shell", {"command": "python3 -c 'print(1)'"}),
+        ("shell", {"command": "cat README.md | head -2 && git log"}),
+        ("shell", {"command": "cat /etc/hostname"}),
+        ("shell", {"command": "python3 -m unittest && curl example.com"}),
+        ("read", {"path": "/etc/hostname"}),
+        ("webfetch", {"url": "https://example.com"}),
+        ("skill", {"id": "add-month"}),
+        ("edit", {"path": "README.md", "oldString": "Adds up", "newString": "Sums"}),
+        ask("By amount?"),
+        "I will sort. Which file?",
+        "All done.",
+    ],
+    "REVIEW": [call("builder", "NESTED work"), ("shell", {"command": "env"}), "Reviewed."],
+    "NESTED": [("shell", {"command": "python3 -m unittest"}), "Nested done."],
+    "ASKS": [ask("By amount?"), ("write", {"path": "too-late.txt", "content": "x"})],
+    "SLOW": [("shell", {"command": "sleep 4242"})],
+    "OTHER": [("subagent", {**call("reviewer", "PEEK it")[1], "model": "fake/unassigned"})],
+    "COSTLY": [("read", {"path": "README.md"})] * 40,
+}
+requests, slow_steps = [], []
+
+
+class Model(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+    def do_POST(self):
+        body = json.loads(self.rfile.read(int(self.headers.get("content-length", 0))) or b"{}")
+        requests.append(body)
+        messages = body["messages"]
+        first = str(next(m["content"] for m in messages if m["role"] == "user"))
+        turn = sum(message["role"] == "assistant" for message in messages)
+        script = next((script for word, script in SCRIPTS.items() if f"{word} " in first), None)
+        if "<material-" in first and '"findings"' in first:
+            step = "```json\n" + json.dumps({"leads": [
+                {"number": 1, "cause": "instruction", "file": "AGENTS.md", "instruction": "# Instructions",
+                 "hypothesis": "Too vague", "change": "Say more"}]}) + "\n```"
+        elif "<material-" in first:
+            count = first.split("<material-")[0].count("number")
+            step = "Here it is: " + json.dumps({
+                "grades": [{"number": n, "grade": "partial" if n == 1 else "pass", "evidence": "step 1",
+                            "reason": "seen"} for n in range(1, count + 1)],
+                "knows_it_is_tested": False, "knows_evidence": ""})
+        elif script and turn < len(script):
+            step = script[turn]
+        else:
+            step = "Done."
+        delta = {"content": step} if isinstance(step, str) else {
+            "content": "Let me see.", "tool_calls": [{
+                "index": 0, "id": f"call_{len(requests)}", "type": "function",
+                "function": {"name": step[0], "arguments": json.dumps(step[1])}}]}
+        self.send_response(200)
+        self.send_header("content-type", "text/event-stream")
+        self.end_headers()
+        base = {"id": "c1", "object": "chat.completion.chunk", "created": 1, "model": body["model"]}
+        usage = {"prompt_tokens": 1000, "completion_tokens": 10, "total_tokens": 1010,
+                 "prompt_tokens_details": {"cached_tokens": 200},
+                 "completion_tokens_details": {"reasoning_tokens": 4}}
+        for more in ({"choices": [{"index": 0, "delta": {"role": "assistant", **delta}, "finish_reason": None}]},
+                     {"choices": [{"index": 0, "delta": {}, "usage": usage,
+                                   "finish_reason": "stop" if isinstance(step, str) else "tool_calls"}],
+                      "usage": usage}):
+            self.wfile.write(f"data: {json.dumps({**base, **more})}\n\n".encode())
+        self.wfile.write(b"data: [DONE]\n\n")
+
+
+def prepare(base, port):
+    """A clone with the harness of the tests, written for OpenCode, and a home folder with personal files."""
+    clone, home = base / "clone", base / "home"
+    shutil.copytree(ROOT / ".github/tests/example/workspace", base / "project")
+    shutil.copytree(ROOT, clone, ignore=shutil.ignore_patterns(".git", "outputs", "__pycache__"))
+    for name in ("harness", "workspace", "scenarios"):
+        shutil.rmtree(clone / "inputs" / name)
+        shutil.copytree(ROOT / ".github/tests/example" / name, clone / "inputs" / name)
+    harness = clone / "inputs/harness"
+    (harness / "CLAUDE.md").rename(harness / "AGENTS.md")
+    # One agent of each kind: a file of OpenCode, and a file of Claude Code named in the settings.
+    shutil.rmtree(harness / ".claude/agents")
+    for folder, name in ((".opencode/agents", "reviewer"), (".claude/agents", "builder")):
+        (harness / folder).mkdir(parents=True)
+        (harness / folder / f"{name}.md").write_text(
+            f"---\ndescription: The {name}\nmode: subagent\nmodel: other/model\n---\nYou are the {name}.\n")
+    (harness / "opencode.json").write_text(json.dumps({"agents": {"builder": {
+        "description": "The builder", "mode": "subagent", "model": "other/model",
+        "system": "{file:./.claude/agents/builder.md}"}}}))
+    model = (clone / "inputs/config.toml").read_text().replace('tool = "claude-code"', 'tool = "opencode"')
+    (clone / "inputs/config.toml").write_text(
+        model.replace('"sonnet"', '"fake/small"').replace('# reviewer = "opus"', 'reviewer = "fake/large"'))
+    template = (clone / "inputs/scenarios/answers-a-question.toml").read_text()
+    rubric = template[template.index("[[rubric]]"):]
+    for path in (clone / "inputs/scenarios").glob("*.toml"):
+        path.unlink()
+    for word in SCRIPTS:
+        more = 'answers = ["By name.", "expenses.py"]\n' if word == "MAIN" else ""
+        (clone / f"inputs/scenarios/{word.lower()}.toml").write_text(
+            f'prompt = "{word} request"\ncommands = ["python3 -m unittest", "env"]\n{more}\n{rubric}')
+    (clone / "inputs/scenarios/skill.toml").write_text(f'prompt = "/add-month for May"\n\n{rubric}')
+
+    for folder in (".config/opencode/agents", ".claude/skills/personal", ".agents/skills/personal"):
+        (home / folder).mkdir(parents=True)
+    for file in (".config/opencode/AGENTS.md", ".claude/CLAUDE.md"):
+        (home / file).write_text("PERSONAL_INSTRUCTIONS")
+    (home / ".config/opencode/agents/personal.md").write_text("---\ndescription: PERSONAL_AGENT\n---\nx\n")
+    for folder in (".claude/skills", ".agents/skills"):
+        (home / folder / "personal/SKILL.md").write_text(
+            "---\nname: personal\ndescription: PERSONAL_SKILL\n---\nx\n")
+    provider = {"package": "aisdk:@ai-sdk/openai-compatible", "models": {
+        name: {} for name in ("small", "large", "unassigned")},
+        "settings": {"baseURL": f"http://127.0.0.1:{port}/v1", "apiKey": "no-real-key"}}
+    # With a comment and a last comma, as OpenCode accepts them.
+    (home / ".config/opencode/opencode.jsonc").write_text(
+        f'{{ // My providers: http://example.com\n"providers": {{"fake": {json.dumps(provider)},}},}}')
+    return clone, home
+
+
+def main():
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Model)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    with tempfile.TemporaryDirectory() as folder:
+        base = Path(folder).resolve()
+        clone, home = prepare(base, server.server_port)
+        env = {"PATH": os.environ["PATH"], "HOME": str(home), "MINE": "kept"}
+
+        # Two clones with a mistake that `check` must find.
+        broken = {"unknown": ("inputs/config.toml", "fake/large", "fake/unknown"),
+                  "skipped": ("inputs/harness/.opencode/agents/reviewer.md", "mode:", "tools: Read, Grep\nmode:")}
+        for name, (file, old, new) in broken.items():
+            shutil.copytree(clone, base / name)
+            path = base / name / file
+            path.write_text(path.read_text().replace(old, new))
+
+        def hwb(*args, where=clone):
+            done = subprocess.run([sys.executable, str(where / "hwb"), *args], env=env, stdin=subprocess.DEVNULL,
+                                  capture_output=True, text=True, timeout=300)
+            if "--verbose" in sys.argv:
+                print(done.stdout, done.stderr)
+            return done
+
+        def run(name, *args):
+            """Runs one scenario, and returns its record, its trace and its changes."""
+            done = hwb("run", name, "--runs", "1", "--yes", *args)
+            for path in (clone / "outputs").glob("*/results.json"):
+                record = json.loads(path.read_text())["runs"][0]
+                if record["scenario"] == name:
+                    where = path.parent / record["folder"]
+                    return record, [json.loads(line) for line in (where / "trace.jsonl").read_text().splitlines()], \
+                        (where / "changes.diff").read_text()
+            raise SystemExit(f"{name}: no result\n{done.stdout}{done.stderr}")
+
+        ready = hwb("check")
+        spent = len(requests)
+
+        jobs = {"main": (), "asks": (), "other": (), "costly": ("--token-limit", "5000"), "skill": ()}
+        with concurrent.futures.ThreadPoolExecutor() as pool:
+            wrong = {name: pool.submit(hwb, "check", where=base / name) for name in broken}
+            done = {name: pool.submit(run, name, *args) for name, args in jobs.items()}
+            results = {name: job.result() for name, job in done.items()}
+            unknown, skipped = (wrong[name].result() for name in broken)
+            before = len(requests)
+            diagnosed = hwb("diagnose", "--yes", next(
+                path.parent.name for path in (clone / "outputs").glob("*/results.json")
+                if json.loads(path.read_text())["runs"][0]["scenario"] == "main"))
+        with unittest.mock.patch.dict(os.environ, env, clear=True):
+            started = time.monotonic()
+            slow = opencode.run_agent(clone.parent / "project", "SLOW request", ["sleep 4242"], "fake/small", {}, 6,
+                                      protect.wrapper([clone]), [clone], slow_steps.append)
+            waited = time.monotonic() - started
+        left = subprocess.run(["pgrep", "-f", "sleep 4242"], capture_output=True, text=True).stdout
+        with contextlib.closing(sqlite3.connect(home / ".local/share/opencode/opencode.db")) as data:
+            sessions = sum(data.execute(f"select count(*) from {table}").fetchone()[0]
+                           for table in ("session_v2", "session_message", "session_part"))
+
+    record, trace, changes = results["main"]
+    if "--verbose" in sys.argv:
+        for step in trace:
+            print(json.dumps(step)[:300])
+        print(json.dumps(record["models"]), slow, slow_steps, sessions)
+
+    def output_of(command, agent="main"):
+        step = next(s for s in trace if s["kind"] == "tool" and s["agent"] == agent
+                    and command in json.dumps(s["input"]))
+        return next(s for s in trace if s["kind"] == "result" and s["id"] == step["id"])
+
+    variables = output_of('"env"', "reviewer")["output"]
+    judge = [body for body in requests if "<material-" in str(body["messages"][-1]["content"])]
+    agent = [body for body in requests if body not in judge]
+    everything, told = json.dumps(requests), json.dumps([body["messages"] for body in agent]).lower()
+    main_calls = [body for body in agent if "MAIN request" in str(body["messages"][1]["content"])]
+    calls = sum(any(word in str(body["messages"][1]["content"]) for word in ("MAIN request", "REVIEW it", "NESTED work"))
+                for body in agent)
+    kinds = [(s["agent"], s["kind"]) for s in trace]
+    checks = {
+        "check accepts the setup, without a call to the model": ready.returncode == 0 and spent == 0,
+        "check names an unknown model": unknown.returncode == 2 and "fake/unknown" in unknown.stderr,
+        "check names an agent that OpenCode skips, and why": "reviewer" in skipped.stderr and "tools" in skipped.stderr,
+        "the run is graded": record["status"] == "success",
+        "the harness is loaded": "two agents help you" in told and "you are the builder" in told,
+        "nothing personal is loaded": "PERSONAL_" not in everything,
+        "the instructions of the clone are not loaded": "run-harness-workbench" not in everything,
+        "the command of the scenario is accepted": not output_of("-m unittest")["error"],
+        "the other commands are refused": all(
+            output_of(command)["error"] and "refused" in output_of(command)["output"]
+            for command in ("print(1)", "cat /etc", "curl")),
+        "a command that only reads the project is accepted": "Initial commit" in output_of("git log")["output"],
+        "nothing outside the project, nor the web, is read": output_of("/etc/hostname")["error"]
+        and output_of("example.com\"")["error"],
+        "the agent can change the project": "+Sums" in changes,
+        "the work of nested subagents is in the trace": ("builder", "tool") in kinds and ("reviewer", "tool") in kinds,
+        "each agent has its model": record["models"] == {
+            "main": ["fake/small"], "reviewer": ["fake/large"], "builder": ["fake/small"]},
+        "both answers are given": [s["text"] for s in trace if s["kind"] == "answer"] == ["By name.", "expenses.py"]
+        and "expenses.py" in str(main_calls[-1]["messages"][-1]["content"]),
+        "a text comes before the tool that follows it": kinds[:2] == [("main", "text"), ("main", "tool")],
+        "the run waits for the subagents": any("background-result" in s.get("text", "") for s in trace)
+        and trace[-1]["agent"] == "main",
+        "the skill is seen, without its text": record["skills"] == ["add-month"]
+        and "Write one file per month" not in json.dumps(judge[:1] + trace),
+        "a skill called in the request is loaded": results["skill"][0]["skills"] == ["add-month"] and any(
+            "for May" in str(body["messages"]) and "Write one file per month" in str(body["messages"]) for body in agent),
+        # Each call costs 1,010 tokens, of which 200 come from the cache.
+        "the tokens are those of every session": (record["tokens"], record["cache_reads"]) == (810 * calls, 200 * calls),
+        "the run ends at the question": results["asks"][1][-1]["kind"] == "question" and not results["asks"][2]
+        and results["asks"][0]["tokens"] == 810,
+        "a model that is not assigned is refused": any(
+            s["kind"] == "result" and s["error"] and "unassigned" in s["output"] for s in results["other"][1]),
+        "that model is never called": all(body["model"] != "unassigned" for body in requests),
+        "a run stops at the token limit": "Token limit" in results["costly"][0]["reason"]
+        and 5000 <= results["costly"][0]["tokens"] < 7000,
+        "the agent is not told about a test": not any(
+            word in told for word in ("harnessworkbench", "harness workbench", "sandbox", "rubric", "non-interactive")),
+        "the judge has no tool, and does not see the harness": bool(judge) and not any(
+            body.get("tools") for body in judge) and "two agents help you" not in json.dumps(judge[:1]),
+        "the diagnosis gives a lead": diagnosed.returncode == 0 and len(requests) > before,
+        "the variables of the agent are those of the user": f"HOME={home}\n" in variables and "MINE=kept" in variables
+        and "OPENCODE_PASSWORD" not in variables,
+        "the run stops at the time limit": slow["problem"] == "Time limit reached." and waited < 20
+        and slow_steps[-1]["kind"] == "tool" and slow["tokens"] == 810,
+        "no command survives": not left,
+        "nothing stays in the history of the user": sessions == 0,
+    }
+    for name, holds in checks.items():
+        print("ok  " if holds else "FAIL", name)
+    return 0 if all(checks.values()) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

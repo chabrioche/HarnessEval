@@ -4,9 +4,10 @@ import json
 import secrets
 from pathlib import PurePosixPath
 
-from .claude_code import HARNESS_FILES
+from .tools import TOOLS
 
 ATTEMPTS = 2
+HARNESS_FILES = {name for tool in TOOLS.values() for name in tool.HARNESS_FILES}
 CAUSES = {
     "instruction": "an instruction causes it",
     "missing": "an instruction is missing",
@@ -30,7 +31,7 @@ Give one lead for each numbered finding:
   - `elsewhere`: the evidence points to something else than the harness.
 - `file`: the path of the file, as it is given. For `missing`, the file where the instruction
   belongs: one that is given, or a new one, which is `CLAUDE.md`, `AGENTS.md` or a Markdown file in
-  `.claude/`. The harness can be empty. Empty for `elsewhere`.
+  `.claude/` or `.opencode/`. The harness can be empty. Empty for `elsewhere`.
 - `instruction`: the passage of this file, copied exactly and as short as possible. Empty for
   `missing` and `elsewhere`.
 - `hypothesis`: in one or two sentences, how this explains the evidence.
@@ -62,9 +63,17 @@ SCHEMA = {
 
 
 def instructions(harness):
-    """The instructions of a harness: its Markdown files. The settings can contain secrets."""
-    return {path.relative_to(harness).as_posix(): path.read_text(encoding="utf-8", errors="replace")
-            for path in sorted(harness.rglob("*.md")) if path.is_file()}
+    """The instructions of a harness: its Markdown files. The settings can contain secrets.
+
+    The same text can be there for each coding tool: it is given, and paid, once.
+    """
+    found = {}
+    for path in sorted(harness.rglob("*.md")):
+        if path.is_file():
+            text = path.read_text(encoding="utf-8", errors="replace")
+            if text not in found.values():
+                found[path.relative_to(harness).as_posix()] = text
+    return found
 
 
 def material(findings, harness):

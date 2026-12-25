@@ -4,7 +4,7 @@ A skill can fail in two ways: the agent does not use it when it should, or it us
 is still wrong. These are two questions, and they need different scenarios.
 
 To test a skill alone, put it in `inputs/harness/.claude/skills/<name>/`. The harness can contain
-nothing else.
+nothing else. OpenCode reads this folder too.
 
 ## 1. Is it used at the right moment?
 

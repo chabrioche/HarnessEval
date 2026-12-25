@@ -3,13 +3,14 @@
 <p align="center">
   <a href="https://github.com/chabrioche/harness-workbench/actions/workflows/tests.yml?query=branch%3Amain"><img alt="Tests" src="https://github.com/chabrioche/harness-workbench/actions/workflows/tests.yml/badge.svg?branch=main"></a>
   <a href="https://code.claude.com/docs"><img alt="Made for Claude Code" src="https://img.shields.io/badge/made%20for-Claude%20Code-D97757?logo=claude&logoColor=white"></a>
+  <a href="https://opencode.ai/docs"><img alt="Made for OpenCode" src="https://img.shields.io/badge/made%20for-OpenCode-211E1E"></a>
   <a href="https://www.python.org/downloads/"><img alt="Python 3.11 or later" src="https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white"></a>
   <img alt="Runs on macOS and Linux" src="https://img.shields.io/badge/platform-macOS%20%7C%20Linux-59636E">
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-1A7F37"></a>
 </p>
 
 Harness Workbench is where you build and test your agents and your skills. It tells you what works,
-how often, and what to improve.
+how often, and what to improve. It works with Claude Code and OpenCode.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/run-dark.svg">
@@ -31,18 +32,19 @@ criteria. You can use it to:
 
 ## How
 
-You need [Claude Code](https://code.claude.com/docs) in your terminal, Python 3.11 or later, and git.
+You need [Claude Code](https://code.claude.com/docs) or [OpenCode](https://opencode.ai/docs) 2 in your
+terminal, Python 3.11 or later, and git.
 On Linux, also install `bubblewrap`.
 
 ```sh
 git clone https://github.com/chabrioche/harness-workbench.git
 cd harness-workbench
-claude
+claude   # or opencode
 ```
 
 You can also download the [latest release](https://github.com/chabrioche/harness-workbench/releases/latest).
 
-Then ask for what you want. Claude prepares the files with you, asks before it spends your tokens,
+Then ask for what you want. Your agent prepares the files with you, asks before it spends your tokens,
 and explains the report.
 
 <picture>
@@ -58,9 +60,11 @@ its scenarios, as an example. Replace them with yours in `inputs/`, or try them 
 ./hwb run answers-a-question --runs 1   # shows the cost first
 ```
 
+With OpenCode, first choose it and its models in `inputs/config.toml`.
+
 ## Good to know
 
-- **It uses your Claude account.** Nothing starts without your agreement. The cost of a new
+- **It uses your own account.** Nothing starts without your agreement. The cost of a new
   scenario is unknown until its first run, which is stopped at about 200,000 tokens.
 - **Only test a harness that you trust.** It runs on your machine, without a container.
 

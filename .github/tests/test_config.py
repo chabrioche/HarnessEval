@@ -59,6 +59,16 @@ class ConfigTest(unittest.TestCase):
         settings = self.load()
         self.assertEqual(settings.agent_models, {"builder": "sonnet", "reviewer": "opus"})
 
+    def test_each_tool_has_its_own_names_of_models(self):
+        text = 'tool = "opencode"\n' + COMPLETE
+        self.assertEqual(self.load().tool, "claude-code")
+        self.assertRefused("`models.default` is not a model of OpenCode: 'sonnet'", text)
+        for name in ("sonnet", "opus"):
+            text = text.replace(f'"{name}"', f'"anthropic/{name}"')
+        settings = self.load(text)
+        self.assertEqual((settings.tool, settings.judge_model), ("opencode", "anthropic/sonnet"))
+        self.assertRefused("`tool` must be one of claude-code, opencode", 'tool = "cursor"\n' + COMPLETE)
+
     def test_the_main_agent_gets_the_default_model(self):
         self.assertEqual(self.load().main_model, "sonnet")
 

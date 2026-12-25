@@ -11,7 +11,7 @@ order of the work is in the [roadmap](roadmap.md).
 | Python 3.11 or later, no library | Well suited to launching programs, and nothing else to install |
 | Scenarios and settings in TOML | Easy to read, and Python reads it without a library |
 | A temporary folder for each run | No container: the script copies the files and starts |
-| Claude Code as it is | The agent runs as it does for the user, with its subagents, skills and hooks |
+| Claude Code or OpenCode as it is | The agent runs as it does for the user, with its subagents, skills and hooks |
 | Everything in English | Code, documents, scenarios and messages, because the repository will be public |
 | Written from scratch | Building on Harbor would have meant containers; extending Caliper would have meant changing a tool made for skills |
 
@@ -34,7 +34,10 @@ harness-workbench/
 │   ├── scenario.py                 reads and validates a scenario
 │   ├── runner.py                   prepares the folder, runs the agent once, records the run
 │   ├── protect.py                  keeps the clone out of reach, and checks it
+│   ├── tools.py                    the coding tools that can be chosen
 │   ├── claude_code.py              launches Claude Code, answers it and reads its output
+│   ├── opencode.py                 does the same with OpenCode
+│   ├── shared.py                   what these two files have in common
 │   ├── facts.py                    runs the checks and measures the trace
 │   ├── judge.py                    has one run graded by the judge, and checks its answer
 │   ├── cost.py                     says what earlier runs really cost
@@ -54,8 +57,8 @@ harness-workbench/
     └── workflows/                  runs the tests on Linux and macOS
 ```
 
-Only `claude_code.py` knows the options and the output of Claude Code. The other files use the
-common trace, which leaves the door open to other coding tools later.
+Only `claude_code.py` and `opencode.py` know the options and the output of a coding tool. They have the
+same functions and write the same trace, so the other files work with both.
 
 ## What happens during `./hwb run`
 
@@ -79,11 +82,11 @@ For each run, `runner.py`:
    refused. Links are replaced by the files they point to, and personal files such as
    `settings.local.json` are left out. A file that contains the path of the clone is refused.
 3. Creates a git repository there, with one ordinary commit. It is the reference for `changes.diff`.
-4. Launches Claude Code, and records each step in `trace.jsonl` as it arrives.
+4. Launches the coding tool, and records each step in `trace.jsonl` as it arrives.
 5. Answers in the place of the user: accepts the listed commands, refuses the others, and gives the
    next of the `answers` of the scenario to each question. The run ends at the first question without
    an answer, and at a request to approve a plan in plan mode.
-6. At the time limit, stops Claude Code and the programs it started.
+6. At the time limit, stops the coding tool and the programs it started.
 7. Checks that the harness was loaded, that each agent used the model assigned to it, and that no
    protected file changed.
 
@@ -144,6 +147,38 @@ For the skills:
   make a run unusable. `check` reports a skill without a description.
 
 `--permission-prompts none` would be simpler, but it takes the question tool away from the agent.
+
+## Launching OpenCode
+
+`opencode run` refuses the questions of the agent, because nobody is there to answer. `opencode.py`
+therefore starts `opencode serve`, a private server that only this run uses, and plays the part of its
+client: it sends the request, follows the events and answers.
+
+| Need | How |
+| --- | --- |
+| Nothing personal | The server gets an empty home folder, so it finds none of the user's instructions, agents, skills, plugins or MCP servers. The account and the providers that the user added are kept |
+| The variables of the agent | Its commands get those of the user, with the real home folder |
+| The requests for approval | OpenCode allows everything by default. Commands, the web, and files outside the project must ask, and the script answers: it accepts the commands of the scenario, and those that only read the project |
+| The models | The providers and the models that are not assigned are disabled. The model of each subagent is written in the copy of its file, or of `opencode.json` |
+| The subagents | They always run in the background, each in its own session. The run ends when none is working and no message waits |
+| The cost | OpenCode gives the exact number of tokens of each session after each answer. A run can go over its limit by one answer |
+| The history of the user | The session is deleted at the end |
+
+The rules for the approvals come before those of the harness, so they never allow what an agent of the
+harness refuses. The harness can allow more for itself, as with the settings of Claude Code.
+
+Before anything is spent, `check` and `run` start this server and ask it which agents and models it
+loaded. OpenCode skips an agent whose header it cannot read, without a message on the screen: the script
+reads the reason in its log.
+
+The judge is an agent without tools, in an empty folder. OpenCode cannot impose a format on its answer,
+so the script asks for JSON, then checks it as usual.
+
+What differs from Claude Code:
+
+- A provider that needs a plugin of the user does not work, because their plugins are left out.
+- The MCP servers of the harness are loaded. With Claude Code, they are left out.
+- The server API of OpenCode is still experimental. `check_opencode.py` shows what an update breaks.
 
 ## Measuring the cost
 
@@ -247,7 +282,8 @@ PYTHONPATH=src python3 -m unittest discover .github/tests
 The automated tests replace Claude Code with a small program that replays recorded output. They run
 in CI on every pull request, and cost nothing. `.github/tests/check_claude_code.py` launches the
 real Claude Code against a local server that plays the part of the model, to check its options after
-an update, without any token.
+an update, without any token. `.github/tests/check_opencode.py` does the same with the real OpenCode,
+and also runs in CI, with the version written in its workflow.
 
 Neither proves that the judge grades well: this takes the real runs planned in the
 [roadmap](roadmap.md).
@@ -264,12 +300,16 @@ On Linux, with Claude Code 2.1.358, against such a local server:
 - Without protection, an accepted command deleted the original folder. With `bwrap`, the same
   commands failed, and the run went on normally.
 
+With OpenCode 2.6.7, `check_opencode.py` checks the same points, and those of the table above. No run
+with a real model was made with OpenCode yet.
+
 On macOS, the CI checks that a fake agent cannot read, change or delete the clone. The real Claude
 Code has not been tried there yet.
 
 ## What the agent can still notice
 
 - The path of the folder is that of a temporary folder.
+- OpenCode sets `OPENCODE` and `AI_AGENT` in the commands of the agent, as in every session.
 - Claude Code introduces the agent as "a Claude agent, built on Anthropic's Claude Agent SDK" when a
   program launches it.
 - If it looks for the clone, it finds an empty folder on Linux, and a refused access on macOS.

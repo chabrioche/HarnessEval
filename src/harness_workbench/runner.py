@@ -6,7 +6,8 @@ import tempfile
 from contextlib import contextmanager
 from pathlib import Path
 
-from . import UserError, claude_code, facts, judge
+from . import UserError, facts, judge
+from .tools import TOOLS
 
 GIT = ["git", "-c", "user.name=Developer", "-c", "user.email=developer@example.com",
        "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null", "-c", "core.fsmonitor=false",
@@ -14,7 +15,7 @@ GIT = ["git", "-c", "user.name=Developer", "-c", "user.email=developer@example.c
 
 
 @contextmanager
-def project(inputs, agent_models, hidden):
+def project(inputs, tool, agent_models, hidden):
     """A temporary project: a copy of workspace/ and of the harness, with one commit."""
     base = Path(tempfile.mkdtemp()).resolve()
     try:
@@ -27,10 +28,10 @@ def project(inputs, agent_models, hidden):
                 raise UserError(f"The folder inputs/{source.name}/ is missing.")
         ignored = shutil.ignore_patterns(".git", "__pycache__", ".DS_Store")
         shutil.copytree(workspace, folder, ignore=ignored)
-        for name in claude_code.HARNESS_FILES:
+        for name in tool.HARNESS_FILES:
             if (folder / name).exists() and (harness / name).exists():
                 raise UserError(f"{name} is in both workspace/ and harness/. Keep only one.")
-        claude_code.install_harness(harness, folder, agent_models)
+        tool.install_harness(harness, folder, agent_models)
         for path in folder.rglob("*"):
             if path.is_file() and any(str(h).encode() in path.read_bytes() for h in hidden):
                 raise UserError(f"{path.relative_to(folder)} contains the path of this clone. "
@@ -47,8 +48,8 @@ def project(inputs, agent_models, hidden):
 def run_once(inputs, scenario, settings, folder, wrap, hidden, token_limit):
     """Runs the agent once, then checks the facts. Returns the record of the run."""
     folder.mkdir(parents=True)
-    trace = []
-    with project(inputs, settings.agent_models, hidden) as copy, \
+    tool, trace = TOOLS[settings.tool], []
+    with project(inputs, tool, settings.agent_models, hidden) as copy, \
             open(folder / "trace.jsonl", "w", encoding="utf-8") as file:
         _, first = facts.run(GIT + ["rev-parse", "HEAD"], copy, list)
 
@@ -57,7 +58,7 @@ def run_once(inputs, scenario, settings, folder, wrap, hidden, token_limit):
             file.write(json.dumps(step, ensure_ascii=False) + "\n")
             file.flush()
 
-        outcome = claude_code.run_agent(
+        outcome = tool.run_agent(
             copy, scenario.prompt, scenario.commands, settings.main_model, settings.agent_models,
             settings.time_limit * 60, wrap, hidden, record, token_limit, scenario.answers)
         # The agent may have changed the settings of git: these commands are protected too.
@@ -66,11 +67,11 @@ def run_once(inputs, scenario, settings, folder, wrap, hidden, token_limit):
         _, changes = facts.run(GIT + ["diff", "--cached", "--no-ext-diff", first.strip()], copy, wrap)
     (folder / "changes.diff").write_text(changes, encoding="utf-8")
     known = {name: folder_name
-             for folder_name, skill in claude_code.skills(Path(inputs) / "harness").items()
+             for folder_name, skill in tool.skills(Path(inputs) / "harness").items()
              for name in (folder_name, skill["name"])}
-    used = facts.skills_used(trace, scenario.prompt, known)
+    used = facts.skills_used(trace, scenario.prompt, known, tool)
     _write(folder / "facts.json", {
-        "checks": checks, "measured": facts.measure(trace, outcome, used)})
+        "checks": checks, "measured": facts.measure(trace, outcome, used, tool)})
     return {
         "scenario": scenario.name,
         "status": "unusable" if outcome["problem"] else "",
@@ -81,7 +82,7 @@ def run_once(inputs, scenario, settings, folder, wrap, hidden, token_limit):
         "seconds": outcome["seconds"],
         "models": outcome["models"],
         "skills": [item["skill"] for item in used],
-        "claude_code": outcome["claude_code"],
+        "tool_version": outcome["tool_version"],
         "grades": [],
     }
 
@@ -99,7 +100,7 @@ def grade(scenario, settings, folder, wrap, hidden, token_limit):
     else:
         instructions = settings.judge_file.read_text(encoding="utf-8") + judge.FORMAT
         result = judge.grade(
-            lambda material: claude_code.ask_judge(
+            lambda material: TOOLS[settings.tool].ask_judge(
                 instructions, settings.judge_model, wrap, hidden, material),
             text, scenario.rubric, settings.judge_count,
             facts.skill_grades(scenario, measured["measured"].get("skills_used", [])), token_limit)

@@ -85,10 +85,13 @@ def other_changes(old, new, scenarios):
     """What changed besides the harness, between two campaigns."""
     changes = []
     for key, label in (("main_model", "the model of the main agent"), ("judge_model", "the model of the judge"),
-                       ("judge_count", "the number of judges"), ("claude_code", "Claude Code"),
+                       ("judge_count", "the number of judges"), 
                        ("harness_workbench", "Harness Workbench")):
         if old[key] != new[key]:
             changes.append(f"{label}: {old[key]} → {new[key]}")
+    before, after = (f"{versions['tool']} {versions['tool_version']}" for versions in (old, new))
+    if before != after:
+        changes.append(f"the coding tool: {before} → {after}")
     for name, model in old["agent_models"].items():
         # A subagent that was added or removed is a change of the harness.
         if new["agent_models"].get(name, model) != model:

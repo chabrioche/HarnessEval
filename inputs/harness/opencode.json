@@ -1,0 +1,17 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "agents": {
+    "analyzer": {
+      "mode": "subagent"
+    },
+    "builder": {
+      "mode": "subagent"
+    },
+    "helper": {
+      "mode": "subagent"
+    },
+    "orchestrator": {
+      "mode": "subagent"
+    }
+  }
+}

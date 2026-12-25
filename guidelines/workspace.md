@@ -11,7 +11,7 @@ and each run gets a fresh copy.
 - **Working.** Its tests pass before the agent starts. Otherwise, a failure says nothing.
 - **Self-contained.** No network, no account, no library to install.
 - **Without secrets.** The trace and the judge see its content.
-- **Without instructions for agents.** `CLAUDE.md`, `AGENTS.md` and `.claude/` come from
+- **Without instructions for agents.** `CLAUDE.md`, `AGENTS.md`, `.claude/` and `.opencode/` come from
   `inputs/harness/`.
 
 ## Step by step
