@@ -76,7 +76,8 @@ not for the next one. Look for the general case that it shows.
   those of the scenario.
 - The `model` of a skill is ignored: the skill uses the model of the agent that calls it.
 - The judge sees that a skill was used, but not its text. It grades the work, not the instructions.
-- `./hwb check` lists the skills that it found, and those without a description.
+- `./hwb check` lists the skills that it found, and those without a description. It
+  warns of a skill that the coding tool does not load.
 
 ## Sources
 

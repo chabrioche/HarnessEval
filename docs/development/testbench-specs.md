@@ -50,7 +50,7 @@ is ignored.
 
 | Command | What it does | Calls a model |
 | --- | --- | --- |
-| `./hwb check` | Validates the scenarios, and checks that the user is signed in | No |
+| `./hwb check` | Validates the scenarios, [checks the harness](#checking-the-harness) and that the user is signed in | No |
 | `./hwb run` | Runs the agent, checks the facts, grades, and writes the report | Yes |
 | `./hwb run --baseline` | Runs the same scenarios without the harness, to see what it brings | Yes |
 | `./hwb run --continue` | Finishes a campaign that was stopped, and keeps the runs already done | Yes |
@@ -100,6 +100,25 @@ be changed too.
 
 The options of a command, such as `--runs 16`, take precedence over this file. An unknown setting,
 model or subagent is refused before any model is called.
+
+### Checking the harness
+
+What can be checked for free is checked before a token is spent. `check` and `run` warn of:
+
+| Problem | With |
+| --- | --- |
+| A secret written in a file of the harness: its place and its kind are shown, never its value | Both tools |
+| A skill that the tool does not load | Both tools |
+| An agent of the harness that can run any command, because its permissions no longer ask | OpenCode |
+| A hook that downloads code and runs it | Claude Code |
+| A hook whose script is missing or not executable, or settings that are not valid JSON: nothing says so during a run | Claude Code |
+
+- These are warnings: the user decides. A subagent that the tool would not load is refused, because every
+  run would be unusable.
+- There are few checks, and each one is precise: a warning that is often wrong is soon ignored. No warning
+  does not mean that a harness is safe.
+- `permissions.allow` and `bypassPermissions` in the harness are not reported with Claude Code, because it
+  ignores them in the folder of a run.
 
 ## 3. Non-goals and failures
 

@@ -40,6 +40,11 @@ def field(head, name):
     return match[1].strip("\"'") if match else None
 
 
+def described(head):
+    """Whether the header has a description, on the same line or on the next one."""
+    return bool(re.search(r"^description:[ \t]*(?:\r?\n[ \t]+)?(?!(?:\"\"|'')[ \t\r]*$)\S", head, re.M))
+
+
 def set_model(text, model):
     head = header(text)
     lines = [line for line in head.splitlines() if not line.startswith("model:")]
@@ -57,7 +62,7 @@ def read_skills(folders):
             found[path.parent.name] = {
                 "name": field(head, "name") or path.parent.name,
                 "model": field(head, "model"),
-                "described": bool(field(head, "description")),
+                "described": described(head),
             }
     return found
 

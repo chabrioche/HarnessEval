@@ -10,8 +10,8 @@ from datetime import datetime
 from pathlib import Path
 
 from . import (
-    INPUTS, OUTPUTS, ROOT, UserError, __version__, card, compare, config, cost, diagnose, protect, report,
-    runner, scenario, terminal,
+    INPUTS, OUTPUTS, ROOT, UserError, __version__, card, compare, config, cost, diagnose, leaks, protect,
+    report, runner, scenario, terminal,
 )
 from .shared import PERSONAL_FILES
 from .tools import TOOLS
@@ -36,7 +36,7 @@ def _parser():
     parser = argparse.ArgumentParser(prog="hwb", description="Test the agents of a harness.")
     commands = parser.add_subparsers(required=True, metavar="command")
 
-    check = commands.add_parser("check", help="validate the settings, the scenarios and the setup")
+    check = commands.add_parser("check", help="validate the settings, the scenarios, the harness and the setup")
     check.set_defaults(action=_check)
 
     run = commands.add_parser("run", help="run the agent, grade the runs and write the report")
@@ -108,7 +108,11 @@ class Setup:
         protect.check(ROOT, self.hidden)
         self.version = self.tool.version()
         with runner.project(INPUTS, self.tool, self.settings, self.hidden) as copy:
-            self.tool.check(copy, self.settings, self.wrap, self.hidden)
+            found = self.tool.check(copy, self.settings, self.wrap, self.hidden)
+        # Without the harness, its problems do not matter.
+        self.warnings = [] if baseline else [
+            *leaks.warnings(self.tool.HARNESS_FILES, INPUTS / "harness"),
+            *self.tool.warnings(INPUTS / "harness"), *found]
 
     def show_models(self):
         terminal.title("Models")
@@ -121,11 +125,12 @@ class Setup:
         print(f"  judge: {judges}{self.settings.judge_model}")
 
     def show_warnings(self):
-        """What the coding tool will not use, before anything is spent."""
-        if self.settings.baseline:
-            return
-        for warning in self.tool.warnings(INPUTS / "harness"):
-            print(terminal.paint(f"  {warning}", terminal.YELLOW))
+        """The problems of the harness, before anything is spent."""
+        if self.warnings:
+            print()
+            terminal.title("Warnings on the harness")
+        for warning in self.warnings:
+            print(terminal.paint(f"  {terminal.clean(warning)}", terminal.YELLOW))
 
     def show_missing_skills(self):
         """The skills that a scenario names before they are written. It can also be a wrong name."""
@@ -155,7 +160,7 @@ def _check(options):
         if skill["model"] not in (None, "inherit"):
             notes.append(f"its model {skill['model']} is ignored, it uses the one of the agent")
         if not skill["described"]:
-            notes.append("it has no description, so the agent cannot choose it")
+            notes.append("it has no description that can be read, so the agent does not know when to use it")
         print(f"  {name}" + (f": {'; '.join(notes)}" if notes else ""))
     ignored = _not_copied(INPUTS / "harness")
     if ignored:
