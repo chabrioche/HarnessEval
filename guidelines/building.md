@@ -22,18 +22,15 @@ a scenario failed without it, so the harness stays short.
 The same method works for a single piece, in a harness that already exists. The skill
 `agentic-test-driven-development` of this repository guides your agent through it.
 
-1. **Agree on the need**, and on the right form:
-
-   | You need | Create |
-   | --- | --- |
-   | A rule that is true all the time | An instruction in `CLAUDE.md` or `AGENTS.md` |
-   | Know-how that is only useful for some requests | A skill |
-   | Work to do apart, with its own context, tools or model | An agent |
+1. **Agree on the need**, and on [the right
+   form](../.claude/skills/write-agents-and-skills/SKILL.md#1-choose-the-form): an instruction, a skill, an agent or a
+   hook.
 
 2. **Write the scenarios**, and the rubrics.
 3. **First pass:** run them on the harness as it is, before you add or change anything. This
    is what the new version must improve.
-4. **Read what failed, then create or change the piece.** Only write what answers a failure.
+4. **Read what failed, then create or change the piece.** Only write what answers a failure,
+   and follow [what makes a good agent or a good skill](../.claude/skills/write-agents-and-skills/SKILL.md).
 5. **Second pass:** run the same scenarios, unchanged, then `./hwb compare`.
 
 What the first pass tells you:

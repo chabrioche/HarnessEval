@@ -7,8 +7,9 @@ description: Creates or changes one agent or one skill in inputs/harness/, scena
 
 Write the agent or the skill last, from what failed without it. Read
 [Add or change one agent or one skill](../../../guidelines/building.md#add-or-change-one-agent-or-one-skill)
-first: it gives the method. This skill adds how to follow it with the user, and what is particular to
-[an agent](#for-an-agent) or to [a skill](#for-a-skill). Read the part that you need before you start.
+first: it gives the method. This skill adds how to follow it with the user, and what the tool needs for
+[an agent](#for-an-agent) or [a skill](#for-a-skill). Read the part that you need before you start. What makes
+a good text is in another skill, [write-agents-and-skills](../write-agents-and-skills/SKILL.md).
 
 ## 1. Agree on the need
 
@@ -19,8 +20,8 @@ Ask, in one message, what is not already clear:
 - what it must produce, and what it must never do;
 - what only the user knows: their conventions, their tools, an example of good work.
 
-If another form suits the need better, say so. Sum up the need in a few lines, and wait for the user to
-agree. These lines are the specification: write them in a file outside `inputs/`.
+If [another form](../write-agents-and-skills/SKILL.md#1-choose-the-form) suits the need better, say so.
+Sum up the need in a few lines, and wait for the user to agree. These lines are the specification: write them in a file outside `inputs/`.
 
 ## 2. Write the scenarios
 
@@ -41,8 +42,9 @@ Use `populate-scenarios`, from this specification.
 
 ## 4. Create or change it
 
-Show the text to the user before you write it in `inputs/harness/`, next to the other agents or skills. Take
-each instruction from the specification and from a failure, never from the text of a scenario.
+Use `write-agents-and-skills` for the text. Take each instruction from the specification and from a failure, never
+from the text of a scenario. Show the text to the user before you write it in `inputs/harness/`,
+next to the other agents or skills.
 
 ## 5. Second pass
 
@@ -61,11 +63,6 @@ each instruction from the specification and from a failure, never from the text 
   the calls in the trace.
 - **File:** `inputs/harness/.claude/agents/<name>.md`, or `.opencode/agents/` for OpenCode, unless the harness
   has its own layout.
-- **Description:** it decides when the agent is called. Say when to call it, when not to, and what to give it.
-- **Input:** it starts without the conversation, and only knows what the caller writes. Say what it needs, and
-  what to return when something is missing. Do not count on it to ask the user.
-- **Output:** say what it returns, in which form and length. The caller sees nothing else of its work.
-- **Tools:** only those that it needs. An agent that reviews does not need to change files.
 - **Model:** to give a new agent another model than the default, add its line to `[models.agents]` in
   `inputs/config.toml` once its file exists. `check` refuses it before.
 - **Cost:** after a new agent, the cost is unknown again, because the list of agents changed.
@@ -76,9 +73,3 @@ each instruction from the specification and from a failure, never from the text 
   `expected_skills` and `unexpected_skills`. `check` only warns that the skill does not exist yet.
 - **File:** `inputs/harness/.claude/skills/<name>/SKILL.md`, which OpenCode reads too, unless the harness has
   its own layout.
-- **Description:** it decides when the skill is used. Say what it does and when to use it, in the general words
-  of a user, not in those of a scenario.
-- **Content:** only what the agent did not already do well in the first pass. Give the reason of a rule, so that
-  it also applies to a case that you did not foresee.
-- **Length:** keep `SKILL.md` short. Move what is only useful sometimes to another file of the folder, and say
-  when to read it.

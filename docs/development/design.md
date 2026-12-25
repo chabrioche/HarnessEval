@@ -55,8 +55,9 @@ harness-workbench/
 │   ├── populate-workspace/         fills in the project
 │   ├── populate-scenarios/         fills in the scenarios
 │   ├── run-harness-workbench/      runs the tool, explains the report, diagnoses and compares
-│   └── agentic-test-driven-development/
-│                                   creates or changes one agent or one skill, scenarios first
+│   ├── agentic-test-driven-development/
+│   │                               creates or changes one agent or one skill, scenarios first
+│   └── write-agents-and-skills/    says what makes a good agent or a good skill
 └── .github/
     ├── tests/                      the tests, with a fake Claude Code that costs nothing
     └── workflows/                  runs the tests on Linux and macOS
@@ -110,7 +111,11 @@ load it or the skills: the temporary folder is outside the clone, which is out o
 check it.
 
 The method of `agentic-test-driven-development` is in `guidelines/building.md`. The skill only adds how
-to follow it with the user, and what is particular to an agent or to a skill.
+to follow it with the user, and what the tool needs for an agent or for a skill.
+
+`write-agents-and-skills` is the content that goes with this method. It is the only skill that keeps its text in its
+own folder instead of `guidelines/`: it does not depend on the tool, so it can be copied alone to another project. Its
+sources, with the date of the research, are in `references/evidence.md`.
 
 The cost and the questions of `./hwb run` remain when an agent starts it: the skill
 says to pass `--yes` only once the user has seen the cost and agreed.

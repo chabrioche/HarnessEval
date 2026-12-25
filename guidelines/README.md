@@ -10,6 +10,7 @@ How to prepare a good evaluation, and what to do with its result.
 | Tell the judge what good work is | [Rubrics](rubrics.md) |
 | Test a skill | [Skills](skills.md) |
 | Build a harness from a spec, or add or change one agent or one skill | [Building](building.md) |
+| Write a good agent or a good skill | [Write agents and skills](../.claude/skills/write-agents-and-skills/SKILL.md) |
 | Understand a report, and improve your harness | [Reports](reports.md) |
 
 If you only have ten minutes, read the example.
