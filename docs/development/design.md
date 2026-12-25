@@ -54,7 +54,9 @@ harness-workbench/
 ├── .claude/skills/
 │   ├── populate-workspace/         fills in the project
 │   ├── populate-scenarios/         fills in the scenarios
-│   └── run-harness-workbench/      runs the tool, explains the report, diagnoses and compares
+│   ├── run-harness-workbench/      runs the tool, explains the report, diagnoses and compares
+│   ├── create-an-agent/            creates one agent, scenarios first
+│   └── create-a-skill/             creates one skill, scenarios first
 └── .github/
     ├── tests/                      the tests, with a fake Claude Code that costs nothing
     └── workflows/                  runs the tests on Linux and macOS
@@ -98,7 +100,7 @@ judge` starts again from the recorded run.
 
 ## The skills
 
-`populate-workspace`, `populate-scenarios` and `run-harness-workbench` are only text. Each
+The skills of the repository are only text. Each
 `SKILL.md` gives the steps, and refers to `guidelines/` for what makes a good workspace, a good
 scenario, a good rubric, and for reading a report. Their descriptions say when to use them, and in
 which order. An automated test checks that the scenarios of the repository are valid.
@@ -106,6 +108,9 @@ which order. An automated test checks that the scenarios of the repository are v
 The `CLAUDE.md` of the repository only gives the rules, and names the skill to use. A run cannot
 load it or the skills: the temporary folder is outside the clone, which is out of reach. The tests
 check it.
+
+`create-an-agent` and `create-a-skill` follow the same method. It is written once, in
+`guidelines/building.md`, and each skill only adds what is particular to an agent or to a skill.
 
 The cost and the questions of `./hwb run` remain when an agent starts it: the skill
 says to pass `--yes` only once the user has seen the cost and agreed.
