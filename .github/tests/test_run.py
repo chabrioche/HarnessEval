@@ -632,7 +632,7 @@ class RunTest(unittest.TestCase):
         (self.clone / "inputs/card.toml").write_text('name = "Mine"\n')
         done = self.command("card", "--from")
         self.assertEqual(done.returncode, 0, done.stderr)
-        self.assertIn("description, owner, license, use_case, risks", done.stdout)
+        self.assertIn("description, owner, license\n", done.stdout)
         second = (folder / "harness-card.md").read_text()
         self.assertTrue(second.startswith("# Mine\n"))
         self.assertEqual(first.split("## Contents")[1], second.split("## Contents")[1])

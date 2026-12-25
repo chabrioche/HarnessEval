@@ -366,11 +366,11 @@ since. For each finding, it gives one lead:
 like the [skill cards](https://docs.nvidia.com/skills/skill-cards.md) of NVIDIA. It takes the options of
 `./hwb run`, except `--continue`, and asks for the same agreements.
 
-- **The author writes**, in `inputs/card.toml`: name, description, owner, license, use case and known
-  risks. The script never fills in a missing answer: the card says "Not filled in".
+- **The author writes**, in `inputs/card.toml`: name, description, owner and license. The script never
+  fills in a missing answer: the card says "Not filled in".
 - **The script writes** the subagents and the skills, the version of the harness, the models, and for
-  each scenario the successes, the interval, the runs that do not count and the tokens. It also lists
-  the criteria that failed. All of this comes from the recorded runs of one campaign.
+  each scenario the successes, the interval, the runs that do not count and the tokens. All of
+  this comes from the recorded runs of one campaign. What failed is in its `report.md`.
 
 `--from` takes a finished campaign, by default the latest, and runs nothing. A campaign that was stopped
 gives no card: it must be finished first.

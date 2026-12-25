@@ -3,10 +3,10 @@
 import tomllib
 from pathlib import Path
 
-from . import UserError, compare, report
+from . import UserError, compare
 from .tools import TOOLS
 
-TEXTS = ("name", "description", "owner", "license", "use_case")
+TEXTS = ("name", "description", "owner", "license")
 MISSING = "*Not filled in.*"
 
 
@@ -20,18 +20,15 @@ def author(path):
     except (tomllib.TOMLDecodeError, UnicodeDecodeError) as error:
         raise UserError(f"{path.name}: cannot be read: {error}")
     for key, value in data.items():
-        if key == "risks":
-            if not isinstance(value, list) or not all(isinstance(item, str) for item in value):
-                raise UserError(f"{path.name}: `risks` must be a list of texts.")
-        elif key not in TEXTS:
+        if key not in TEXTS:
             raise UserError(f"{path.name}: unknown field `{key}`.")
-        elif not isinstance(value, str):
+        if not isinstance(value, str):
             raise UserError(f"{path.name}: `{key}` must be a text.")
     return data
 
 
 def missing(told):
-    return [key for key in (*TEXTS, "risks") if not _filled(told, key)]
+    return [key for key in TEXTS if not _filled(told, key)]
 
 
 def write_markdown(told, folder, data):
@@ -39,13 +36,10 @@ def write_markdown(told, folder, data):
     versions = data["versions"]
     tool = next(tool for tool in TOOLS.values() if tool.NAME == versions["tool"])
     skills = tool.skills(Path(folder) / "harness")
-    risks = [f"- {item}" for item in _filled(told, "risks") or ()]
     lines = [f"# {_filled(told, 'name') or 'Harness card'}", "", _filled(told, "description") or MISSING, "",
              f"- **Owner:** {_filled(told, 'owner') or MISSING}",
              f"- **License:** {_filled(told, 'license') or MISSING}",
              f"- **Harness version:** `{versions['harness'][:12]}`, tested on {data['date'][:10]}",
-             "", "## Use case", "", _filled(told, "use_case") or MISSING,
-             "", "## Known risks", "", *(risks or [MISSING]),
              "", "## Contents", "",
              f"- **Subagents:** {_names(versions['agent_models'])}",
              f"- **Skills:** {_names(skills)}",
@@ -54,7 +48,7 @@ def write_markdown(told, folder, data):
 
 
 def _evaluation(data):
-    versions, runs = data["versions"], data["runs"]
+    versions = data["versions"]
     models = [f"main agent {versions['main_model']}"]
     models += [f"{name} {model}" for name, model in versions["agent_models"].items()]
     judges = f"{versions['judge_count']} × " if versions["judge_count"] > 1 else ""
@@ -68,11 +62,6 @@ def _evaluation(data):
         excluded = ", ".join(f"{n} {status}" for status, n in item["excluded"].items()) or "0"
         lines.append(f"| {name} | {item['successes']} of {item['counted']} | {low:.0%} to {high:.0%} "
                      f"| {excluded} | {compare.tokens(data, name)} |")
-    failed = [item for item in report.findings(runs) if item["grade"] == "fail"]
-    if failed:
-        lines += ["", "What failed:", ""]
-        lines += [f"- {report.clean(item['criterion'])} ({item['scenario']}): {item['runs']} runs"
-                  for item in failed]
     return [*lines, "", "Tokens are those of the agent, without the judge and the cache reads. "
             "Measured with [Harness Workbench](https://github.com/chabrioche/harness-workbench)."]
 
@@ -82,5 +71,4 @@ def _names(items):
 
 
 def _filled(told, key):
-    value = told.get(key, "")
-    return [item.strip() for item in value if item.strip()] if isinstance(value, list) else value.strip()
+    return told.get(key, "").strip()

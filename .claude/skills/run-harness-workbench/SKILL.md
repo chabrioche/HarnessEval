@@ -139,8 +139,8 @@ better verdict.
 ## 6. Write the card
 
 1. `inputs/card.toml` holds what only the author knows, and comes filled in for the example. When the
-   harness is another one, replace all of it. Ask the user for the owner, the license and the known
-   risks: never guess them.
+   harness is another one, replace all of it. Ask the user for the owner and the license: never
+   guess them.
 2. If a finished campaign already tested this version of the harness, use `./hwb card --from`, which is
    free. Otherwise `./hwb card` runs the scenarios: go back to step 2, Agree on the cost.
 3. If the campaign stops after its first runs, continue it with `./hwb run --continue`, then use
