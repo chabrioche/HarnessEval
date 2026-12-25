@@ -49,12 +49,12 @@ def write_markdown(told, folder, data):
 
 def _evaluation(data):
     versions = data["versions"]
-    models = [f"main agent {versions['main_model']}"]
-    models += [f"{name} {model}" for name, model in versions["agent_models"].items()]
+    main = versions["main_model"]
+    others = ", ".join(f"{name}: {model}" for name, model in versions["agent_models"].items() if model != main)
     judges = f"{versions['judge_count']} × " if versions["judge_count"] > 1 else ""
     lines = [f"- **Tested with:** {versions['tool']} {versions['tool_version']}",
-             f"- **Models:** {', '.join(models)}",
-             f"- **Graded by:** a model, {judges}{versions['judge_model']}, which can be wrong",
+             f"- **Agent model:** {main}" + (f" ({others})" if others else ""),
+             f"- **Judge model:** {judges}{versions['judge_model']}",
              "", "| Scenario | Successes | Real rate, 95% sure | Not counted | Tokens per run |",
              "| --- | --- | --- | --- | --- |"]
     for name, item in data["scenarios"].items():

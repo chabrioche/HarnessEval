@@ -12,8 +12,8 @@ class CardTest(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.folder = Path(folder.name)
 
-    def write(self, told, successes=3, total=4):
-        data = {**campaign(successes, total), "date": "2026-12-25 02:00"}
+    def write(self, told, **versions):
+        data = {**campaign(3, 4, **versions), "date": "2026-12-25 02:00"}
         return card.write_markdown(told, self.folder, data)
 
     def author(self, text):
@@ -24,6 +24,11 @@ class CardTest(unittest.TestCase):
     def test_shows_the_measures_with_their_number_of_runs(self):
         text = self.write({})
         self.assertIn("| asks | 3 of 4 | 30% to 95% | 0 | 1,000 |", text)
+
+    def test_names_only_the_subagents_with_another_model(self):
+        self.assertIn("- **Agent model:** sonnet\n- **Judge model:** sonnet\n", self.write({}))
+        text = self.write({}, agent_models={"builder": "sonnet", "analyzer": "opus"}, judge_count=2)
+        self.assertIn("- **Agent model:** sonnet (analyzer: opus)\n- **Judge model:** 2 × sonnet\n", text)
 
     def test_never_fills_in_for_the_author(self):
         for told in ({}, {"owner": " "}):
