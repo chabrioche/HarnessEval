@@ -77,11 +77,11 @@ def _misplaced_skills(folder):
             if path.suffix == ".md" and described(header(path.read_text(encoding="utf-8"))):
                 found.append(path)
         elif path.is_dir():
-            # Listed by hand, because macOS finds SKILL.md when the file is named skill.md.
+            # Asked by name, macOS also finds SKILL.md when the file is skill.md. So the folder is listed.
             inside = sorted(path.iterdir())
             if not any(item.name == "SKILL.md" for item in inside):
                 found += [item for item in inside if item.name.lower() == "skill.md"]
-                found += [item for item in sorted(path.rglob("SKILL.md")) if item.name == "SKILL.md"]
+                found += [item for item in sorted(path.rglob("*.md")) if item.name == "SKILL.md"]
     return [str(path.relative_to(folder)) for path in found]
 
 
