@@ -49,7 +49,7 @@ is ignored.
 
 | Command | What it does | Calls a model |
 | --- | --- | --- |
-| `./hwb check` | Validates the scenarios | No |
+| `./hwb check` | Validates the scenarios, and checks that the user is signed in | No |
 | `./hwb run` | Runs the agent, checks the facts, grades, and writes the report | Yes |
 | `./hwb run --continue` | Finishes a campaign that was stopped, and keeps the runs already done | Yes |
 | `./hwb judge` | Grades recorded runs again, without running the agent | Yes, the judge only |

@@ -97,6 +97,9 @@ def main():
                "ANTHROPIC_API_KEY": "no-real-key", "IS_SANDBOX": "1",
                "ANTHROPIC_BASE_URL": f"http://127.0.0.1:{server.server_port}"}
         command = [sys.executable, str(clone / "hwb"), "run", "answers-a-question", "--runs", "1", "--yes"]
+        signed_out = subprocess.run(
+            [sys.executable, str(clone / "hwb"), "check"], env={**env, "ANTHROPIC_API_KEY": ""},
+            stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=300)
         done = subprocess.run(command, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=300)
         print(done.stdout, done.stderr)
         results = next((clone / "outputs").iterdir())
@@ -128,6 +131,8 @@ def main():
     agent = json.dumps([body for body in requests if body not in judge])
     lower = json.dumps([body["messages"] for body in requests if body not in judge]).lower()
     checks = {
+        "check refuses an account that is not signed in": signed_out.returncode == 2
+        and "claude auth login" in signed_out.stderr,
         "the run is graded": run["status"] == "success",
         "the harness is loaded": "two agents help you" in agent,
         "nothing personal is loaded": "PERSONAL_INSTRUCTIONS" not in json.dumps(requests),

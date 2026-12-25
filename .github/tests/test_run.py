@@ -74,6 +74,13 @@ class RunTest(unittest.TestCase):
         path.write_text(path.read_text().replace("name: reviewer", "name: reviewer\nmodel: opus"))
         self.assertIn("reviewer: sonnet instead of opus", self.command("check").stdout)
 
+    def test_check_refuses_an_account_that_is_not_signed_in(self):
+        done = self.command("check", FAKE_AGENT="never-signed-in")
+        self.assertEqual(done.returncode, 2)
+        self.assertIn("claude auth login", done.stderr)
+        self.assertNotIn("person@example.com", done.stdout + done.stderr)
+        self.assertEqual(self.command("check", FAKE_AGENT="old").returncode, 0)
+
     def test_check_refuses_a_file_present_in_both_folders(self):
         (self.clone / "inputs/workspace/CLAUDE.md").write_text("x")
         done = self.command("check")

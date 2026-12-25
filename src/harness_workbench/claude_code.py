@@ -22,6 +22,7 @@ NAME = "Claude Code"
 HARNESS_FILES = ("CLAUDE.md", "AGENTS.md", ".claude")
 
 QUESTIONS = ("AskUserQuestion", "ExitPlanMode")
+STATUS_SECONDS = 30
 
 
 def version():
@@ -98,7 +99,21 @@ def called_skill(step):
 
 
 def check(project, settings, wrap, hidden):
-    """Nothing more: the first message of Claude Code says what it loaded, before any call to the model."""
+    """Checks that the user is signed in. No model is called.
+
+    The first message of a run says what Claude Code loaded, so there is nothing more to check here.
+    """
+    try:
+        done = subprocess.run(wrap(["claude", "auth", "status"]), cwd=project, stdin=subprocess.DEVNULL,
+                              env=environment(os.environ, project, hidden), capture_output=True, text=True,
+                              timeout=STATUS_SECONDS)
+        status = json.loads(done.stdout)
+    except (subprocess.TimeoutExpired, ValueError):
+        # An older version does not have this command. A run says it too, before any call to the model.
+        return
+    # The rest of the status is personal: it is neither shown nor kept.
+    if isinstance(status, dict) and status.get("loggedIn") is False:
+        raise UserError("Claude Code is not signed in. Sign in with `claude auth login`, then try again.")
 
 
 def same_model(assigned, used):
