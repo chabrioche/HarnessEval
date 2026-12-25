@@ -24,8 +24,8 @@ loaded in every session, and the details belong in the body.
 
 - **Tools:** only those that it needs. An agent that reviews has no reason to change files. If nothing is set, it
   gets nearly everything that the caller has.
-- **Model:** if nothing is set, it uses the model of the caller. A cheaper one suits searches and long logs. Check the
-  result before you trust it with a judgment.
+- **Model:** if nothing is set, it uses the model of the caller. Set a cheaper one for searches and long logs, and
+  keep the model of the caller for judgments.
 - **Claude Code** needs `name` and `description`, and limits the tools with `tools`.
 - **OpenCode** needs `mode: subagent`, because a new agent is a main agent by default, and limits the tools with
   `permissions`.

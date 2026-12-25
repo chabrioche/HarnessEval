@@ -1,6 +1,6 @@
 # How to write a good agent or a good skill
 
-The rules are in the skill [`write-agents-and-skills`](../.claude/skills/write-agents-and-skills/SKILL.md), which your
+The rules to apply are in the skill [`write-agents-and-skills`](../.claude/skills/write-agents-and-skills/SKILL.md), which your
 agent follows when it writes. This page gives the main ideas, and the references behind them.
 
 ## The main ideas
@@ -39,8 +39,8 @@ number. The studies are mostly preprints, on a few models and one kind of task. 
 ### What the documentation says
 
 - Claude Code: [subagents](https://code.claude.com/docs/en/sub-agents) (what they receive, no question to the user,
-  default tools and model) and [skills](https://code.claude.com/docs/en/skills) (500 lines, cut descriptions, what
-  remains after a long session).
+  default tools and model) and [skills](https://code.claude.com/docs/en/skills) (500 lines at most, cut
+  descriptions, what remains after a long session). The limit of 150 lines in our skill is our own choice.
 - OpenCode: [agents](https://opencode.ai/docs/agents) (modes, permissions, model) and
   [skills](https://opencode.ai/docs/skills).
 - Agent Skills, the shared format: [best practices](https://agentskills.io/skill-creation/best-practices).

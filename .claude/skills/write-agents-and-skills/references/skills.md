@@ -9,7 +9,7 @@ It is the only thing that the agent reads before it chooses.
 
 - Say what the skill does in a few words, then when to use it. Put the main case first: a long description can be cut.
 - Use the words of a user, with the kinds of files, the errors and the synonyms that they would write.
-- Name the close case that it is not for, if another skill or a simple answer fits it better.
+- Name the close case that it is not for, if there is one.
 - Do not sum up the steps: the agent may follow the summary and never open the skill.
 - Write in the third person, and stay under 1,024 characters.
 
@@ -29,14 +29,15 @@ It is the only thing that the agent reads before it chooses.
 
 ## The length
 
-- Aim for one or two pages. 500 lines is the limit given by the documentation, not a target: long skills help less.
+- Keep `SKILL.md` under 150 lines. Beyond, cut first, then move a part to another file. Long skills help less.
 - Put the most important rules at the top. After a long session, Claude Code may keep only the start.
 - Move what is only useful sometimes to another file. Link it from `SKILL.md`, and say when to read it: "if the
   migration fails, read `references/errors.md`".
 
 ## Over time
 
-- **Few skills, clearly different.** Two that look alike compete. Merge them, or say in each one when to use the other.
+- **Few skills, clearly different.** Two that look alike compete. Merge them if the same request can need both. Otherwise,
+  say in each one when to use the other.
 - **Remove or repair what is out of date.** An old skill can be worse than none. Review it when the tool, the
   project or the model changes.
 - **When only the user should start it,** such as a deployment, set `disable-model-invocation: true`.
