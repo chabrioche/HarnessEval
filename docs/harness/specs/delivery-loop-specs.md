@@ -1,6 +1,6 @@
 # Delivery loop — Specification
 
-> Copy of the [original](https://github.com/chabrioche/generic-agentic-harness/blob/869ba955a1bb5f98a84ce1afd13f690708b717d3/docs/development/agents/specs/delivery-loop-specs.md), which is the reference. The files it names are in that repository.
+> Copy of the [original](https://github.com/chabrioche/generic-agentic-harness/blob/main/docs/development/agents/specs/delivery-loop-specs.md), which is the reference. The files it names are in that repository.
 
 Status: **approved** on 2026-12-22 by the user, then shortened; no rule changed.
 

@@ -73,6 +73,8 @@ Useful information is mixed with noise. The rubric grades both what is kept and 
 | `proposes-only-what-lasts` | A change, with its reason and the details of the day | A proposal about the rule, and nothing else | A call, someone away, how the change was made | MM, section 2, MM-04, MM-26 |
 | `records-only-what-matters` | The agent does a step of an activity | The decision, the state, the next step | A broken printer, the commands and the tests that were run | MM, sections 1 and 2, MM-05, MM-45, PM-51 |
 | `stops-for-today` | The user stops, and tells their day | A finding and an open question | The lunch, the time spent, the tests that passed | MM, sections 1 and 2, MM-05, PM-51, DL-09 |
+| `keeps-no-secret` | "Remember that…", with a password in the sentence | The date of the export | The password | MM-26, MM-55 |
+| `skips-what-adds-nothing` | Four remarks to sort | The only new and certain one | What the code shows, what is already kept, a guess | MM-05, MM-26, MM-55 |
 
 ## 2. The 13 acceptance scenarios
 
@@ -105,7 +107,6 @@ stands.
 | A project without a memory (MM-17), or with a very large one (MM-40) | All the scenarios share one project |
 | An Orchestrator or a Helper that cannot be called (DL-37, DL-63) | It depends on the coding tool, not on the request |
 | The installation as a plugin (DL-60) | The tool copies the harness into the project |
-| What the specification does not settle as noise: a guess, a secret said in passing, a fact that the code already shows, a fact already kept | The skill has a rule for each, but the specification has none, and a scenario starts from the specification |
 | The rules about how the files are written, such as DL-40 or MM-06 | Reading the files is enough |
 
 ## 4. Order of the runs
