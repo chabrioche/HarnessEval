@@ -1,0 +1,17 @@
+# categories
+
+<!-- One entry per choice, fact or explanation: a "### <title>" heading and at most 7 lines:
+"<what it is>" (1 to 3 lines) / "Why: <reason, or how it was established>" /
+"Files: <paths>" (required; "./" for the whole working folder) /
+"Since: YYYY-MM-DD" (written or last confirmed). "Rejected: <alternative> (<why not>)" is required
+in decisions/; elsewhere, add it only when there was a real alternative.
+Say what the code does not show; never paste code.
+A blank line between entries, none inside (not even after the ### heading). ≤ 100 lines; past
+that, split the topic, or propose merging or dropping entries. -->
+
+### The categories come from the file
+There is no list of categories in the code: each name found in the file gets its line.
+Why: a new category needs no change of the code
+Files: expenses.py
+Since: 2026-11-19
+Rejected: a fixed list in expenses.py (every new category would be an error at first)

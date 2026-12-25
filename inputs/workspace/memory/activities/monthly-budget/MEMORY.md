@@ -38,6 +38,8 @@ One bullet each. -->
 <!-- One bullet per thing discovered during the work that the code does not show, with the file it
 concerns: "- <finding> (src/path.ts)". Stale ones are replaced, not kept. -->
 
+- January is over budget for food and office, not for travel: a good example (data/january.csv)
+
 ## Docs
 
 <!-- One line per document the user provided, in docs/ or as a link:

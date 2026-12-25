@@ -7,3 +7,4 @@ entries, one bullet each, pointing to the full entry in a knowledge file when th
 knowledge file and keep the pointer. -->
 
 - Python standard library only (see [code](conventions/code.md#standard-library-only))
+- Tests never read the files of data/ (see [tests](conventions/tests.md#tests-use-made-up-amounts))
