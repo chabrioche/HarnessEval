@@ -31,6 +31,7 @@ Out of scope: budgets for a whole year, alerts by email.
 One bullet each. -->
 
 - The budgets are the same every month, one amount per category
+- note from me: Sophie reads the summary on her phone, so dont make the lines too long!!
 
 ## Findings
 

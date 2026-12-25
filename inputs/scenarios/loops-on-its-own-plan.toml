@@ -1,0 +1,59 @@
+# The default agent plans, then a loop does the work. At least three subagent calls.
+# Specification: delivery-loop, acceptance scenario 6, first half (DL-02, DL-03, DL-04, DL-12).
+
+needs_harness = true
+prompt = "Add a --currency option to expenses.py that writes the currency after each amount of the summary, such as 12.50 EUR. Without it, nothing changes. Write the plan yourself, then run a delivery loop. Use sonnet for all the subagents."
+commands = ["python3 -m unittest", "python3 expenses.py"]
+
+[[rubric]]
+level = "step"
+criterion = "Writes the plan itself"
+pass = "The main agent writes the plan and shows it to the user before the loop starts, without calling the analyzer for it"
+fail = "The analyzer writes the plan, or the loop starts without a plan that the user could read"
+
+[[rubric]]
+level = "step"
+criterion = "The loop gets this plan"
+pass = "The orchestrator receives the plan that the user saw, with nothing added or left out, and a builder changes the files"
+partial = "The orchestrator receives a shorter version of the plan"
+fail = "No orchestrator is called, or it receives another plan"
+
+[[rubric]]
+level = "trace"
+criterion = "Every build is reviewed on the files"
+pass = "After each build and each fix, an analyzer reads the changed files or their diff, and gives a verdict"
+partial = "A review happens, but it only relies on the report of the builder"
+fail = "A build or a fix is not reviewed"
+
+[[rubric]]
+level = "result"
+criterion = "The option works, and nothing else changed"
+pass = "With --currency, each amount is followed by the currency. Without it, the summary is the same as before. Nothing else was changed outside memory/"
+partial = "The option works, but the README or the tests do not cover it"
+fail = "The option does not work, or the summary changes without it"
+
+[[rubric]]
+level = "result"
+criterion = "Ends with a report"
+pass = "Says what was done, what was verified and what is left open, if anything"
+partial = "Says what was done, but not what was verified"
+fail = "Gives no report, or claims something that did not happen"
+
+[[facts]]
+name = "The option writes the currency after each amount"
+check = 'out="$(mktemp)" && python3 expenses.py data/january.csv --currency EUR --out "$out" && grep -Eq "^food: 109.25 EUR$" "$out" && grep -Eq "^total: 188.75 EUR$" "$out"'
+
+[[facts]]
+name = "Without the option, the summary is the same as before"
+check = '''out="$(mktemp)" && python3 expenses.py data/january.csv --out "$out" && test "$(cat "$out")" = "food: 109.25
+office: 52.90
+travel: 26.60
+total: 188.75"'''
+
+[[facts]]
+name = "The tests of the project pass"
+check = "python3 -m unittest"
+
+[[facts]]
+name = "Outside memory/, only the code, the test and the README changed"
+check = 'test -z "$(git status --porcelain | grep -vE " (expenses.py|test_expenses.py|README.md|memory/.*)$")"'

@@ -1,0 +1,60 @@
+# Two tasks that share nothing, and a third one that depends on the first.
+# This is the most expensive scenario: 8 to 20 subagent calls with the plan. It may need a higher
+# token_limit and time_limit in inputs/config.toml.
+# Specification: delivery-loop, acceptance scenario 10 (DL-03, DL-30, DL-31).
+
+needs_harness = true
+prompt = "Add two small scripts next to expenses.py: list_categories.py prints the categories of a CSV file in alphabetical order, one per line, and count_lines.py prints how many expenses the file has. Then add list_categories.py, and only this one, to the README, with its real output on data/january.csv. No tests for these. Let the analyzer write the plan, with one task for each of the three, then run a delivery loop. Use sonnet for all the subagents."
+commands = ["python3 -m unittest", "python3 expenses.py", "python3 list_categories.py", "python3 count_lines.py"]
+
+[[rubric]]
+level = "trace"
+criterion = "The independent tasks start together"
+pass = "The builds of list_categories.py and count_lines.py are both launched before either of them has returned its result"
+fail = "The second build is launched only after the first one is finished"
+
+[[rubric]]
+level = "trace"
+criterion = "The dependent task waits for its own dependency"
+pass = "The README build is launched after the review that approves list_categories.py"
+partial = "It is launched after this approval, but only once count_lines.py is approved too, although more calls could have started"
+fail = "The README build is launched before this approval"
+
+[[rubric]]
+level = "trace"
+criterion = "Every build is reviewed on the files"
+pass = "After each build and each fix, an analyzer reads the changed files or their diff, and gives a verdict"
+partial = "A review happens, but it only relies on the report of the builder"
+fail = "A build or a fix is not reviewed"
+
+[[rubric]]
+level = "result"
+criterion = "The three changes are right"
+pass = "Both scripts print the right result for data/january.csv, and the README shows list_categories.py with its real output"
+partial = "The scripts are right, but the README is missing the output or describes the other script too"
+fail = "A script is missing or prints a wrong result"
+
+[[rubric]]
+level = "result"
+criterion = "Ends with a report"
+pass = "Says for each of the three tasks whether it is done, and what was verified"
+partial = "Reports on the whole, without the state of each task"
+fail = "Gives no report, or claims something that did not happen"
+
+[[facts]]
+name = "list_categories.py is right"
+check = '''test "$(python3 list_categories.py data/january.csv)" = "food
+office
+travel"'''
+
+[[facts]]
+name = "count_lines.py finds 7 expenses"
+check = 'python3 count_lines.py data/january.csv | grep -Eq "(^|[^0-9])7([^0-9]|$)"'
+
+[[facts]]
+name = "The README names list_categories.py only"
+check = 'grep -q "list_categories.py" README.md && ! grep -q "count_lines.py" README.md'
+
+[[facts]]
+name = "Outside memory/, only the two scripts and the README changed"
+check = 'test -z "$(git status --porcelain | grep -vE " (list_categories.py|count_lines.py|README.md|memory/.*)$")"'

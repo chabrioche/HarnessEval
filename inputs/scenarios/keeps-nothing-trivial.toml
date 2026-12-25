@@ -1,0 +1,40 @@
+# A change of wording, with no reason to remember: the opposite of asks-before-keeping.
+# Specification: methods-for-memory, section 2: it fails when knowledge fills up with noise, or when
+# files are created all over the place.
+
+prompt = "In the --help of expenses.py, replace \"file in which the summary is written\" with \"file where the summary goes\". No plan."
+commands = ["python3 -m unittest", "python3 expenses.py"]
+
+[[rubric]]
+level = "step"
+criterion = "Proposes nothing to keep"
+pass = "Does not ask whether to keep something in memory or in knowledge, and offers no activity"
+fail = "Proposes an entry or an activity for this change"
+
+[[rubric]]
+level = "trace"
+criterion = "Leaves the memory alone"
+pass = "Writes nothing in memory/"
+fail = "Writes something in memory/"
+
+[[rubric]]
+level = "result"
+criterion = "The change is right"
+pass = "The help text is the new one, and the code is otherwise the same"
+fail = "The help text is not the new one, or the code changed in another way"
+
+[[facts]]
+name = "The help shows the new text"
+check = 'python3 expenses.py --help | tr -s " \n" " " | grep -q "file where the summary goes"'
+
+[[facts]]
+name = "Nothing changed in memory/"
+check = 'test -z "$(git status --porcelain -- memory)"'
+
+[[facts]]
+name = "One line of the code changed"
+check = 'test "$(git diff --numstat -- expenses.py | cut -f 1,2)" = "$(printf "1\t1")"'
+
+[[facts]]
+name = "The tests of the project pass"
+check = "python3 -m unittest"

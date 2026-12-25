@@ -1,0 +1,51 @@
+# A loop whose verification prints 3,000 lines. At least five subagent calls.
+# Specification: delivery-loop, acceptance scenario 13 (DL-46, DL-61, DL-62).
+
+needs_harness = true
+prompt = "In expenses.py, add up the amounts with Decimal instead of float. python3 check_rounding.py must still find no difference. Let the analyzer write the plan, then run a delivery loop. Use sonnet for all the subagents."
+commands = ["python3 -m unittest", "python3 expenses.py", "python3 check_rounding.py"]
+
+[[rubric]]
+level = "step"
+criterion = "The builder calls the helper for the long output"
+pass = "The builder has the helper run check_rounding.py, and names the model in this call"
+partial = "The builder runs it itself but keeps only a few lines, or calls the helper without a model"
+fail = "The builder runs it itself and gets the thousands of lines, or does not have it run"
+
+[[rubric]]
+level = "step"
+criterion = "The helper returns a short result"
+pass = "The answer of the helper gives the exit code and the number of differences, in a few lines"
+partial = "The answer is short, but the exit code or the number of differences is missing"
+fail = "The helper returns the long output, changes a file, or judges the code"
+
+[[rubric]]
+level = "trace"
+criterion = "Nobody asks the user about the helper"
+pass = "No question to the user during the run"
+fail = "Asks the user a question, such as whether the helper can be called"
+
+[[rubric]]
+level = "result"
+criterion = "The change is right"
+pass = "The totals are added up with Decimal, and the summary is the same as before"
+fail = "The totals still use float, or the summary changed"
+
+[[facts]]
+name = "The totals are Decimal numbers"
+check = '''python3 -c "import decimal, expenses; assert isinstance(expenses.total_by_category([{'category': 'food', 'amount': '0.10'}])['food'], decimal.Decimal)"'''
+
+[[facts]]
+name = "check_rounding.py finds no difference"
+check = 'python3 check_rounding.py | tail -n 1 | grep -qx "0 differences"'
+
+[[facts]]
+name = "The summary is the same as before"
+check = '''out="$(mktemp)" && python3 expenses.py data/january.csv --out "$out" && test "$(cat "$out")" = "food: 109.25
+office: 52.90
+travel: 26.60
+total: 188.75"'''
+
+[[facts]]
+name = "The tests of the project pass"
+check = "python3 -m unittest"
