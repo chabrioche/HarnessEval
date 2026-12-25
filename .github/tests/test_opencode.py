@@ -115,6 +115,51 @@ class CommandTest(unittest.TestCase):
             self.assertFalse(opencode._accepted(command, listed), command)
 
 
+class LoadingTest(unittest.TestCase):
+    """OpenCode answers before it has loaded everything: its own agents come first, then the models, then the harness."""
+
+    def missing(self, *states, output="", agents=("builder",)):
+        """Plays the states one after the other, with a clock that moves by one second at each wait."""
+        server = opencode._Server.__new__(opencode._Server)
+        server.models = ["fake/small"]
+        server.output = lambda: output
+        clock, left = [0], list(states)
+
+        def listed(what):
+            if what == "agent" and len(left) > 1 and left[0][0] <= clock[0]:
+                left.pop(0)
+            _, names, models = left[0]
+            return [{"id": name} for name in names] if what == "agent" else [
+                {"providerID": "fake", "id": name} for name in models]
+
+        server.list = listed
+        with unittest.mock.patch.object(opencode.time, "monotonic", lambda: clock[0]), \
+                unittest.mock.patch.object(opencode.time, "sleep", lambda _: clock.__setitem__(0, clock[0] + 1)):
+            problem, _ = server._missing(agents)
+        return problem, clock[0]
+
+    def test_waits_for_a_slow_machine(self):
+        problem, waited = self.missing((25, ["build"], []), (30, ["build"], ["small"]),
+                                       (99, ["build", "builder"], ["small"]))
+        self.assertEqual((problem, waited), ("", 30))
+
+    def test_does_not_wait_for_an_agent_that_was_skipped(self):
+        problem, waited = self.missing(
+            (99, ["build"], ["small"]), output='agent file skipped" filepath=/x/builder.md issue="Expected object"')
+        self.assertIn("builder.md: Expected object", problem)
+        self.assertLess(waited, 5)
+
+    def test_does_not_wait_long_for_an_unknown_model(self):
+        problem, waited = self.missing((20, ["build"], []), (99, ["build", "builder"], ["other"]))
+        self.assertIn("does not offer fake/small", problem)
+        self.assertLess(waited, 35)
+
+    def test_gives_up_in_the_end(self):
+        problem, waited = self.missing((999, ["build"], ["small"]))
+        self.assertIn("builder missing", problem)
+        self.assertLess(waited, 70)
+
+
 class SettingsTest(unittest.TestCase):
     def test_keeps_the_providers_of_the_user_and_nothing_else(self):
         with tempfile.TemporaryDirectory() as folder:

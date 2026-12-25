@@ -170,10 +170,11 @@ def main():
             path.write_text(path.read_text().replace(old, new))
 
         def hwb(*args, where=clone, **more):
+            started = time.monotonic()
             done = subprocess.run([sys.executable, str(where / "hwb"), *args], env={**env, **more}, stdin=subprocess.DEVNULL,
                                   capture_output=True, text=True, timeout=300)
             if "--verbose" in sys.argv:
-                print(done.stdout, done.stderr)
+                print(f"{' '.join(args)}: {time.monotonic() - started:.1f} seconds", done.stdout, done.stderr, sep="\n")
             return done
 
         def run(name, *args):
