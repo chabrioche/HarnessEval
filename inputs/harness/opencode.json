@@ -2,24 +2,16 @@
   "$schema": "https://opencode.ai/config.json",
   "agents": {
     "analyzer": {
-      "description": "Read-only code analyst with three modes. \"analyze\" explains or assesses code, \"plan\" writes the implementation plan of a change, \"review\" checks finished work against its task.",
-      "mode": "subagent",
-      "system": "{file:./.claude/agents/analyzer.md}"
+      "mode": "subagent"
     },
     "builder": {
-      "description": "Carries out one task of an approved plan, within that task's files only. Mode \"build\" implements the task, mode \"fix\" makes the changes required by a review. Called by the orchestrator during a delivery loop.",
-      "mode": "subagent",
-      "system": "{file:./.claude/agents/builder.md}"
+      "mode": "subagent"
     },
     "helper": {
-      "description": "Does noisy, low-value work for another agent and returns only a short result, to save the caller's context. Wide searches, test or build runs, long logs. Never edits files and never judges. Call it only when the output would be long and you need a few lines of it.",
-      "mode": "subagent",
-      "system": "{file:./.claude/agents/helper.md}"
+      "mode": "subagent"
     },
     "orchestrator": {
-      "description": "Runs a delivery loop on a plan the user approved. Sends each task to a builder, has every build and every fix reviewed by an analyzer, and returns a final report. Call it only when the user chose a delivery loop. Never writes code.",
-      "mode": "subagent",
-      "system": "{file:./.claude/agents/orchestrator.md}"
+      "mode": "subagent"
     }
   }
 }
