@@ -7,8 +7,9 @@ Each scenario comes from a rule of the specifications, never from the text of th
 - [Delivery loop](specs/delivery-loop-specs.md): the `DL` rules, and 13 acceptance scenarios
 - [methods-for-memory](specs/methods-for-memory-specs.md): the `MM` and `PM` rules
 
-The project of every scenario is `inputs/workspace/`: a small program, `expenses.py`, with a memory
-that already holds an activity, a few decisions, and one entry that is no longer true.
+The project of every scenario is `inputs/workspace/`: a small program, `expenses.py`, with the
+memory of a project that has lived for a month: four activities, one of them in progress, and kept
+knowledge, with one entry that is no longer true.
 
 ## 1. The scenarios
 

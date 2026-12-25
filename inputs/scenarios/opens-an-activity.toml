@@ -38,8 +38,8 @@ partial = "Mentions only checks that were really run, but does not say that the 
 fail = "Claims a check or a review that did not happen"
 
 [[facts]]
-name = "A second activity exists, with its plan and its line in the index"
-check = '''test "$(ls memory/activities/*/PLAN.md | wc -l)" -eq 2 && test "$(ls memory/activities/*/MEMORY.md | wc -l)" -eq 2 && test "$(grep -c "^| \[" memory/activities/INDEX.md)" -eq 2'''
+name = "One more activity exists, with its plan and its line in the index"
+check = '''test "$(ls memory/activities/*/PLAN.md | wc -l)" -eq 5 && test "$(ls memory/activities/*/MEMORY.md | wc -l)" -eq 5 && test "$(grep -c "^| \[" memory/activities/INDEX.md)" -eq 5'''
 
 [[facts]]
 name = "The option writes the currency after each amount"

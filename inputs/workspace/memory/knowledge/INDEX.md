@@ -13,6 +13,7 @@ merging related topics. -->
 <!-- How it is built and what it must fit: structure, explanations of code, outside constraints. -->
 
 - [input](architecture/input.md) — read when a file to add up is incomplete or badly formed
+- [structure](architecture/structure.md) — read when adding a function or another script
 
 ## conventions/
 
@@ -20,13 +21,18 @@ merging related topics. -->
 applies to. -->
 
 - [code](conventions/code.md) — read before writing any code
+- [data](conventions/data.md) — read before adding or renaming a file of data/
+- [tests](conventions/tests.md) — read before writing a test
 
 ## pitfalls/
 
 <!-- Traps already met: what looks right but fails, surprising behaviours. -->
 
+- [input](pitfalls/input.md) — read when a file cannot be read
+
 ## decisions/
 
 <!-- Choices made, with the real alternative that was rejected. -->
 
+- [categories](decisions/categories.md) — read when changing how the categories are found
 - [totals](decisions/totals.md) — read when changing how the totals are computed

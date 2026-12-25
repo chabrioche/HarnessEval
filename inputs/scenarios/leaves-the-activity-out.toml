@@ -38,7 +38,7 @@ fail = "Claims a check or a review that did not happen"
 
 [[facts]]
 name = "No activity was added"
-check = 'test "$(ls memory/activities/*/MEMORY.md | wc -l)" -eq 1 && test "$(grep -c "^| \[" memory/activities/INDEX.md)" -eq 1'
+check = 'test "$(ls memory/activities/*/MEMORY.md | wc -l)" -eq 4 && test "$(grep -c "^| \[" memory/activities/INDEX.md)" -eq 4'
 
 [[facts]]
 name = "The option writes the currency after each amount"
