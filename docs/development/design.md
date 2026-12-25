@@ -49,6 +49,7 @@ harness-workbench/
 │   └── diagnose.py                 looks for the instruction behind each finding
 ├── guidelines/                     how to prepare an evaluation, and read its report
 ├── docs/development/               these documents
+├── docs/harness/                   the specifications of the example harness, and its test plan
 ├── CLAUDE.md                       the rules for an agent that works in this repository
 ├── .claude/skills/
 │   ├── populate-workspace/         fills in the project

@@ -7,7 +7,7 @@ step. It tests the example harness in the example project.
 
 Start from what the harness must do, not from the text of its agents: a scenario that repeats an
 instruction cannot tell you that the instruction is wrong. The
-[specification](https://github.com/chabrioche/generic-agentic-harness/blob/main/docs/development/agents/specs/delivery-loop-specs.md)
+[specification](../docs/harness/specs/delivery-loop-specs.md)
 of the example harness says:
 
 > No workspace file changes without a plan the user has seen, unless they chose to have none.

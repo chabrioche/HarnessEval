@@ -56,7 +56,8 @@ and explains the report.
 </picture>
 
 The repository comes with [my own harness](https://github.com/chabrioche/generic-agentic-harness) and
-its scenarios, as an example. Replace them with yours in `inputs/`, or try them first:
+its scenarios, listed in the [test plan](docs/harness/test-plan.md), as an example. Replace both with
+yours in `inputs/`, or try them first:
 
 ```sh
 ./hwb check                             # free
