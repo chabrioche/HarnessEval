@@ -8,7 +8,6 @@ import os
 import queue
 import re
 import shutil
-import signal
 import subprocess
 import tempfile
 import threading
@@ -17,17 +16,12 @@ from pathlib import Path
 
 from . import UserError
 from .judge import SCHEMA
+from .shared import JUDGE_SECONDS, copy_files, environment, field, header, read_skills, set_model, stop
 
+NAME = "Claude Code"
 HARNESS_FILES = ("CLAUDE.md", "AGENTS.md", ".claude")
-PERSONAL_FILES = ("settings.local.json", ".git", ".DS_Store", "__pycache__")
 
-# Variables that would change the session, for example when Claude Code itself starts the script.
-REMOVED_VARIABLES = {
-    "CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_CODE_SSE_PORT", "CLAUDE_CODE_SESSION_ID",
-    "CLAUDE_CODE_SUBAGENT_MODEL", "OLDPWD",
-}
 QUESTIONS = ("AskUserQuestion", "ExitPlanMode")
-JUDGE_SECONDS = 600
 
 
 def version():
@@ -44,39 +38,31 @@ def agents(harness):
     """The subagents of the harness, with the model that each file asks for."""
     found = {}
     for path in sorted((Path(harness) / ".claude/agents").rglob("*.md")):
-        header = _header(path.read_text(encoding="utf-8"))
-        name = _field(header, "name")
+        head = header(path.read_text(encoding="utf-8"))
+        name = field(head, "name")
         if not name:
             raise UserError(f"{path}: the subagent has no `name`.")
-        found[name] = _field(header, "model")
+        found[name] = field(head, "model")
     return found
 
 
 def skills(harness):
     """The skills of the harness, by the name of their folder."""
-    found = {}
-    for path in sorted((Path(harness) / ".claude/skills").glob("*/SKILL.md")):
-        header = _header(path.read_text(encoding="utf-8"))
-        found[path.parent.name] = {
-            "name": _field(header, "name") or path.parent.name,
-            "model": _field(header, "model"),
-            "described": bool(_field(header, "description")),
-        }
-    return found
+    return read_skills([Path(harness) / ".claude/skills"])
+
+
+def warnings(harness):
+    """What Claude Code does not use in the harness, which the user may not expect."""
+    known = agents(harness)
+    other = sorted({path.stem for folder in (".opencode/agent", ".opencode/agents")
+                    for path in (Path(harness) / folder).rglob("*.md") if path.stem not in known})
+    if other:
+        return [f"Claude Code does not read .opencode/: {', '.join(other)} missing from .claude/agents/"]
+    return []
 
 
 def copy_harness(harness, folder):
-    """Copies the files of the harness, without the personal ones. Links become files."""
-    folder = Path(folder)
-    # An empty harness has a copy too: it is where a harness built from a spec starts.
-    folder.mkdir(parents=True, exist_ok=True)
-    ignored = shutil.ignore_patterns(*PERSONAL_FILES)
-    for name in HARNESS_FILES:
-        source, target = Path(harness) / name, folder / name
-        if source.is_dir():
-            shutil.copytree(source, target, ignore=ignored, dirs_exist_ok=True)
-        elif source.is_file():
-            shutil.copy(source, target)
+    copy_files(HARNESS_FILES, harness, folder)
 
 
 def install_harness(harness, project, models):
@@ -88,49 +74,36 @@ def install_harness(harness, project, models):
     copy_harness(harness, project)
     for path in (project / ".claude/agents").rglob("*.md"):
         text = path.read_text(encoding="utf-8")
-        name = _field(_header(text), "name")
+        name = field(header(text), "name")
         if name in models:
             path.write_text(set_model(text, models[name]), encoding="utf-8")
     for path in (project / ".claude/skills").glob("*/SKILL.md"):
         text = path.read_text(encoding="utf-8")
-        if _field(_header(text), "model"):
+        if field(header(text), "model"):
             path.write_text(set_model(text, None), encoding="utf-8")
 
 
-def _header(text):
-    match = re.match(r"---\r?\n(.*?\n)---\s*?(\n|$)", text, re.S)
-    return match[1] if match else ""
+def model_problem(model):
+    if not re.search("sonnet|opus|haiku|fable", model):
+        return "is not a Claude model: {!r}. For example: sonnet, opus, haiku."
+    return ""
 
 
-def _field(header, name):
-    match = re.search(rf"^{name}:[ \t]*(.+?)[ \t\r]*$", header, re.M)
-    return match[1].strip("\"'") if match else None
+def called_agent(step):
+    return step["input"].get("subagent_type", "general-purpose") if step["tool"] in ("Agent", "Task") else None
 
 
-def set_model(text, model):
-    header = _header(text)
-    lines = [line for line in header.splitlines() if not line.startswith("model:")]
-    if model:
-        lines.append(f"model: {model}")
-    return text.replace(header, "\n".join(lines) + "\n", 1)
+def called_skill(step):
+    return step["input"].get("skill", "") if step["tool"] == "Skill" else None
+
+
+def check(project, settings, wrap, hidden):
+    """Nothing more: the first message of Claude Code says what it loaded, before any call to the model."""
 
 
 def same_model(assigned, used):
     """Compares a short name, such as `sonnet`, with the full name of a model."""
     return assigned.split("[")[0] in used
-
-
-def environment(variables, folder, hidden):
-    """The variables of the user, without those that change the session or name the clone."""
-    hidden = [str(path) for path in hidden]
-    kept = {}
-    for name, value in variables.items():
-        if name == "PATH":
-            value = os.pathsep.join(
-                part for part in value.split(os.pathsep) if not any(h in part for h in hidden))
-        if name not in REMOVED_VARIABLES and not any(h in value for h in hidden):
-            kept[name] = value
-    return {**kept, "PWD": str(folder)}
 
 
 # The agent
@@ -171,7 +144,7 @@ def run_agent(project, prompt, commands, main_model, agent_models, seconds, wrap
             _say(process, prompt)
             session.follow(process, started + seconds)
         finally:
-            _stop(process)
+            stop(process)
         errors.seek(0)
         message = errors.read()[-500:].strip()
     problem = session.problem
@@ -182,8 +155,8 @@ def run_agent(project, prompt, commands, main_model, agent_models, seconds, wrap
         "asked": session.asked,
         "answers_given": session.answered,
         "seconds": round(time.monotonic() - started),
+        "tool_version": session.version,
         "models": {name: sorted(models) for name, models in session.models.items()},
-        "claude_code": session.version,
         **session.usage(),
     }
 
@@ -404,20 +377,6 @@ def _send(process, message):
         pass  # The process has ended: its output says why.
 
 
-def _stop(process):
-    """Stops Claude Code and the programs it started."""
-    try:
-        os.killpg(process.pid, signal.SIGKILL)
-    except (ProcessLookupError, PermissionError):
-        pass
-    process.wait()
-    for stream in (process.stdin, process.stdout):
-        try:
-            stream.close()
-        except (BrokenPipeError, OSError):
-            pass
-
-
 def _usage(models):
     def total(*names):
         return sum(int(usage.get(name) or 0) for usage in models.values() for name in names)
@@ -447,7 +406,7 @@ def ask_judge(instructions, model, wrap, hidden, text, schema=SCHEMA):
         except (subprocess.TimeoutExpired, json.JSONDecodeError):
             return None, 0
         finally:
-            _stop(process)
+            stop(process)
     if not isinstance(result, dict):
         return None, 0
     return result.get("structured_output"), _usage(result.get("modelUsage") or {})["tokens"]

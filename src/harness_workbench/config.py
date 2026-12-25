@@ -1,14 +1,14 @@
 """Reads config.toml. The options of a command take precedence over it."""
 
-import re
 import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 
 from . import UserError
+from .tools import TOOLS
 
 KNOWN = {
-    "": {"runs", "target", "time_limit", "token_limit", "budget", "models", "judge", "diagnosis"},
+    "": {"tool", "runs", "target", "time_limit", "token_limit", "budget", "models", "judge", "diagnosis"},
     "models": {"default", "main", "agents"},
     "judge": {"file", "model", "count"},
     "diagnosis": {"file", "model"},
@@ -17,6 +17,7 @@ KNOWN = {
 
 @dataclass(frozen=True)
 class Settings:
+    tool: str
     runs: int
     target: int
     time_limit: int
@@ -32,16 +33,34 @@ class Settings:
     diagnosis_model: str
 
 
-def load(inputs, agents, runs=None, target=None, budget=None, model=None, judges=None,
-         token_limit=None):
-    """Reads the settings. `agents` contains the names of the subagents of the harness."""
+def _read(inputs):
     path = Path(inputs) / "config.toml"
     try:
-        data = tomllib.loads(path.read_text(encoding="utf-8"))
+        return tomllib.loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError:
         raise UserError(f"config.toml is missing in {inputs}.") from None
     except (tomllib.TOMLDecodeError, UnicodeDecodeError) as error:
         raise UserError(f"config.toml cannot be read: {error}") from None
+
+
+def tool(inputs):
+    """The name of the coding tool. It says where the subagents of the harness are, which `load` needs."""
+    name = _read(inputs).get("tool", "claude-code")
+    if not isinstance(name, str) or name not in TOOLS:
+        raise UserError(f"`tool` must be one of {', '.join(TOOLS)}, not {name!r}.")
+    return name
+
+
+def load(inputs, agents, runs=None, target=None, budget=None, model=None, judges=None,
+         token_limit=None):
+    """Reads the settings. `agents` contains the names of the subagents of the harness."""
+    data, name_of_tool = _read(inputs), tool(inputs)
+
+    def chosen(name, value):
+        problem = TOOLS[name_of_tool].model_problem(value) if isinstance(value, str) else "is not a text: {!r}."
+        if problem:
+            raise UserError(f"`{name}` {problem.format(value)}")
+        return value
 
     models, judge, diagnosis = (_table(data, name) for name in ("models", "judge", "diagnosis"))
     assigned = _table(models, "agents", "models.agents")
@@ -54,7 +73,7 @@ def load(inputs, agents, runs=None, target=None, budget=None, model=None, judges
         if name not in agents:
             raise UserError(f"config.toml: `models.agents` names `{name}`, which is not a subagent of harness/.")
 
-    default = _model("models.default", model or models.get("default", "sonnet"))
+    default = chosen("models.default", model or models.get("default", "sonnet"))
     judge_file = Path(inputs) / judge.get("file", "judge/judge.md")
     diagnosis_file = Path(inputs) / diagnosis.get("file", "diagnosis/diagnosis.md")
     for name, file in (("judge", judge_file), ("diagnosis", diagnosis_file)):
@@ -62,22 +81,23 @@ def load(inputs, agents, runs=None, target=None, budget=None, model=None, judges
             raise UserError(f"config.toml: the file of the {name} does not exist: {file}")
     budget = data.get("budget") if budget is None else budget
     return Settings(
+        tool=name_of_tool,
         runs=_number("runs", data.get("runs", 4) if runs is None else runs, 1, 1000),
         target=_number("target", data.get("target", 50) if target is None else target, 1, 99),
         time_limit=_number("time_limit", data.get("time_limit", 15), 1, 1000),
         token_limit=_number("token_limit", data.get("token_limit", 200_000) if token_limit is None
                             else token_limit, 1, 10**12),
         budget=None if budget is None else _number("budget", budget, 1, 10**12),
-        main_model=_model("models.main", model or models.get("main", default)),
+        main_model=chosen("models.main", model or models.get("main", default)),
         default_model=default,
         agent_models={
-            name: _model(f"models.agents.{name}", assigned.get(name, default)) for name in agents
+            name: chosen(f"models.agents.{name}", assigned.get(name, default)) for name in agents
         },
         judge_file=judge_file,
-        judge_model=_model("judge.model", judge.get("model", "sonnet")),
+        judge_model=chosen("judge.model", judge.get("model", "sonnet")),
         judge_count=_number("judge.count", judge.get("count", 1) if judges is None else judges, 1, 9),
         diagnosis_file=diagnosis_file,
-        diagnosis_model=_model("diagnosis.model", diagnosis.get("model", "sonnet")),
+        diagnosis_model=chosen("diagnosis.model", diagnosis.get("model", "sonnet")),
     )
 
 
@@ -91,10 +111,4 @@ def _table(data, key, name=None):
 def _number(name, value, low, high):
     if type(value) is not int or not low <= value <= high:
         raise UserError(f"`{name}` must be a whole number from {low} to {high}, not {value!r}.")
-    return value
-
-
-def _model(name, value):
-    if not isinstance(value, str) or not re.search("sonnet|opus|haiku|fable", value):
-        raise UserError(f"`{name}` is not a Claude model: {value!r}. For example: sonnet, opus, haiku.")
     return value

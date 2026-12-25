@@ -1,6 +1,6 @@
 import unittest
 
-from harness_workbench import facts
+from harness_workbench import claude_code, facts
 
 
 def call(number, skill, error=False):
@@ -16,7 +16,7 @@ class SkillsUsedTest(unittest.TestCase):
     known = {"add-month": "add-month", "Add a month": "add-month"}
 
     def used(self, trace, prompt="Add March."):
-        return [item["skill"] for item in facts.skills_used(trace, prompt, self.known)]
+        return [item["skill"] for item in facts.skills_used(trace, prompt, self.known, claude_code)]
 
     def test_counts_a_skill_once_under_the_name_of_its_folder(self):
         self.assertEqual(self.used(call(1, "Add a month") + call(3, "add-month")), ["add-month"])

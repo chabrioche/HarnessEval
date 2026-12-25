@@ -9,9 +9,11 @@ from datetime import datetime
 from pathlib import Path
 
 from . import (
-    INPUTS, OUTPUTS, ROOT, UserError, __version__, claude_code, compare, config, cost, diagnose, protect, report,
+    INPUTS, OUTPUTS, ROOT, UserError, __version__, compare, config, cost, diagnose, protect, report,
     runner, scenario, terminal,
 )
+from .shared import PERSONAL_FILES
+from .tools import TOOLS
 
 # After this many unusable runs in a row, the setup needs the user.
 UNUSABLE_LIMIT = 3
@@ -76,16 +78,17 @@ class Setup:
     """What every command needs, checked before any model is called."""
 
     def __init__(self, names=(), **options):
-        self.declared = claude_code.agents(INPUTS / "harness")
+        self.tool = TOOLS[config.tool(INPUTS)]
+        self.declared = self.tool.agents(INPUTS / "harness")
         self.settings = config.load(INPUTS, tuple(self.declared), **options)
         self.scenarios = scenario.load_all(INPUTS / "scenarios", names)
-        self.skills = claude_code.skills(INPUTS / "harness")
+        self.skills = self.tool.skills(INPUTS / "harness")
         self.hidden = protect.hidden_paths(ROOT)
         self.wrap = protect.wrapper(self.hidden)
         protect.check(ROOT, self.hidden)
-        self.claude_code = claude_code.version()
-        with runner.project(INPUTS, self.settings.agent_models, self.hidden):
-            pass
+        self.version = self.tool.version()
+        with runner.project(INPUTS, self.tool, self.settings.agent_models, self.hidden) as copy:
+            self.tool.check(copy, self.settings, self.wrap, self.hidden)
 
     def show_models(self):
         terminal.title("Models")
@@ -96,6 +99,11 @@ class Setup:
             print(f"  {name}: {model}{replaced}")
         judges = f"{self.settings.judge_count} × " if self.settings.judge_count > 1 else ""
         print(f"  judge: {judges}{self.settings.judge_model}")
+
+    def show_warnings(self):
+        """What the coding tool will not use, before anything is spent."""
+        for warning in self.tool.warnings(INPUTS / "harness"):
+            print(terminal.paint(f"  {warning}", terminal.YELLOW))
 
     def show_missing_skills(self):
         """The skills that a scenario names before they are written. It can also be a wrong name."""
@@ -115,6 +123,7 @@ def _check(options):
         print(f"  {item.name:<{width}}  {len(item.rubric)} criteria, {terminal.plural(len(item.facts), 'fact')}")
     print()
     setup.show_models()
+    setup.show_warnings()
     setup.show_missing_skills()
     if setup.skills:
         print()
@@ -127,10 +136,10 @@ def _check(options):
             notes.append("it has no description, so the agent cannot choose it")
         print(f"  {name}" + (f": {'; '.join(notes)}" if notes else ""))
     ignored = [path.name for path in sorted((INPUTS / "harness").iterdir())
-               if path.name not in (*claude_code.HARNESS_FILES, *claude_code.PERSONAL_FILES)]
+               if path.name not in (*setup.tool.HARNESS_FILES, *PERSONAL_FILES)]
     if ignored:
         print(f"\nNot copied from inputs/harness/: {', '.join(ignored)}")
-    print(f"\n{terminal.paint('✓', terminal.GREEN)} Everything is ready. Next: ./hwb run")
+    print(f"\n{terminal.paint('✓', terminal.GREEN)} Everything is ready, with {setup.tool.NAME} {setup.version}. Next: ./hwb run")
     return 0
 
 
@@ -151,6 +160,7 @@ def _run(options):
                              f"it takes {report.runs_needed(settings.target)} runs.", terminal.YELLOW))
     print()
     setup.show_models()
+    setup.show_warnings()
     setup.show_missing_skills()
     print()
     data = _data(setup)
@@ -167,7 +177,7 @@ def _run(options):
     def begin(folder):
         before.update(protect.protected(ROOT))
         if not old:
-            claude_code.copy_harness(INPUTS / "harness", folder / "harness")
+            setup.tool.copy_harness(INPUTS / "harness", folder / "harness")
 
     def one(folder, name, number, limit, progress):
         item = next(item for item in setup.scenarios if item.name == name)
@@ -210,8 +220,8 @@ def _stopped(options, command, fixed):
 
 def _same(old, new):
     """The campaign to continue, once it is sure that its other runs would test the same thing."""
-    # Each run records its version of Claude Code, which often updates itself.
-    versions = {**new["versions"], **{key: old["versions"][key] for key in ("claude_code", "harness_workbench")}}
+    # Each run records the version of its coding tool, which often updates itself.
+    versions = {**new["versions"], **{key: old["versions"][key] for key in ("tool_version", "harness_workbench")}}
     changes = compare.other_changes(old["versions"], versions, list(old["versions"]["scenarios"]))
     if old["versions"]["harness"] != versions["harness"]:
         changes.insert(0, "the harness")
@@ -354,7 +364,7 @@ def _judge(options):
                    f"{terminal.plural(settings.judge_count, 'judge')}")
     print()
     data = {**_data(setup), "graded_again_from": source.name, "target": old["target"]}
-    for name in ("main_model", "agent_models", "claude_code", "harness", "workspace"):
+    for name in ("main_model", "agent_models", "tool", "tool_version", "harness", "workspace"):
         data["versions"][name] = old["versions"][name]
     data["options"] = {"results": source.name, "judges": settings.judge_count}
     if stopped:
@@ -425,7 +435,7 @@ def _diagnose(options):
     print("  One call to the model, and a second one if its answer is not valid.\n")
     _agree(options)
     leads, wrong, tokens = diagnose.find(
-        lambda text: claude_code.ask_judge(told, model, setup.wrap, setup.hidden, text, diagnose.SCHEMA),
+        lambda text: setup.tool.ask_judge(told, model, setup.wrap, setup.hidden, text, diagnose.SCHEMA),
         findings, harness)
     if wrong:
         raise UserError(f"{wrong} Nothing was written. This cost {tokens:,} tokens.")
@@ -499,7 +509,8 @@ def _data(setup):
         "target": settings.target,
         "versions": {
             "harness_workbench": __version__,
-            "claude_code": setup.claude_code,
+            "tool": setup.tool.NAME,
+            "tool_version": setup.version,
             "main_model": settings.main_model,
             "agent_models": settings.agent_models,
             "judge_model": settings.judge_model,

@@ -64,5 +64,5 @@ Multiply by the cost of one run, which `./hwb run` shows after the first one.
 - running the comparison in CI, to catch a regression;
 - scenarios hidden from the agent that improves itself;
 - a model that plays the user, when fixed answers are not enough;
-- other coding tools, starting with OpenCode;
+- a first real run with OpenCode, then other coding tools;
 - harnesses that only exist as a plugin.

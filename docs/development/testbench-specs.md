@@ -14,7 +14,7 @@ An agent is probabilistic, so one good run proves little. Two questions need two
 
 1. Clone this repository.
 2. Put your harness in `inputs/harness/`, in the place of the example.
-3. Open Claude Code in the clone, and ask it to test your harness. Three [skills](#the-skills) of
+3. Open Claude Code or OpenCode in the clone, and ask it to test your harness. Three [skills](#the-skills) of
    this repository teach it how to fill in `inputs/workspace/`, then `inputs/scenarios/`.
 4. Review the scenarios.
 5. Run `./hwb run`, or let the agent do it, then read the report.
@@ -36,7 +36,7 @@ harness-workbench/
 └── src/                 the code of the tool
 ```
 
-The script takes care of the rest. There is nothing to install besides Claude Code, except one small
+The script takes care of the rest. There is nothing to install besides Claude Code or OpenCode, except one small
 package on Linux.
 
 The testbench comes with a complete example: four agents and a skill in `inputs/harness/`, a
@@ -62,13 +62,14 @@ is ignored.
 need:
 
 ```toml
+tool = "claude-code"      # what runs the agent and the judge: claude-code or opencode
 runs = 4                  # runs per scenario
 target = 50               # success rate to prove, in %
 time_limit = 15           # minutes per run
 token_limit = 200000      # tokens per run: a run that goes over it is stopped
 # budget = 1000000        # tokens for the whole campaign, no limit by default
 
-[models]
+[models]                  # with OpenCode, written like "anthropic/claude-sonnet-5-6"
 default = "sonnet"        # the main agent, and the subagents not listed below
 # main = "opus"           # the main agent only
 
@@ -84,6 +85,11 @@ count = 1                 # number of judges
 file = "diagnosis/diagnosis.md"
 model = "sonnet"
 ```
+
+`tool` chooses what runs the agent, the judge and the diagnosis. The scenarios, the rubrics and the
+reports are the same with both tools, but a verdict only holds for one of them. With OpenCode, each
+model is written with its provider, so the models of `[models]`, `[judge]` and `[diagnosis]` have to
+be changed too.
 
 The options of a command, such as `--runs 16`, take precedence over this file. An unknown setting,
 model or subagent is refused before any model is called.
@@ -178,7 +184,8 @@ script copies `inputs/workspace/` and `inputs/harness/`.
 - **The user chooses the number of runs** per scenario. Before starting, the script shows what this
   number can prove. All the requested runs are made: it never stops early because the result seems
   clear.
-- **Claude Code only.** Other coding tools, such as OpenCode, come later.
+- **Two coding tools.** Claude Code, and OpenCode 2 or later. The harness is used as each tool reads
+  it, and nothing is converted: `check` and `run` show the agents that the chosen tool would not use.
 - **Chosen models.** The user assigns a model to the main agent and to each subagent, Sonnet by
   default. This choice replaces the model written in the file of a subagent, and the script shows
   the difference before the first run. Every other model is blocked. A verdict holds for this
@@ -192,13 +199,13 @@ script copies `inputs/workspace/` and `inputs/harness/`.
 - **Protected files.** During a run, the whole clone is out of reach: the agent and the programs it
   starts can neither read nor change it. The script also compares its files before and after each
   run. If a file changed, it stops and lists it.
-- **Unusable runs.** Time or token limit reached, Claude Code signed out, harness not loaded, wrong
+- **Unusable runs.** Time or token limit reached, user signed out, harness not loaded, wrong
   model, protected file changed: the setup is at fault. The run is reported, and never counted as a
   failure of the agent.
 - **Recorded runs.** Every run is recorded, so it can be graded again without paying for it again.
 - **Continuing.** `--continue` goes on with a campaign that was stopped, and keeps the runs that it
   already has. It refuses when the harness, the workspace, a scenario, the judge or a model changed,
-  because the runs would no longer test the same thing. A new version of Claude Code is accepted,
+  because the runs would no longer test the same thing. A new version of the coding tool is accepted,
   and each run records its own.
 - **When something is wrong.** After three unusable runs in a row, the script stops, because the
   setup needs the user.
@@ -323,7 +330,7 @@ outputs/2026-12-24-153000/
   the scenarios, changes one thing at a time, and asks for the user's agreement each time.
 - The [diagnosis](#diagnosing-a-campaign) is a separate step, after the grading. It adds its leads
   to the report.
-- `results.json` records the versions used: the testbench, Claude Code, the models, the judge, the
+- `results.json` records the versions used: the testbench, the coding tool, the models, the judge, the
   scenario and the harness.
 - `harness/` is the exact harness of this campaign, without its personal files. There is one copy
   per campaign, because the harness cannot change during it.

@@ -4,9 +4,10 @@ import json
 import secrets
 from pathlib import PurePosixPath
 
-from .claude_code import HARNESS_FILES
+from .tools import TOOLS
 
 ATTEMPTS = 2
+HARNESS_FILES = {name for tool in TOOLS.values() for name in tool.HARNESS_FILES}
 CAUSES = {
     "instruction": "an instruction causes it",
     "missing": "an instruction is missing",
@@ -30,7 +31,7 @@ Give one lead for each numbered finding:
   - `elsewhere`: the evidence points to something else than the harness.
 - `file`: the path of the file, as it is given. For `missing`, the file where the instruction
   belongs: one that is given, or a new one, which is `CLAUDE.md`, `AGENTS.md` or a Markdown file in
-  `.claude/`. The harness can be empty. Empty for `elsewhere`.
+  `.claude/` or `.opencode/`. The harness can be empty. Empty for `elsewhere`.
 - `instruction`: the passage of this file, copied exactly and as short as possible. Empty for
   `missing` and `elsewhere`.
 - `hypothesis`: in one or two sentences, how this explains the evidence.

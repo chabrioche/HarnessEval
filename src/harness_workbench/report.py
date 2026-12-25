@@ -77,6 +77,9 @@ def read(folder):
     versions = results["versions"]
     if "harness_eval" in versions:
         versions["harness_workbench"] = versions.pop("harness_eval")
+    # Claude Code was the only coding tool.
+    if "claude_code" in versions:
+        versions.update(tool="Claude Code", tool_version=versions.pop("claude_code"))
     return results
 
 
@@ -105,7 +108,7 @@ def write_markdown(results):
     lines += ["", f"- **Target:** {results['target']}% of successes",
               f"- **Models:** {', '.join(models)}, judge {judges}{versions['judge_model']}",
               f"- **Cost:** {agent:,} tokens for the agent, {judge:,} for the judge, cache reads excluded",
-              f"- **Date:** {results['date']}, with Claude Code {versions['claude_code']}"]
+              f"- **Date:** {results['date']}, with {versions['tool']} {versions['tool_version']}"]
 
     lines += ["", "## Findings", ""]
     lines += _findings(runs) or ["No criterion was graded `fail` or `partial`."]
