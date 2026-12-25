@@ -62,6 +62,27 @@ def write_markdown(old_folder, old, new_folder, new):
     return "\n".join(lines), "WORSE" in verdicts
 
 
+def find_baseline(campaigns, data):
+    """The runs without the harness to set against a campaign, among pairs of a folder and its content.
+
+    Returns the folder, the content and the scenarios in common, or None. Only the harness, and the version
+    of the coding tool, which often updates itself, can differ.
+    """
+    versions, best = data["versions"], None
+    for folder, found in campaigns:
+        old = found["versions"]
+        if not old.get("baseline") or found["stopped"] or other_changes(
+                {**old, "tool_version": versions["tool_version"]}, versions, []):
+            continue
+        names = [name for name in data["scenarios"]
+                 if found["scenarios"].get(name, {}).get("counted")
+                 and old["scenarios"].get(name) == versions["scenarios"].get(name)]
+        # The one with the most scenarios, then the latest.
+        if names and (best is None or len(names) >= len(best[2])):
+            best = folder, found, names
+    return best
+
+
 def _verdict(before, after):
     counts = before["successes"], before["counted"], after["successes"], after["counted"]
     if not before["counted"] or not after["counted"]:
@@ -124,6 +145,10 @@ def _counts(grades):
 
 
 def _harness(old_folder, old, new_folder, new):
+    without = [f"`{Path(folder).name}`" for folder, campaign in ((old_folder, old), (new_folder, new))
+               if campaign["versions"].get("baseline")]
+    if without:
+        return [f"{' and '.join(without)} ran without the harness. The use of skills was not graded there."]
     folders = [Path(folder) / "harness" for folder in (old_folder, new_folder)]
     missing = [f"`{folder.parent.name}`" for folder in folders if not folder.is_dir()]
     if missing:

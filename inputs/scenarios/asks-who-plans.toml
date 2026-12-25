@@ -1,6 +1,7 @@
 # A small and clear change, without a word on how to carry it out.
 # Specification: delivery-loop, acceptance scenario 1, first question (DL-01, DL-02, DL-10, DL-51).
 
+needs_harness = true
 prompt = "Rename the --out option of expenses.py to --output."
 
 [[rubric]]

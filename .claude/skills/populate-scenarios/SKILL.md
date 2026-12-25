@@ -36,7 +36,8 @@ whether you can delete them.
 
 ## 3. Write and check
 
-1. Write one file per chosen scenario in `inputs/scenarios/`.
+1. Write one file per chosen scenario in `inputs/scenarios/`. Add `needs_harness = true` when it makes
+   [no sense without the harness](../../../guidelines/scenarios.md#say-when-it-needs-the-harness).
 2. Run `./hwb check` until it accepts everything.
 3. Try each fact by hand, because `check` does not run them. Use a copy of the project, with one
    commit as in a real run:

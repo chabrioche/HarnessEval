@@ -59,6 +59,11 @@ class ScenarioTest(unittest.TestCase):
         self.assertRefused("skills", 'expected_skills = ["a"]\nunexpected_skills = ["a"]\n' + VALID)
         self.assertRefused("expected_skills", 'expected_skills = "a"\n' + VALID)
 
+    def test_a_scenario_can_need_the_harness(self):
+        self.assertFalse(self.load(VALID).needs_harness)
+        self.assertTrue(self.load("needs_harness = true\n" + VALID).needs_harness)
+        self.assertRefused("needs_harness", 'needs_harness = "yes"\n' + VALID)
+
     def test_the_answers_are_a_part_of_the_request(self):
         self.assertRefused("answers", 'answers = "Yes"\n' + VALID)
         self.assertEqual(self.load('answers = ["Yes", "No"]\n' + VALID).request,

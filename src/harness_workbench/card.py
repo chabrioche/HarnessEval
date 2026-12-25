@@ -31,8 +31,11 @@ def missing(told):
     return [key for key in TEXTS if not _filled(told, key)]
 
 
-def write_markdown(told, folder, data):
-    """The card of one finished campaign. All its figures come from the runs of this campaign."""
+def write_markdown(told, folder, data, baseline=None):
+    """The card of one finished campaign. All its figures come from recorded runs.
+
+    `baseline` is what `compare.find_baseline` returns: the same work without the harness.
+    """
     versions = data["versions"]
     tool = next(tool for tool in TOOLS.values() if tool.NAME == versions["tool"])
     skills = tool.skills(Path(folder) / "harness")
@@ -43,11 +46,11 @@ def write_markdown(told, folder, data):
              "", "## Contents", "",
              f"- **Subagents:** {_names(versions['agent_models'])}",
              f"- **Skills:** {_names(skills)}",
-             "", "## Evaluation", "", *_evaluation(data), ""]
+             "", "## Evaluation", "", *_evaluation(data, baseline), ""]
     return "\n".join(lines)
 
 
-def _evaluation(data):
+def _evaluation(data, baseline):
     versions = data["versions"]
     main = versions["main_model"]
     others = ", ".join(f"{name}: {model}" for name, model in versions["agent_models"].items() if model != main)
@@ -55,15 +58,32 @@ def _evaluation(data):
     lines = [f"- **Tested with:** {versions['tool']} {versions['tool_version']}",
              f"- **Agent model:** {main}" + (f" ({others})" if others else ""),
              f"- **Judge model:** {judges}{versions['judge_model']}",
-             "", "| Scenario | Successes | Real rate, 95% sure | Not counted | Tokens per run |",
-             "| --- | --- | --- | --- | --- |"]
+             "", "| Scenario | Successes | Real rate, 95% sure | Not counted | Tokens per run |"
+             + (" Without harness |" if baseline else ""),
+             "| --- | --- | --- | --- | --- |" + (" --- |" if baseline else "")]
     for name, item in data["scenarios"].items():
         low, high = item["interval"]
         excluded = ", ".join(f"{n} {status}" for status, n in item["excluded"].items()) or "0"
         lines.append(f"| {name} | {item['successes']} of {item['counted']} | {low:.0%} to {high:.0%} "
-                     f"| {excluded} | {compare.tokens(data, name)} |")
+                     f"| {excluded} | {compare.tokens(data, name)} |"
+                     + (f" {_without(data, baseline, name)} |" if baseline else ""))
+    if baseline:
+        _, found, _ = baseline
+        lines += ["", f"Without harness: the same scenarios, project and models, on {found['date'][:10]} with "
+                  f"{found['versions']['tool']} {found['versions']['tool_version']}. The use of skills is not graded "
+                  "there, and n/a marks a scenario that only makes sense with the harness."]
     return [*lines, "", "Tokens are those of the agent, without the judge and the cache reads. "
             "Measured with [Harness Workbench](https://github.com/chabrioche/harness-workbench)."]
+
+
+def _without(data, baseline, name):
+    """What one scenario gave without the harness."""
+    _, found, names = baseline
+    if name not in names:
+        return "n/a" if name in data.get("needs_harness", ()) else "not run"
+    item, tokens = found["scenarios"][name], compare.tokens(found, name)
+    # A campaign that was only graded again does not know its tokens.
+    return f"{item['successes']} of {item['counted']}" + (f", {tokens} tokens" if tokens != "?" else "")
 
 
 def _names(items):

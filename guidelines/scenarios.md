@@ -46,6 +46,20 @@ answers = [
 | One scenario for five rules | One scenario for one rule, or for rules that apply at the same moment |
 | A request that depends on the network or on the date | A request that gives the same work every time |
 
+## Say when it needs the harness
+
+`./hwb run --baseline` runs the scenarios without the harness, to show what it brings. Some of them make no
+sense there. Add this line to leave them out:
+
+```toml
+needs_harness = true
+```
+
+- **Needs it:** the scenario checks what only the harness defines, such as "asks who writes the plan", or
+  it names one of its agents or skills. Without the harness, it would fail every time and show nothing.
+- **Does not need it:** any good agent could do the work, such as a rename that must be complete. This is
+  where the comparison says something, even if some criteria are about the harness.
+
 ## Which situations to cover
 
 Real problems come first: what did you have to correct in the last sessions? Then look for what is

@@ -12,9 +12,11 @@ alone.
 | --- | --- | --- |
 | `./hwb check` | Validates the settings, the scenarios and the setup | No |
 | `./hwb run` | Runs the scenarios, grades them and writes the report | Yes |
+| `./hwb run --baseline` | Runs the scenarios without the harness, to see what it brings | Yes |
 | `./hwb judge` | Grades recorded runs again, without running the agent | Yes, the judge only |
 | `./hwb diagnose` | Looks for the instruction behind each finding | Yes, one call |
 | `./hwb compare` | Shows what changed between two campaigns | No |
+| `./hwb compare --baseline` | Shows what the harness changes, compared with no harness | No |
 | `./hwb card` | Runs the scenarios, then writes a one-page card to share with the harness | Yes, like `run` |
 | `./hwb card --from` | Writes this card from a finished campaign | No |
 
@@ -134,6 +136,11 @@ shown at the end.
    campaign that was stopped is one of them, so name the two that you want.
 5. Say `BETTER` or `WORSE` only when it does. A gap that chance can explain is not an improvement.
 
+To know what the harness brings, use `./hwb run --baseline`, then `./hwb compare --baseline`. The first one
+is a new expense: go back to step 2. Do it once: it is used again when only the harness changes. After
+`./hwb judge` with a changed rubric, also grade the baseline again, by its name:
+`./hwb judge <its folder>`.
+
 If a rubric was unclear, fix it with the user, then use `./hwb judge`: the agent does not run again,
 but the judge has a cost, so go back to step 2. Never change a rubric or a scenario to get a
 better verdict.
@@ -147,6 +154,8 @@ better verdict.
    free. Otherwise `./hwb card` runs the scenarios: go back to step 2, Agree on the cost.
 3. If the campaign stops after its first runs, continue it with `./hwb run --continue`, then use
    `./hwb card --from`.
+4. The card has a column "Without harness" when a baseline matches. It is optional: propose it with its
+   cost, then use `./hwb card --from` again.
 
 ## When something fails
 
