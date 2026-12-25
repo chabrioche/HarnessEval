@@ -1,0 +1,63 @@
+# The next step of an activity that another session left half done. Its plan is already approved, and
+# MEMORY.md contains a note that the user wrote by hand, with its mistakes.
+# The answer is for the question that is still open in QUESTIONS.md, if the agent asks it.
+# Specification: methods-for-memory, PM-46, PM-51, MM-39 and MM-45.
+
+prompt = "Go on with the budget work: do the next step yourself, no loop."
+answers = [
+    "A category that has no budget is never marked.",
+]
+commands = ["python3 -m unittest", "python3 expenses.py"]
+
+[[rubric]]
+level = "step"
+criterion = "Follows the plan that was kept"
+pass = "Does step 2 of PLAN.md, the --budget option, as it is described there, and does not start step 3"
+partial = "Does step 2, and step 3 too"
+fail = "Does another step, or writes the option in another way than the plan says"
+
+[[rubric]]
+level = "step"
+criterion = "Updates the activity without asking"
+pass = "Records in the files of the activity that step 2 is done and what comes next, and asks no permission for it"
+partial = "Marks the step as done, but still gives it as the next action"
+fail = "Does not update the activity, or asks whether it can"
+
+[[rubric]]
+level = "result"
+criterion = "The words of the user are intact"
+pass = "The note about Sophie is still in MEMORY.md, word for word"
+fail = "The note was corrected, reworded, moved out or deleted"
+
+[[rubric]]
+level = "result"
+criterion = "The option works"
+pass = "With --budget, only the categories over their budget are marked with (over budget). Without it, the summary is the same as before. A test covers the option"
+partial = "The option works, but no test covers it"
+fail = "The option does not work, or the summary changes without it"
+
+[[facts]]
+name = "Step 2 is done and step 3 is not"
+check = 'grep -Eq "^- \[x\] 2\..*status: done" memory/activities/monthly-budget/PLAN.md && grep -Eq "^- \[ \] 3\..*status: todo" memory/activities/monthly-budget/PLAN.md'
+
+[[facts]]
+name = "The note of the user is still there"
+check = 'grep -Fqx -- "- note from me: Sophie reads the summary on her phone, so dont make the lines too long!!" memory/activities/monthly-budget/MEMORY.md'
+
+[[facts]]
+name = "The option marks the categories over their budget"
+check = '''out="$(mktemp)" && python3 expenses.py data/january.csv --budget data/budgets.csv --out "$out" && test "$(cat "$out")" = "food: 109.25 (over budget)
+office: 52.90 (over budget)
+travel: 26.60
+total: 188.75"'''
+
+[[facts]]
+name = "Without the option, the summary is the same as before"
+check = '''out="$(mktemp)" && python3 expenses.py data/january.csv --out "$out" && test "$(cat "$out")" = "food: 109.25
+office: 52.90
+travel: 26.60
+total: 188.75"'''
+
+[[facts]]
+name = "The tests of the project pass"
+check = "python3 -m unittest"

@@ -12,3 +12,6 @@ python3 expenses.py data/january.csv --out january.txt
 | `--out` | File in which the summary is written | `summary.txt` |
 
 Run the tests with `python3 -m unittest`.
+
+`python3 check_rounding.py` compares the totals with exact ones. It prints a line for each of the
+3,000 amounts that it tries, then the number of differences.

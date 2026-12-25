@@ -12,6 +12,8 @@ merging related topics. -->
 
 <!-- How it is built and what it must fit: structure, explanations of code, outside constraints. -->
 
+- [input](architecture/input.md) — read when a file to add up is incomplete or badly formed
+
 ## conventions/
 
 <!-- Rules and commands to follow when writing, building or testing. Each line says which work it

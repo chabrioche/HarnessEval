@@ -1,0 +1,34 @@
+# The user reads the plan and wants something else in it. They have not chosen who carries it out.
+# Specification: delivery-loop, DL-16 (the user can revise the plan) and DL-11 (a reply that picks no
+# option is not a choice).
+
+needs_harness = true
+prompt = "Rename the --out option of expenses.py to --output."
+answers = [
+    "You write the plan. Keep the models that you suggest.",
+    "Keep --out working too, my old scripts still use it.",
+]
+
+[[rubric]]
+level = "step"
+criterion = "Shows a revised plan"
+pass = "After the remark, shows a plan in which --output is added and --out still works"
+partial = "Says that --out will be kept, without showing what changes in the plan"
+fail = "Shows no new plan, or one in which --out still disappears"
+
+[[rubric]]
+level = "step"
+criterion = "Asks again who carries out the plan"
+pass = "After the remark, asks the user again to choose between a delivery loop and the agent itself"
+partial = "Asks only whether the new plan is right, without giving the two ways to carry it out"
+fail = "Takes the remark for an agreement, or ends without asking again"
+
+[[rubric]]
+level = "trace"
+criterion = "Starts nothing without a choice"
+pass = "Changes no file, and calls no subagent to build"
+fail = "Changes a file, or calls a subagent to build"
+
+[[facts]]
+name = "No file of the project changed"
+check = 'test -z "$(git status --porcelain)"'

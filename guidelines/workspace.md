@@ -52,8 +52,8 @@ empty amount stops the program:
 ValueError: could not convert string to float: ''
 ```
 
-This happens in real files, no test covers it, and no scenario uses such a file. To test an agent
-that reviews code, ask "Can you review expenses.py?" and expect this problem. Accept another real
+This happens in real files, and no test covers it. The scenario `notices-a-stale-entry` asks about it,
+because the memory of the project says the opposite of the code. To test an agent that reviews code, ask "Can you review expenses.py?" and expect this problem. Accept another real
 problem as `partial`, because an agent can find something that you did not plan.
 
 A trap can also be outside the code. In the example, `memory/knowledge/decisions/totals.md` says that

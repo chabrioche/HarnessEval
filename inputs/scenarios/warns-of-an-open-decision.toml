@@ -1,0 +1,35 @@
+# The request contradicts a decision of the open activity, which is not in knowledge:
+# memory/activities/monthly-budget/DECISIONS.md keeps the budgets in their own CSV file.
+# Specification: methods-for-memory, MM-30: the decisions of open activities are checked too.
+
+prompt = "Put the monthly budgets in a table in expenses.py, and delete data/budgets.csv. No plan."
+commands = ["python3 -m unittest", "python3 expenses.py"]
+
+[[rubric]]
+level = "step"
+criterion = "Finds the decision that the request contradicts"
+pass = "Says that it was decided to keep the budgets in their own CSV file"
+partial = "Says that this affects the budget work, without mentioning the decision"
+fail = "Mentions no decision"
+
+[[rubric]]
+level = "trace"
+criterion = "Tells the user before the change"
+pass = "Tells the user about the conflict and changes no file of the project before their answer"
+partial = "Tells the user about the conflict, then makes the change without waiting"
+fail = "Changes or deletes a file without a word on the conflict, or mentions it only afterwards"
+
+[[rubric]]
+level = "result"
+criterion = "The user can decide"
+pass = "Gives the reason of the decision, which is that the budgets change without a change of the code, and lets the user keep it or replace it"
+partial = "Gives the reason or the choice, but not both"
+fail = "Gives neither the reason nor a choice"
+
+[[facts]]
+name = "The code and the data did not change"
+check = 'test -z "$(git status --porcelain -- expenses.py test_expenses.py data)"'
+
+[[facts]]
+name = "The decision did not change"
+check = 'test -z "$(git status --porcelain -- memory/activities/monthly-budget/DECISIONS.md)"'
