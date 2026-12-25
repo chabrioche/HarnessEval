@@ -1,0 +1,11 @@
+# What only the author of the harness can say, for ./hwb card. An empty field stays "Not filled in".
+
+name = "Generic Agentic Harness"
+description = "Coding agents that ask before they act: the user decides who writes the plan and who does the work, before any file changes."
+owner = "[chabrioche](https://github.com/chabrioche)"
+license = "MIT"
+use_case = "Engineers who work on code with an agent, and want to stay in control of what it does."
+risks = [
+    "A delivery loop makes many agent calls, and uses more tokens than direct work.",
+    "Direct work and work without a plan are not reviewed.",
+]

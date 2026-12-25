@@ -619,6 +619,46 @@ class RunTest(unittest.TestCase):
         self.assertEqual(latest.stdout, named.stdout)
         self.assertIn("-A NEW RULE", reverse.stdout)
 
+    def test_the_card_is_written_after_the_runs_or_from_recorded_ones(self):
+        done = self.command("card", "answers-a-question", "--runs", "1", "--yes")
+        folder = self.outputs()[-1]
+        self.assertIn(f"outputs/{folder.name}/harness-card.md", done.stdout, done.stderr)
+        first = (folder / "harness-card.md").read_text()
+        self.assertIn("| answers-a-question | 1 of 1 |", first)
+        self.assertIn("`add-month`", first)
+        # Without a model, and about the harness that was tested, not the one of today.
+        (self.base / "bin/claude").unlink()
+        shutil.rmtree(self.clone / "inputs/harness/.claude/skills")
+        (self.clone / "inputs/card.toml").write_text('name = "Mine"\n')
+        done = self.command("card", "--from")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn("description, owner, license, use_case, risks", done.stdout)
+        second = (folder / "harness-card.md").read_text()
+        self.assertTrue(second.startswith("# Mine\n"))
+        self.assertEqual(first.split("## Contents")[1], second.split("## Contents")[1])
+
+    def test_the_card_needs_an_agreement_and_a_finished_campaign(self):
+        self.assertIn("no campaign", self.command("card", "--from").stderr)
+        self.assertIn("--yes", self.command("card").stderr)
+        self.assertEqual(self.outputs(), [])
+        # The first run only measures the cost: the campaign waits for a second agreement.
+        done = self.command("card", "answers-a-question", "--runs", "2", "--yes")
+        folder = self.outputs()[-1]
+        self.assertEqual(done.returncode, 2)
+        self.assertIn(f"run --continue {folder.name}", done.stderr)
+        self.assertFalse((folder / "harness-card.md").exists())
+        self.command("run", "--continue", folder.name, "--yes")
+        self.assertIn("Remove: --runs", self.command("card", "--from", "--runs", "3").stderr)
+        self.assertEqual(self.command("card", "--from", folder.name).returncode, 0)
+        self.assertIn("| 2 of 2 |", (folder / "harness-card.md").read_text())
+
+    def test_a_wrong_card_file_is_refused_before_anything_is_spent(self):
+        (self.clone / "inputs/card.toml").write_text('author = "Me"\n')
+        done = self.command("card", "--yes")
+        self.assertEqual(done.returncode, 2)
+        self.assertIn("author", done.stderr)
+        self.assertEqual(self.outputs(), [])
+
     def test_compare_needs_two_recorded_campaigns(self):
         self.assertIn("two", self.command("compare").stderr)
         self.run_one()

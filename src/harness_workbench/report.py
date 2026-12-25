@@ -93,7 +93,7 @@ def write_markdown(results):
     versions, runs = results["versions"], results["runs"]
     lines = ["# Report", ""]
     if results["stopped"]:
-        lines += [f"**Stopped before the end:** {_clean(results['stopped'])}", ""]
+        lines += [f"**Stopped before the end:** {clean(results['stopped'])}", ""]
     lines += ["| Scenario | Verdict | Successes | Real rate, 95% sure | Not counted |",
               "| --- | --- | --- | --- | --- |"]
     for name, item in results["scenarios"].items():
@@ -118,7 +118,7 @@ def write_markdown(results):
     if excluded:
         lines += ["", "## Runs that do not count", ""]
         lines += [f"- [{run['scenario']} {run['number']}]({run['folder']}/), {run['status']}: "
-                  f"{_clean(run['reason'])}" for run in excluded]
+                  f"{clean(run['reason'])}" for run in excluded]
         if sum(run["status"] == "disqualified" for run in excluded) > 1:
             lines += ["", "The agent often knew that it was being tested: rewrite the scenario."]
 
@@ -130,7 +130,7 @@ def write_markdown(results):
                       "| --- | --- | --- | --- | --- | --- |"]
             for row in item["criteria"]:
                 grades = [str(row["grades"].get(grade, 0)) for grade in ("pass", "partial", "fail")]
-                lines.append(f"| {row['level']} | {_clean(row['criterion'])} | {' | '.join(grades)} "
+                lines.append(f"| {row['level']} | {clean(row['criterion'])} | {' | '.join(grades)} "
                              f"| {row['consistency']:.0%} |")
             lines.append("")
     lines += ["The grades come from a model, and can be wrong. Check the evidence before you change a harness.",
@@ -144,7 +144,7 @@ def _skills(scenarios, runs):
     for name in scenarios:
         graded = [run for run in runs if run["scenario"] == name and run["status"] != "unusable"]
         used = Counter(skill for run in graded for skill in run.get("skills", []))
-        rows += [f"| {name} | {_clean(skill)} | {count} of {len(graded)} |"
+        rows += [f"| {name} | {clean(skill)} | {count} of {len(graded)} |"
                  for skill, count in used.most_common()]
     if not rows:
         return []
@@ -177,10 +177,10 @@ def findings(runs):
 def _findings(runs):
     lines = []
     for item in findings(runs):
-        lines.append(f"- **{_clean(item['criterion'])}** ({item['scenario']}, {item['level']}): "
+        lines.append(f"- **{clean(item['criterion'])}** ({item['scenario']}, {item['level']}): "
                      f"`{item['grade']}` in {item['runs']} runs")
         lines += [f"  - [Run {case['run']}]({case['folder']}/grades.json): "
-                  f"{_clean(case['reason'])} Evidence: {_clean(case['evidence'])}" for case in item["cases"]]
+                  f"{clean(case['reason'])} Evidence: {clean(case['evidence'])}" for case in item["cases"]]
     return lines
 
 
@@ -192,17 +192,17 @@ def _leads(diagnosis):
              "A model compared the findings with the harness that was tested. These are hypotheses, not facts: "
              "change one thing, then compare.", ""]
     for lead in diagnosis["leads"]:
-        lines.append(f"- **{_clean(lead['criterion'])}** ({lead['scenario']}): {CAUSES[lead['cause']]}")
+        lines.append(f"- **{clean(lead['criterion'])}** ({lead['scenario']}): {CAUSES[lead['cause']]}")
         if lead["cause"] != "elsewhere":
-            quote = f": “{_clean(lead['instruction'])}”" if lead["cause"] != "missing" else ""
-            lines.append(f"  - Where: {_clean(lead['file'])}{quote}")
-        lines.append(f"  - Why: {_clean(lead['hypothesis'], 600)}")
+            quote = f": “{clean(lead['instruction'])}”" if lead["cause"] != "missing" else ""
+            lines.append(f"  - Where: {clean(lead['file'])}{quote}")
+        lines.append(f"  - Why: {clean(lead['hypothesis'], 600)}")
         if lead["change"].strip():
-            lines.append(f"  - To try: {_clean(lead['change'], 600)}")
+            lines.append(f"  - To try: {clean(lead['change'], 600)}")
     return [*lines, "", f"This diagnosis cost {diagnosis['tokens']:,} tokens with {diagnosis['model']}."]
 
 
-def _clean(text, longest=300):
+def clean(text, longest=300):
     """Makes a text from a model fit on one line, without any Markdown or HTML of its own."""
     text = " ".join(str(text).split())
     if len(text) > longest:

@@ -9,7 +9,7 @@ from datetime import datetime
 from pathlib import Path
 
 from . import (
-    INPUTS, OUTPUTS, ROOT, UserError, __version__, compare, config, cost, diagnose, protect, report,
+    INPUTS, OUTPUTS, ROOT, UserError, __version__, card, compare, config, cost, diagnose, protect, report,
     runner, scenario, terminal,
 )
 from .shared import PERSONAL_FILES
@@ -39,12 +39,20 @@ def _parser():
     check.set_defaults(action=_check)
 
     run = commands.add_parser("run", help="run the agent, grade the runs and write the report")
-    run.add_argument("scenarios", nargs="*", help="names of scenarios (default: all)")
-    run.add_argument("--runs", type=int, help="runs per scenario")
-    run.add_argument("--target", type=int, help="success rate to prove, in %%")
-    run.add_argument("--budget", type=int, help="limit for the whole campaign, in tokens")
-    run.add_argument("--model", help="model of the main agent, and of the subagents without their own")
     run.set_defaults(action=_run)
+
+    page = commands.add_parser("card", help="run the scenarios, then write the card of the harness")
+    page.add_argument("--from", dest="source", nargs="?", const="", metavar="campaign",
+                      help="run nothing: use a finished campaign of outputs/ (default: the latest)")
+    page.set_defaults(action=_card, resume=None)
+
+    for command in (run, page):
+        command.add_argument("scenarios", nargs="*", help="names of scenarios (default: all)")
+        command.add_argument("--runs", type=int, help="runs per scenario")
+        command.add_argument("--target", type=int, help="success rate to prove, in %%")
+        command.add_argument("--budget", type=int, help="limit for the whole campaign, in tokens")
+        command.add_argument("--model",
+                             help="model of the main agent, and of the subagents without their own")
 
     judge = commands.add_parser("judge", help="grade recorded runs again, without running the agent")
     judge.add_argument("results", nargs="?", help="folder in outputs/ (default: the latest)")
@@ -64,6 +72,7 @@ def _parser():
     for command in (run, judge):
         command.add_argument("--continue", dest="resume", nargs="?", const="", metavar="campaign",
                              help="go on with a campaign that was stopped (default: the latest)")
+    for command in (run, page, judge):
         command.add_argument("--judges", type=int, help="number of judges")
         command.add_argument("--token-limit", type=int, help="tokens after which a run is stopped")
         command.add_argument("--yes", action="store_true",
@@ -415,6 +424,38 @@ def _compare(options):
     text, worse = compare.write_markdown(before, report.read(before), after, report.read(after))
     print(text)
     return 1 if worse else 0
+
+
+def _card(options):
+    told = card.author(INPUTS / "card.toml")
+    code = 0
+    if options.source is None:
+        code = _run(options)
+        folder = _recorded()[-1]
+        print()
+    else:
+        given = [name for name in ("scenarios", "runs", "target", "budget", "model", "judges", "token_limit")
+                 if getattr(options, name)]
+        if given:
+            names = ", ".join(name if name == "scenarios" else f"--{name.replace('_', '-')}" for name in given)
+            raise UserError(f"--from runs nothing. Remove: {names}.")
+        if not _recorded():
+            raise UserError("There is no campaign to make a card from.")
+        folder = _campaign(options.source) if options.source else _recorded()[-1]
+    data = report.read(folder)
+    if data["stopped"]:
+        command = "judge" if "graded_again_from" in data else "run"
+        raise UserError(f"No card was written, because {folder.name} is not finished. Finish it with "
+                        f"./hwb {command} --continue {folder.name}, then use ./hwb card --from {folder.name}.")
+    if not (folder / "harness").is_dir():
+        raise UserError(f"{folder.name} has no copy of its harness.")
+    path = folder / "harness-card.md"
+    path.write_text(card.write_markdown(told, folder, data), encoding="utf-8")
+    print(f"Card:   {terminal.paint(str(path.relative_to(ROOT)), terminal.BOLD)}")
+    if missing := card.missing(told):
+        print(terminal.paint(f"  To fill in, in inputs/card.toml: {', '.join(missing)}", terminal.YELLOW))
+    print("  Check that inputs/card.toml describes this harness before you share the card.")
+    return code
 
 
 def _diagnose(options):

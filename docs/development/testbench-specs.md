@@ -26,6 +26,7 @@ harness-workbench/
 ├── hwb                  the script
 ├── inputs/              everything that you can change
 │   ├── config.toml      the settings: number of runs, models, judge
+│   ├── card.toml        what the author says in the card of the harness
 │   ├── harness/         your harness, as it would be in a project
 │   ├── workspace/       the fictional project in which the agent works
 │   ├── scenarios/       what the agent is asked, and how it is graded
@@ -55,6 +56,8 @@ is ignored.
 | `./hwb judge` | Grades recorded runs again, without running the agent | Yes, the judge only |
 | `./hwb compare` | Shows what changed between two campaigns: the harness, and the grades | No |
 | `./hwb diagnose` | Looks for the instruction behind each finding | Yes, once |
+| `./hwb card` | Runs the scenarios, then writes the card of the harness | Yes, like `run` |
+| `./hwb card --from` | Writes the card from a finished campaign | No |
 
 ### Settings
 
@@ -356,6 +359,21 @@ since. For each finding, it gives one lead:
   The user can change both. The script keeps the format of the answer and the check of the quotes.
 - It has no tools, and changes nothing in `inputs/`.
 - It shows what earlier diagnoses cost, or that the cost is unknown, and asks before it starts.
+
+### The card of a harness
+
+`./hwb card` writes `harness-card.md` in the folder of the campaign: one page to share with a harness,
+like the [skill cards](https://docs.nvidia.com/skills/skill-cards.md) of NVIDIA. It takes the options of
+`./hwb run`, except `--continue`, and asks for the same agreements.
+
+- **The author writes**, in `inputs/card.toml`: name, description, owner, license, use case and known
+  risks. The script never fills in a missing answer: the card says "Not filled in".
+- **The script writes** the subagents and the skills, the version of the harness, the models, and for
+  each scenario the successes, the interval, the runs that do not count and the tokens. It also lists
+  the criteria that failed. All of this comes from the recorded runs of one campaign.
+
+`--from` takes a finished campaign, by default the latest, and runs nothing. A campaign that was stopped
+gives no card: it must be finished first.
 
 ### Comparing two campaigns
 
