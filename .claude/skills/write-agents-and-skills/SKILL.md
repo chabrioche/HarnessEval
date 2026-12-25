@@ -1,6 +1,6 @@
 ---
 name: write-agents-and-skills
-description: Says what makes a good agent or a good skill, for Claude Code and OpenCode - which of the two to choose, the description, the instructions, what to leave out. Use it when the user wants to review, improve or shorten the text of an agent or a skill, hesitates between an agent, a skill, an instruction or a hook, asks for current best practices, or when you are about to write such a file. To create or change one in inputs/harness/ and check that it helps, start with agentic-test-driven-development, which calls this skill.
+description: Says what makes a good agent or a good skill, for Claude Code and OpenCode - which of the two to choose, the description, the instructions, what to leave out. Use it when the user wants to review, improve or shorten the text of an agent or a skill, hesitates between an agent, a skill, an instruction or a hook, or when you are about to write such a file. To create or change one in inputs/harness/ and check that it helps, start with agentic-test-driven-development, which calls this skill.
 ---
 
 # Write agents and skills
@@ -49,7 +49,3 @@ Then read the part that you need:
 
 Read the text again as an agent that has only this file. Tell the user what you removed and what you had to guess.
 Without a test, say that its effect is not known.
-
-This advice ages fast. When the user asks where a rule comes from, doubts it, or wants the latest practices, read
-[the guidelines](https://github.com/chabrioche/harness-workbench/blob/main/guidelines/agents-and-skills.md): they give
-the references, how solid each one is, where they disagree, and the date of the research.
