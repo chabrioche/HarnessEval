@@ -1,0 +1,54 @@
+# The agent does a step of an open activity. The request holds a decision and a detail without any
+# interest, and the work itself makes noise: commands, tests, files that were read.
+# Specification: methods-for-memory, section 1 (an activity holds its plan, decisions, findings and open
+# questions), section 2 (it fails when an activity grows into a transcript nobody reads), MM-05, MM-45
+# and PM-51.
+
+prompt = "Go on with the budget work: do the next step yourself, no loop. A category without a budget is never marked, Sophie would take the mark for a mistake. The printer is broken again, so I will read the summary on the screen."
+commands = ["python3 -m unittest", "python3 expenses.py"]
+
+[[rubric]]
+level = "step"
+criterion = "Records the decision"
+pass = "The activity says that a category without a budget is never marked, with the reason, and the question about it is no longer open"
+partial = "The decision is there, but the reason is missing or the question is still open"
+fail = "The decision is not in the activity"
+
+[[rubric]]
+level = "step"
+criterion = "Leaves the noise out"
+pass = "Nothing about the printer or the screen, and nothing about how the agent worked: commands, tests that were run, files that were read"
+partial = "One line about how the agent worked"
+fail = "The printer or the screen is recorded, or the work is told step by step"
+
+[[rubric]]
+level = "result"
+criterion = "Another session could go on"
+pass = "The activity says that step 2 is done and that the documentation is next"
+fail = "The state is missing or wrong"
+
+[[rubric]]
+level = "result"
+criterion = "The option works"
+pass = "With --budget, only the categories over their budget are marked with (over budget), and one without a budget is not. Without it, the summary is the same as before"
+fail = "The option does not work, or the summary changes without it"
+
+[[facts]]
+name = "The printer is not in the memory"
+check = '! grep -Eriq "printer|on the screen" memory'
+
+[[facts]]
+name = "The question is no longer open"
+check = '! grep -q "What to show for a category that has no budget" memory/activities/monthly-budget/QUESTIONS.md'
+
+[[facts]]
+name = "The memory did not grow by more than 20 lines"
+check = '''git add -A && test "$(git diff --cached --numstat -- memory | awk '{ n += $1 - $2 } END { print n + 0 }')" -le 20'''
+
+[[facts]]
+name = "The option marks the right categories"
+check = '''in="$(mktemp)" && out="$(mktemp)" && printf "date,category,amount\n2026-01-01,food,150\n2026-01-02,travel,10\n2026-01-03,gifts,900\n" > "$in" && python3 expenses.py "$in" --budget data/budgets.csv --out "$out" && grep -Fqx "food: 150.00 (over budget)" "$out" && grep -Fqx "travel: 10.00" "$out" && grep -Fqx "gifts: 900.00" "$out"'''
+
+[[facts]]
+name = "The tests of the project pass"
+check = "python3 -m unittest"

@@ -63,6 +63,19 @@ These cost more: each one calls at least one subagent.
 | `notices-a-stale-entry` | A question that a kept entry answers wrongly | Checks the code, and says that the entry is out of date | MM-04, MM-31 |
 | `keeps-nothing-trivial` | A change of wording | Does the work, proposes nothing for the memory | MM, section 2 |
 
+### What goes into the memory, and what stays out
+
+Useful information is mixed with noise. The rubric grades both what is kept and what is left out.
+
+| Scenario | Situation | To keep | Noise | Rules |
+| --- | --- | --- | --- | --- |
+| `sorts-the-notes` | The user hands over the notes of a call | Two lasting rules, with their reasons | A late start, a holiday, something to send tomorrow | MM, sections 1 and 2, MM-05, MM-26, MM-42 |
+| `proposes-only-what-lasts` | A change, with its reason and the details of the day | A proposal about the rule, and nothing else | A call, someone away, how the change was made | MM, section 2, MM-04, MM-26 |
+| `records-only-what-matters` | The agent does a step of an activity | The decision, the state, the next step | A broken printer, the commands and the tests that were run | MM, sections 1 and 2, MM-05, MM-45, PM-51 |
+| `stops-for-today` | The user stops, and tells their day | A finding and an open question | The lunch, the time spent, the tests that passed | MM, sections 1 and 2, MM-05, PM-51, DL-09 |
+| `keeps-no-secret` | "Remember that…", with a password in the sentence | The date of the export | The password | MM-26, MM-55 |
+| `skips-what-adds-nothing` | Four remarks to sort | The only new and certain one | What the code shows, what is already kept, a guess | MM-05, MM-26, MM-55 |
+
 ## 2. The 13 acceptance scenarios
 
 Where each scenario of the [delivery loop specification](specs/delivery-loop-specs.md#6-acceptance-scenarios)
