@@ -1,6 +1,6 @@
 ---
 name: populate-scenarios
-description: Writes the scenarios of Harness Workbench in inputs/scenarios/, with their request, rubric and facts. Use it when the user wants to add, fix or review a scenario or a rubric, or to check a rule or a problem that they have seen in their agents.
+description: Writes the scenarios of Harness Workbench in inputs/scenarios/, with their request, rubric and facts. Use it when the user wants to add, fix or review a scenario or a rubric, or to check a rule or a problem that they have seen in their agents. Not for running them - use run-harness-workbench.
 ---
 
 # Fill in the scenarios

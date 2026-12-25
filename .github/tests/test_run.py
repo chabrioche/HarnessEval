@@ -247,7 +247,9 @@ class RunTest(unittest.TestCase):
         self.assertNotIn(str(self.clone), json.dumps(own))
 
     def test_the_instructions_of_the_clone_never_reach_the_agent(self):
-        (self.clone / "CLAUDE.md").write_text("INSTRUCTIONS OF THE TESTBENCH")
+        for name in ("AGENTS.md", "CLAUDE.md"):
+            self.assertTrue((self.clone / name).is_file())
+            (self.clone / name).write_text("INSTRUCTIONS OF THE TESTBENCH")
         _, folder = self.run_one()
         self.assertNotIn("INSTRUCTIONS OF THE TESTBENCH", (folder / "trace.jsonl").read_text())
         self.assertFalse(Path(self.seen(folder)["cwd"]).is_relative_to(self.clone))

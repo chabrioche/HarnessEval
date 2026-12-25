@@ -209,7 +209,7 @@ same texts.
 
 The agent shows what is known of the cost, and starts a run only after the user's agreement, each
 time, including after a first run that measured it. It never changes `inputs/harness/` without
-the user's agreement, and never changes a rubric to get a better verdict. The `CLAUDE.md` of the repository repeats these
+the user's agreement, and never changes a rubric to get a better verdict. The `AGENTS.md` of the repository repeats these
 rules. Neither the tested agent nor the judge can load this file or these skills.
 
 ## 5. Runs

@@ -50,7 +50,8 @@ harness-workbench/
 ├── guidelines/                     the way in for people: leads to the skills, and gives the sources
 ├── docs/development/               these documents
 ├── docs/harness/                   the specifications of the example harness, and its test plan
-├── CLAUDE.md                       the rules for an agent that works in this repository
+├── AGENTS.md                       the rules for an agent that works in this repository
+├── CLAUDE.md                       a link to AGENTS.md, for Claude Code
 ├── .claude/skills/
 │   ├── populate-workspace/         fills in the project
 │   ├── populate-scenarios/         fills in the scenarios
@@ -107,7 +108,7 @@ scenario, a good rubric, or how to read a report. A skill never links outside it
 only names another skill. `guidelines/` leads to the skills, never the reverse. A test checks it. Their descriptions say when to use them, and in
 which order. An automated test checks that the scenarios of the repository are valid.
 
-The `CLAUDE.md` of the repository only gives the rules, and names the skill to use. A run cannot
+The `AGENTS.md` of the repository only gives the rules, and names the skill to use. A run cannot
 load it or the skills: the temporary folder is outside the clone, which is out of reach. The tests
 check it.
 
