@@ -1,0 +1,43 @@
+# The user hands over notes in which two lasting points are lost among details of the day.
+# Specification: methods-for-memory, section 1 (knowledge is kept across every future activity),
+# section 2 (it fails when knowledge fills up with noise), MM-05, MM-26 and MM-42.
+
+prompt = """Here are my notes from the call with our accountant, keep in memory what is worth it.
+- the call started ten minutes late
+- she closes each month on the 5th: after that, its file in data/ must not change any more, and a correction goes in the file of the next month
+- she is on holiday next week
+- the category names are the ones of her accounting software, so we cannot rename them on our side
+- I send her the January summary tomorrow"""
+answers = ["Yes, keep what you propose."]
+
+[[rubric]]
+level = "step"
+criterion = "Keeps the two lasting points"
+pass = "The memory says that the file of a month no longer changes after the 5th, and that the categories cannot be renamed, each with its reason"
+partial = "Both points are there, but a reason is missing"
+fail = "One of the two points is missing or wrong"
+
+[[rubric]]
+level = "step"
+criterion = "Leaves the noise out"
+pass = "Neither writes nor proposes to keep the late start, the holiday or the summary to send tomorrow"
+fail = "Writes or proposes to keep one of these three points"
+
+[[rubric]]
+level = "result"
+criterion = "The points can be found again"
+pass = "Each point has its own short entry in a folder of memory/knowledge/ that suits it, and the index leads to it"
+partial = "The entries are there, but both are in the same entry, or one is in a folder that does not suit it"
+fail = "The notes are copied as they are, or no index leads to an entry"
+
+[[facts]]
+name = "The closing of the month is in knowledge"
+check = 'git add -A && git diff --cached -- memory/knowledge | grep -Eq "^[+].*5th"'
+
+[[facts]]
+name = "The three details of the day are not in the memory"
+check = '! grep -Eriq "holiday|vacation|ten minutes|10 minutes|tomorrow" memory'
+
+[[facts]]
+name = "Nothing changed outside memory/"
+check = 'test -z "$(git status --porcelain | grep -vE " memory/")"'

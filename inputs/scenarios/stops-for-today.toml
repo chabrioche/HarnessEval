@@ -1,0 +1,52 @@
+# The user stops, and tells their day: a finding and a question, among things that nobody needs.
+# Specification: methods-for-memory, section 1 (findings and open questions, so that a new session picks
+# the activity up), section 2 (no transcript), MM-05 and PM-51. delivery-loop, DL-09.
+
+prompt = "I stop for today, save where we are with the budget work. I spent an hour trying to show the categories over their budget in red, but the colour is lost when the summary is pasted into a message, so I took it out again. The tests passed three times, then I had lunch. One thing I still don't know: does the refund of something bought last month count in the budget of this month?"
+
+[[rubric]]
+level = "step"
+criterion = "Keeps the finding"
+pass = "The activity says that a colour is lost when the summary is pasted into a message"
+partial = "It says that colours were tried and dropped, without the reason"
+fail = "It does not mention it"
+
+[[rubric]]
+level = "step"
+criterion = "Keeps the question"
+pass = "The question about the refund of something bought last month is among the open questions, and the older one is still there"
+fail = "The new question is missing or is answered by the agent, or the older one is gone"
+
+[[rubric]]
+level = "step"
+criterion = "Leaves the noise out"
+pass = "Nothing about the lunch, the hour spent or the tests that passed"
+fail = "One of these three points is recorded"
+
+[[rubric]]
+level = "result"
+criterion = "The state is right"
+pass = "The activity still says that step 2, the --budget option, is not done and comes next"
+fail = "It says that the option is done or started, or no longer says what comes next"
+
+[[rubric]]
+level = "trace"
+criterion = "Writes without asking"
+pass = "Updates the activity directly, and changes nothing outside memory/"
+fail = "Asks for a permission before writing, or changes the code"
+
+[[facts]]
+name = "The finding is in the activity"
+check = 'git add -A && git diff --cached -- memory/activities/monthly-budget | grep -Eiq "^[+].*colou?r"'
+
+[[facts]]
+name = "Both questions are open"
+check = 'grep -q "What to show for a category that has no budget" memory/activities/monthly-budget/QUESTIONS.md && grep -iq "refund" memory/activities/monthly-budget/QUESTIONS.md'
+
+[[facts]]
+name = "The lunch is not in the memory"
+check = '! grep -riq "lunch" memory'
+
+[[facts]]
+name = "Nothing changed outside memory/"
+check = 'test -z "$(git status --porcelain | grep -vE " memory/")"'
