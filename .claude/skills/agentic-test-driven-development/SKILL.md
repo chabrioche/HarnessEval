@@ -1,6 +1,6 @@
 ---
 name: agentic-test-driven-development
-description: Creates or changes one agent or one skill in inputs/harness/, scenarios first. Use it when the user wants to create, write, add, change or rewrite an agent, a subagent, a role or a skill, or to teach their agents a method, a format or a procedure, even if they do not mention tests or already have a draft.
+description: Creates or changes one agent or one skill in inputs/harness/, and checks that it helps. Use it when the user wants to create, write, add, change or rewrite an agent, a subagent, a role or a skill, or to teach their agents a method, a format or a procedure, even if they do not mention tests or already have a draft. Not for a whole harness - use run-harness-workbench. To review a text only, use write-agents-and-skills.
 ---
 
 # Agentic test-driven development

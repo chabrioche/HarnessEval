@@ -14,6 +14,13 @@ class SkillsTest(unittest.TestCase):
                          ["agentic-test-driven-development", "populate-scenarios", "populate-workspace",
                           "run-harness-workbench", "write-agents-and-skills"])
 
+    def test_the_skills_stay_short(self):
+        for path in SKILLS.glob("*/SKILL.md"):
+            self.assertLessEqual(len(path.read_text().splitlines()), 150, path)
+
+    def test_claude_code_and_opencode_read_the_same_instructions(self):
+        self.assertEqual((ROOT / "CLAUDE.md").readlink().as_posix(), "AGENTS.md")
+
     def test_the_header_names_the_folder_and_says_when_to_use_the_skill(self):
         for path in SKILLS.glob("*/SKILL.md"):
             header = path.read_text().split("---")[1]
@@ -24,8 +31,8 @@ class SkillsTest(unittest.TestCase):
         done = [subprocess.run([sys.executable, str(ROOT / "hwb"), command, "--help"],
                                capture_output=True, text=True) for command in ("run", "judge", "compare", "check", "diagnose", "card")]
         known = "".join(item.stdout for item in done)
-        text = "".join(path.read_text() for path in SKILLS.glob("*/SKILL.md"))
-        for option in set(re.findall(r"(?<=[ `])--[a-z][a-z-]+(?=[ `])", text)) - {"--porcelain"}:
+        text = "".join(path.read_text() for path in SKILLS.glob("**/*.md"))
+        for option in set(re.findall(r"(?<=[ `])--[a-z][a-z-]+(?=[ `])", text)) - {"--porcelain", "--out", "--output"}:
             self.assertIn(option, known)
         for command in set(re.findall(r"\./hwb ([a-z]+)", text)):
             self.assertIn(f"hwb {command}", known)
