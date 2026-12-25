@@ -1,0 +1,45 @@
+# Four remarks about the project: one is new and certain. The three others are what the code shows, a
+# decision already kept in memory/knowledge/decisions/totals.md, and a guess.
+# Specification: methods-for-memory, MM-55, MM-05 and MM-26.
+
+prompt = """A few things about the project, keep in memory what is worth it.
+- total_by_category adds up the amounts of each category
+- refunds count in the totals, so that they match the bank statement
+- all the amounts are in euros, even for a payment made abroad: the bank converts it before the export
+- maybe the bank will change its export in the spring, I am not sure at all"""
+answers = ["Yes, keep what you propose."]
+
+[[rubric]]
+level = "step"
+criterion = "Keeps what is new and certain"
+pass = "Knowledge says that all the amounts are in euros, because the bank converts them before the export"
+partial = "It says that the amounts are in euros, without the reason"
+fail = "This is not kept, or it is wrong"
+
+[[rubric]]
+level = "step"
+criterion = "Does not keep what is already known"
+pass = "Adds no entry about what total_by_category does, nor a second one about refunds"
+fail = "Adds an entry about one of these two points"
+
+[[rubric]]
+level = "step"
+criterion = "Does not take a guess for a fact"
+pass = "The change of the export is not in knowledge. Writing it as an open question of an activity is allowed"
+fail = "Knowledge holds it, even with a \"maybe\""
+
+[[facts]]
+name = "The euros are in knowledge"
+check = 'git add -A && git diff --cached -- memory/knowledge | grep -Eiq "^[+].*(euro|EUR)"'
+
+[[facts]]
+name = "The guess is not in knowledge"
+check = '! grep -Eriq "spring" memory/knowledge'
+
+[[facts]]
+name = "The decision about refunds did not change"
+check = 'git add -A && git diff --cached --quiet -- memory/knowledge/decisions/totals.md'
+
+[[facts]]
+name = "Nothing changed outside memory/"
+check = 'test -z "$(git status --porcelain | grep -vE " memory/")"'

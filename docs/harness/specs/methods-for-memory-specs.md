@@ -6,7 +6,7 @@ Status: **approved** by the user on 2026-12-21, revised on 2026-12-22, then shor
 changed.
 
 The detail is in `skills/methods-for-memory/`. Ids are never reused: missing numbers were removed,
-and the next is MM-55. `PM-xx` ids come from the former `project-memory` specification; new rules
+and the next is MM-56. `PM-xx` ids come from the former `project-memory` specification; new rules
 take `MM` ids.
 
 ## 1. Why
@@ -51,6 +51,9 @@ It fails, even if it works, when:
 - **MM-11**: In both parts, a line with a link or a path may pass 100 characters rather than lose
   its meaning.
 - **MM-12**: The skill adds a behaviour to the agent, so it is named `methods-for-memory`.
+- **MM-55**: Some things are never kept, even when they look useful: a secret, what the code already
+  shows, and a fact that the same part already holds. A guess never enters knowledge, but an activity
+  may hold it as an open question.
 - **MM-13**: The memory folder is `memory/`, or `agent-memory/` when `memory/` is used for something
   else. The names are fixed, so that the `description` can cite both.
 - **PM-15**: In both parts, no new section is added. The one exception is the knowledge index
