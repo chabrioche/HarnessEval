@@ -168,6 +168,14 @@ def main():
             shutil.copytree(clone, base / name)
             path = base / name / file
             path.write_text(path.read_text().replace(old, new))
+        # A clone whose harness works, with what `check` must warn of.
+        shutil.copytree(clone, base / "loose")
+        harness = base / "loose/inputs/harness"
+        settings = json.loads((harness / "opencode.json").read_text())
+        (harness / "opencode.json").write_text(json.dumps({**settings, "permission": {"bash": "allow"}}))
+        for name, header in (("twice", "description: x\nlicense: a\nlicense: b"), ("fine", "description: x")):
+            (harness / f".opencode/skills/{name}").mkdir(parents=True)
+            (harness / f".opencode/skills/{name}/SKILL.md").write_text(f"---\nname: {name}\n{header}\n---\nBody\n")
 
         def hwb(*args, where=clone, **more):
             started = time.monotonic()
@@ -197,6 +205,7 @@ def main():
         jobs = {"main": (), "asks": (), "other": (), "costly": ("--token-limit", "5000"), "skill": ()}
         with concurrent.futures.ThreadPoolExecutor() as pool:
             wrong = {name: pool.submit(hwb, "check", where=base / name) for name in broken}
+            loose = pool.submit(hwb, "check", where=base / "loose")
             # Another home folder has no account.
             (base / "empty").mkdir()
             signed_out = pool.submit(hwb, "check", HOME=str(base / "empty"))
@@ -242,6 +251,11 @@ def main():
         and "opencode auth login" in signed_out.result().stderr,
         "check names an unknown model": unknown.returncode == 2 and "fake/unknown" in unknown.stderr,
         "check names an agent that OpenCode skips, and why": "reviewer" in skipped.stderr and "tools" in skipped.stderr,
+        "check says nothing of a harness without a problem": "permissions" not in ready.stdout
+        and "does not load" not in ready.stdout,
+        "check names the agents that can run any command": loose.result().returncode == 0
+        and "of: the main agent, builder, reviewer. " in " ".join(loose.result().stdout.split()),
+        "check names the skill that OpenCode does not load": "these skills: twice. " in loose.result().stdout,
         "the run is graded": record["status"] == "success",
         "the harness is loaded": "two agents help you" in told and "you are the builder" in told,
         "nothing personal is loaded": "PERSONAL_" not in everything,

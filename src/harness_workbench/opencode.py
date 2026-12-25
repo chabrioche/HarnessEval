@@ -402,15 +402,51 @@ def _rules():
 
 
 def check(project, settings, wrap, hidden):
-    """Checks that OpenCode loads the harness and knows the models. No model is called."""
+    """Checks that OpenCode loads the harness and knows the models. No model is called.
+
+    Returns what OpenCode itself says of the harness, and that the user may not expect.
+    """
+    found = []
     models = {settings.main_model, *settings.agent_models.values(), settings.judge_model, settings.diagnosis_model}
     try:
         with _Server(project, wrap, hidden, models, _rules()) as server:
             problem = server.prepare(settings.agent_models)
+            if not problem:
+                found = [*_free_agents(server.list("agent"), settings.agent_models),
+                         *_skills_left_out(server, project)]
     except _Refused as error:
         problem = f"OpenCode does not answer: {error}"
     if problem:
         raise UserError(problem)
+    return found
+
+
+def _free_agents(loaded, names):
+    """The agents that can run any command, because a rule of the harness replaces the question."""
+    free = []
+    for agent in loaded:
+        # The last rule that matches is the one that OpenCode applies.
+        effects = [rule["effect"] for rule in agent.get("permissions") or []
+                   if rule["action"] in ("*", "shell") and rule["resource"] == "*"]
+        if effects and effects[-1] == "allow" and (agent["id"] == "build" or agent["id"] in names):
+            free.append("the main agent" if agent["id"] == "build" else agent["id"])
+    if not free:
+        return []
+    return [f"The permissions of the harness accept every command of: {', '.join(free)}. During a run, they are "
+            "not limited to the commands of the scenario"]
+
+
+def _skills_left_out(server, project):
+    """The skills that OpenCode did not load. It gives no reason."""
+    written = {path.parent.name for folder in SKILLS for path in (Path(project) / folder).glob("*/*")
+               if path.name.lower() == "skill.md"}
+    end = time.monotonic() + SETTLE_SECONDS
+    while missing := sorted(written - {skill["id"] for skill in server.list("skill")}):
+        if time.monotonic() > end:
+            return [f"OpenCode does not load these skills: {', '.join(missing)}. The file must be named SKILL.md, "
+                    "and its header must be valid YAML"]
+        time.sleep(0.2)
+    return []
 
 
 # The agent

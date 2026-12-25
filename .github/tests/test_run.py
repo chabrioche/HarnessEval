@@ -93,6 +93,17 @@ class RunTest(unittest.TestCase):
         self.assertEqual(done.returncode, 2)
         self.assertIn("CLAUDE.md", done.stderr)
 
+    def test_check_and_run_show_the_problems_of_the_harness_without_the_secret(self):
+        secret = "ghp" + "_" + "a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7R8"
+        (self.clone / "inputs/harness/.claude/settings.json").write_text(json.dumps({
+            "env": {"TOKEN": secret},
+            "hooks": {"Stop": [{"hooks": [{"type": "command", "command": ".claude/hooks/none.sh"}]}]}}))
+        for command in (["check"], ["run", "answers-a-question"]):
+            done = self.command(*command)
+            self.assertIn(".claude/settings.json, line 1", done.stdout)
+            self.assertIn("A Stop hook does nothing", done.stdout)
+            self.assertNotIn(secret, done.stdout + done.stderr)
+
     def test_nothing_starts_without_an_agreement(self):
         done = self.command("run")
         self.assertEqual(done.returncode, 2)

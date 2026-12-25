@@ -10,7 +10,7 @@ alone.
 
 | Command | What it does | Spends tokens |
 | --- | --- | --- |
-| `./hwb check` | Validates the settings, the scenarios and the setup | No |
+| `./hwb check` | Validates the settings, the scenarios, the harness and the setup | No |
 | `./hwb run` | Runs the scenarios, grades them and writes the report | Yes |
 | `./hwb judge` | Grades recorded runs again, without running the agent | Yes, the judge only |
 | `./hwb diagnose` | Looks for the instruction behind each finding | Yes, one call |
@@ -51,7 +51,8 @@ with the commands and the agreements below.
    `populate-workspace`. If scenarios are missing, use `populate-scenarios`. The user reviews each new
    or changed rubric before a run.
 5. **Run `./hwb check`**, and fix what it reports until it accepts everything. Ask before you change
-   anything in `inputs/harness/`.
+   anything in `inputs/harness/`. Tell the user about each warning on the harness. For a secret, give the
+   file and the line, never the value, and advise them to revoke it if the file was shared.
 
 ### With OpenCode
 

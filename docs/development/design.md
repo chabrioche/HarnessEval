@@ -38,6 +38,7 @@ harness-workbench/
 │   ├── claude_code.py              launches Claude Code, answers it and reads its output
 │   ├── opencode.py                 does the same with OpenCode
 │   ├── shared.py                   what these two files have in common
+│   ├── leaks.py                    looks for the secrets left in the harness
 │   ├── facts.py                    runs the checks and measures the trace
 │   ├── judge.py                    has one run graded by the judge, and checks its answer
 │   ├── cost.py                     says what earlier runs really cost
@@ -175,6 +176,13 @@ too. With Claude Code, the script reads `claude auth status`, and keeps nothing 
 
 The judge is an agent without tools, in an empty folder. OpenCode cannot impose a format on its answer,
 so the script asks for JSON, then checks it as usual.
+
+The same server gives the skills that it loaded, and the final permissions of each agent. `check` uses
+them for its warnings, rather than a copy of the rules of OpenCode. Claude Code only says what it loaded
+once a run starts, so `claude_code.py` applies the documented rules itself. They were checked with
+Claude Code 2.1.358 and a fake model.
+
+Not covered: the hooks written in the header of a skill or a subagent, and the plugins of OpenCode.
 
 What differs from Claude Code:
 

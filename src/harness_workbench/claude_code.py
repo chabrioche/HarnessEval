@@ -7,6 +7,7 @@ import json
 import os
 import queue
 import re
+import shlex
 import shutil
 import subprocess
 import tempfile
@@ -16,7 +17,7 @@ from pathlib import Path
 
 from . import UserError
 from .judge import SCHEMA
-from .shared import JUDGE_SECONDS, copy_files, environment, field, header, read_skills, set_model, stop
+from .shared import JUDGE_SECONDS, copy_files, described, environment, field, header, read_skills, set_model, stop
 
 NAME = "Claude Code"
 HARNESS_FILES = ("CLAUDE.md", "AGENTS.md", ".claude")
@@ -43,6 +44,8 @@ def agents(harness):
         name = field(head, "name")
         if not name:
             raise UserError(f"{path}: the subagent has no `name`.")
+        if not described(head):
+            raise UserError(f"{path}: the subagent has no `description`, so Claude Code would not load it.")
         found[name] = field(head, "model")
     return found
 
@@ -57,9 +60,84 @@ def warnings(harness):
     known = agents(harness)
     other = sorted({path.stem for folder in (".opencode/agent", ".opencode/agents")
                     for path in (Path(harness) / folder).rglob("*.md") if path.stem not in known})
+    found = []
     if other:
-        return [f"Claude Code does not read .opencode/: {', '.join(other)} missing from .claude/agents/"]
-    return []
+        found.append(f"Claude Code does not read .opencode/: {', '.join(other)} missing from .claude/agents/")
+    if misplaced := _misplaced_skills(Path(harness) / ".claude/skills"):
+        found.append("Claude Code only reads .claude/skills/<name>/SKILL.md. It does not load: "
+                     f"{', '.join(misplaced)}")
+    return found
+
+
+def _misplaced_skills(folder):
+    """The files that are clearly meant as skills, but are not where Claude Code looks for them."""
+    found = []
+    for path in sorted(folder.iterdir()) if folder.is_dir() else ():
+        if path.is_file():
+            if path.suffix == ".md" and described(header(path.read_text(encoding="utf-8"))):
+                found.append(path)
+        elif path.is_dir():
+            # Listed by hand, because macOS finds SKILL.md when the file is named skill.md.
+            inside = sorted(path.iterdir())
+            if not any(item.name == "SKILL.md" for item in inside):
+                found += [item for item in inside if item.name.lower() == "skill.md"]
+                found += [item for item in sorted(path.rglob("SKILL.md")) if item.name == "SKILL.md"]
+    return [str(path.relative_to(folder)) for path in found]
+
+
+SHELLS = r"(?:ba|z|da)?sh"
+# A download whose content is executed at once.
+REMOTE_CODE = re.compile(
+    rf"\b(?:curl|wget)\b(?:(?!&&)[^|;])*\|\s*(?:sudo\s+)?{SHELLS}(?=\s*(?:$|[;&|)\"']|-(?!c)))"
+    rf"|\b{SHELLS}\s+(?:-c\s+[\"']?\$\(|<\()\s*(?:curl|wget)\b")
+INTERPRETERS = ("sh", "bash", "zsh", "dash", "python", "python3", "node", "bun", "ruby", "perl")
+
+
+def _hook_warnings(project):
+    """What is wrong with the hooks. A run really executes them, with the rights of the user."""
+    path = Path(project) / ".claude/settings.json"
+    if not path.is_file():
+        return []
+    try:
+        data = json.loads(path.read_text(encoding="utf-8-sig"))
+    except ValueError as error:
+        return [f"Claude Code ignores .claude/settings.json, which is not valid JSON: {error}"]
+    found = []
+    for event, hook in _hooks(data):
+        words = [hook["command"], *hook["args"]]
+        if REMOTE_CODE.search(" ".join(words)):
+            found.append(f"A {event} hook downloads code and runs it on this machine, without asking")
+        if not hook["args"]:
+            try:
+                words = shlex.split(hook["command"])
+            except ValueError:
+                continue
+        direct = _in_project(words[0]) if words else None
+        script = direct or (_in_project(words[1]) if len(words) > 1 and Path(words[0]).name in INTERPRETERS else None)
+        if script and not (Path(project) / script).is_file():
+            found.append(f"A {event} hook does nothing, because its script is not in the project: {script}")
+        elif direct and not os.access(Path(project) / script, os.X_OK):
+            found.append(f"A {event} hook does nothing, because its script is not executable: {script}")
+    return found
+
+
+def _hooks(data):
+    """The commands of the hooks, with their event. Claude Code ignores what has another form."""
+    hooks = data.get("hooks") if isinstance(data, dict) and not data.get("disableAllHooks") else None
+    for event, groups in hooks.items() if isinstance(hooks, dict) else ():
+        for group in groups if isinstance(groups, list) else ():
+            listed = group.get("hooks") if isinstance(group, dict) else None
+            for hook in listed if isinstance(listed, list) else ():
+                if isinstance(hook, dict) and isinstance(hook.get("command"), str):
+                    args = hook.get("args")
+                    yield event, {"command": hook["command"],
+                                  "args": [str(arg) for arg in args] if isinstance(args, list) else []}
+
+
+def _in_project(word):
+    """The path of a script, from the root of the project, or None if the word is something else."""
+    match = re.fullmatch(r"(?:\$CLAUDE_PROJECT_DIR/|\$\{CLAUDE_PROJECT_DIR\}/|\./|(?=\.claude/))([\w./-]+)", word)
+    return match[1] if match else None
 
 
 def copy_harness(harness, folder):
@@ -99,10 +177,11 @@ def called_skill(step):
 
 
 def check(project, settings, wrap, hidden):
-    """Checks that the user is signed in. No model is called.
+    """Checks that the user is signed in, and returns what is wrong with the hooks. No model is called.
 
-    The first message of a run says what Claude Code loaded, so there is nothing more to check here.
+    The first message of a run says which agents Claude Code loaded.
     """
+    found = _hook_warnings(project)
     try:
         done = subprocess.run(wrap(["claude", "auth", "status"]), cwd=project, stdin=subprocess.DEVNULL,
                               env=environment(os.environ, project, hidden), capture_output=True, text=True,
@@ -110,10 +189,11 @@ def check(project, settings, wrap, hidden):
         status = json.loads(done.stdout)
     except (subprocess.TimeoutExpired, ValueError):
         # An older version does not have this command. A run says it too, before any call to the model.
-        return
+        return found
     # The rest of the status is personal: it is neither shown nor kept.
     if isinstance(status, dict) and status.get("loggedIn") is False:
         raise UserError("Claude Code is not signed in. Sign in with `claude auth login`, then try again.")
+    return found
 
 
 def same_model(assigned, used):
