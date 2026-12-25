@@ -44,6 +44,7 @@ harness-workbench/
 │   ├── report.py                   computes the verdict, writes results.json, then report.md
 │   ├── terminal.py                 shows the progress and the summary in the terminal
 │   ├── compare.py                  compares two campaigns, and the copies of their harness
+│   ├── card.py                     writes the card of a harness
 │   └── diagnose.py                 looks for the instruction behind each finding
 ├── guidelines/                     how to prepare an evaluation, and read its report
 ├── docs/development/               these documents
@@ -271,6 +272,12 @@ exact test, because it stays valid with very few runs. Comparing the two interva
 to explain, but would miss real changes. Each scenario has its own test: with twenty scenarios,
 expect up to one false alarm. A campaign older than this command has no copy: only its fingerprint
 says whether the harness changed.
+
+## The card of a harness
+
+`card` is `run`, followed by `card.py`, which reads `inputs/card.toml` and the recorded campaign. It is a
+separate file, because it describes the harness and not the settings of a run. The card stays in the
+folder of its campaign: writing it in `inputs/harness/` would change the harness that was just tested.
 
 ## Tests
 

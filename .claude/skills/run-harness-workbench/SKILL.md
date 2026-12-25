@@ -15,6 +15,8 @@ alone.
 | `./hwb judge` | Grades recorded runs again, without running the agent | Yes, the judge only |
 | `./hwb diagnose` | Looks for the instruction behind each finding | Yes, one call |
 | `./hwb compare` | Shows what changed between two campaigns | No |
+| `./hwb card` | Runs the scenarios, then writes a one-page card to share with the harness | Yes, like `run` |
+| `./hwb card --from` | Writes this card from a finished campaign | No |
 
 Run them from the root of the repository. `--help` lists the options.
 
@@ -135,6 +137,16 @@ shown at the end.
 If a rubric was unclear, fix it with the user, then use `./hwb judge`: the agent does not run again,
 but the judge has a cost, so go back to step 2. Never change a rubric or a scenario to get a
 better verdict.
+
+## 6. Write the card
+
+1. `inputs/card.toml` holds what only the author knows, and comes filled in for the example. When the
+   harness is another one, replace all of it. Ask the user for the owner and the license: never
+   guess them.
+2. If a finished campaign already tested this version of the harness, use `./hwb card --from`, which is
+   free. Otherwise `./hwb card` runs the scenarios: go back to step 2, Agree on the cost.
+3. If the campaign stops after its first runs, continue it with `./hwb run --continue`, then use
+   `./hwb card --from`.
 
 ## When something fails
 

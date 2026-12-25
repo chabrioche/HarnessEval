@@ -63,6 +63,8 @@ its scenarios, as an example. Replace them with yours in `inputs/`, or try them 
 ./hwb run answers-a-question --runs 1   # shows the cost first
 ```
 
+To share your harness, `./hwb card` writes its card: what it is for, what it contains and its results.
+
 With OpenCode, first choose it and its models in `inputs/config.toml`.
 
 ## Good to know

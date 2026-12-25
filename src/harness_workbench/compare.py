@@ -42,7 +42,7 @@ def write_markdown(old_folder, old, new_folder, new):
         verdicts.append(_verdict(before, after) if same_request else "NOT COMPARABLE")
         lines.append(f"| {name} | **{verdicts[-1]}** | {before['successes']} of {before['counted']} "
                      f"| {after['successes']} of {after['counted']} "
-                     f"| {_tokens(old, name)} → {_tokens(new, name)} |")
+                     f"| {tokens(old, name)} → {tokens(new, name)} |")
     for label, here, there in ((old_name, old, new), (new_name, new, old)):
         if alone := [name for name in here["scenarios"] if name not in there["scenarios"]]:
             lines += ["", f"Only in `{label}`: {', '.join(alone)}"]
@@ -74,11 +74,11 @@ def _verdict(before, after):
     return "BETTER" if gap > 0 else "WORSE"
 
 
-def _tokens(campaign, scenario):
+def tokens(campaign, scenario):
     # A campaign that was only graded again did not run the agent.
-    tokens = [run["tokens"] for run in campaign["runs"]
+    counts = [run["tokens"] for run in campaign["runs"]
               if run["scenario"] == scenario and run["status"] != "unusable" and run["tokens"]]
-    return f"{round(sum(tokens) / len(tokens)):,}" if tokens else "?"
+    return f"{round(sum(counts) / len(counts)):,}" if counts else "?"
 
 
 def other_changes(old, new, scenarios):
