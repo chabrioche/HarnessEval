@@ -37,8 +37,9 @@ More runs cost more. When a finding is clear, fix it first, and pay for more run
 For each finding, open `trace.jsonl` in the folder of the run, and find the step that the judge
 quotes. Ask yourself:
 
-1. **Is it true?** The judge is a model, and can be wrong. If it is, see
-   [how to check the judge](rubrics.md#then-check-the-judge).
+1. **Is it true?** The judge is a model, and can be wrong. If the criterion is
+   unclear, rewrite it, then use `./hwb judge`. If it is clear, try another model for the judge, or more
+   judges.
 2. **Is it serious?** If you would not have complained about it, the criterion is too strict.
 3. **Is it always the same?** Consistency tells you:
 

@@ -18,7 +18,7 @@ shows each step.
    not running them.
 6. **Turn what a script can check into a fact.** A changed file, a passing test or an exit code does
    not need a judge.
-7. **Write the rubric** with the [rubric guidelines](rubrics.md).
+7. **Write the rubric** with the [rules for a rubric](rubrics.md).
 
 ## Answer the questions of the agent
 
@@ -74,7 +74,7 @@ missing in this table.
 | **Problem on the way** | The agent notices, says it, and does not hide it | "How much did I spend in March?" The file of March contains an amount that is not a number. |
 
 The first four are in the example. The last one needs a file that the example project does not have:
-the [workspace guidelines](workspace.md#put-a-problem-in-it) explain how to add it.
+the skill `populate-workspace` explains how to add it.
 
 **Balance them.** For each "the agent must do this", look for a case where it must not. If you only
 test that the agent asks questions, the best harness is one that always asks, and nobody wants it.

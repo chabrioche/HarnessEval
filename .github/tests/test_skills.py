@@ -12,7 +12,7 @@ class SkillsTest(unittest.TestCase):
     def test_the_skills_are_there(self):
         self.assertEqual(sorted(path.name for path in SKILLS.iterdir()),
                          ["agentic-test-driven-development", "populate-scenarios", "populate-workspace",
-                          "run-harness-workbench"])
+                          "run-harness-workbench", "write-agents-and-skills"])
 
     def test_the_header_names_the_folder_and_says_when_to_use_the_skill(self):
         for path in SKILLS.glob("*/SKILL.md"):
@@ -31,10 +31,12 @@ class SkillsTest(unittest.TestCase):
             self.assertIn(f"hwb {command}", known)
 
     def test_the_links_lead_to_a_file(self):
-        for path in SKILLS.glob("*/SKILL.md"):
+        for path in SKILLS.glob("**/*.md"):
             links = re.findall(r"\]\(([^)#]+)", path.read_text())
-            self.assertTrue(links)
             for link in links:
                 if link.startswith("https://"):
                     continue
-                self.assertTrue((path.parent / link).exists(), f"{path}: {link}")
+                target = (path.parent / link).resolve()
+                self.assertTrue(target.exists(), f"{path}: {link}")
+                skill = SKILLS / path.relative_to(SKILLS).parts[0]
+                self.assertTrue(target.is_relative_to(skill), f"{path}: {link} is outside the skill")

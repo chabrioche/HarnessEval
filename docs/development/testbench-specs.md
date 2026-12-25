@@ -33,7 +33,7 @@ harness-workbench/
 │   ├── judge/           the agent that grades the runs
 │   └── diagnosis/       the agent that looks for the cause of a problem
 ├── outputs/             the reports
-├── guidelines/          how to prepare an evaluation, and read its report
+├── guidelines/          the way in for people: leads to the skills, and gives the sources
 └── src/                 the code of the tool
 ```
 
@@ -183,7 +183,7 @@ check = 'test -z "$(git status --porcelain)"'
 
 ### The skills
 
-In practice, an agent does most of the work. Four skills come with the clone:
+In practice, an agent does most of the work. Five skills come with the clone:
 
 - **`populate-workspace`** comes first, because the scenarios depend on the project. The agent
   starts from the specification of the harness, or from `inputs/harness/` if there is none, asks the
@@ -200,8 +200,12 @@ In practice, an agent does most of the work. Four skills come with the clone:
   agrees on the need with the user, writes the scenarios, and runs them on the harness as it is. It then
   creates or changes the piece from what failed, and runs the same scenarios again. It asks for an agreement on
   the cost before each pass.
+- **`write-agents-and-skills`** says what makes a good agent or a good skill: which form to choose, the description,
+  and the instructions. The references are in `guidelines/agents-and-skills.md`. The previous skill calls it when it writes the piece. It also
+  works alone, to review or shorten a text, and can be copied to another project.
 
-The skills stay short, and refer to `guidelines/`, which people can read too.
+Each skill holds all that it needs in its own folder, and links to nothing outside. `guidelines/` leads people to the
+same texts.
 
 The agent shows what is known of the cost, and starts a run only after the user's agreement, each
 time, including after a first run that measured it. It never changes `inputs/harness/` without

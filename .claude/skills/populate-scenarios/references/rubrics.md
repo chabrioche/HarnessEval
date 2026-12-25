@@ -35,7 +35,7 @@ nothing important left to say.
 "Well" depends on who reads it. The better version names an action that is in the trace, or is not.
 
 To check that a skill is used, do not write a criterion: `expected_skills` does it, as explained in
-the [skill guidelines](skills.md).
+[how to evaluate a skill](skills.md).
 
 ### `trace`: was the way of working sound?
 

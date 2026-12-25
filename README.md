@@ -78,7 +78,7 @@ With OpenCode, first choose it and its models in `inputs/config.toml`.
 ## Learn more
 
 - [Guidelines](guidelines/README.md): write good scenarios, read a report,
-  [build from a spec](guidelines/building.md)
+  [build from a spec](.claude/skills/run-harness-workbench/references/building.md)
 - [Specification](docs/development/testbench-specs.md): every command and every setting
 - [Design](docs/development/design.md) and [roadmap](docs/development/roadmap.md): how it works, and
   what comes next

@@ -47,7 +47,7 @@ harness-workbench/
 │   ├── compare.py                  compares two campaigns, and the copies of their harness
 │   ├── card.py                     writes the card of a harness
 │   └── diagnose.py                 looks for the instruction behind each finding
-├── guidelines/                     how to prepare an evaluation, and read its report
+├── guidelines/                     the way in for people: leads to the skills, and gives the sources
 ├── docs/development/               these documents
 ├── docs/harness/                   the specifications of the example harness, and its test plan
 ├── CLAUDE.md                       the rules for an agent that works in this repository
@@ -55,8 +55,9 @@ harness-workbench/
 │   ├── populate-workspace/         fills in the project
 │   ├── populate-scenarios/         fills in the scenarios
 │   ├── run-harness-workbench/      runs the tool, explains the report, diagnoses and compares
-│   └── agentic-test-driven-development/
-│                                   creates or changes one agent or one skill, scenarios first
+│   ├── agentic-test-driven-development/
+│   │                               creates or changes one agent or one skill, scenarios first
+│   └── write-agents-and-skills/    says what makes a good agent or a good skill
 └── .github/
     ├── tests/                      the tests, with a fake Claude Code that costs nothing
     └── workflows/                  runs the tests on Linux and macOS
@@ -101,16 +102,18 @@ judge` starts again from the recorded run.
 ## The skills
 
 The skills of the repository are only text. Each
-`SKILL.md` gives the steps, and refers to `guidelines/` for what makes a good workspace, a good
-scenario, a good rubric, and for reading a report. Their descriptions say when to use them, and in
+`SKILL.md` gives the steps, and its `references/` folder what makes a good workspace, a good
+scenario, a good rubric, or how to read a report. A skill never links outside its folder, so that it works alone: it
+only names another skill. `guidelines/` leads to the skills, never the reverse. A test checks it. Their descriptions say when to use them, and in
 which order. An automated test checks that the scenarios of the repository are valid.
 
 The `CLAUDE.md` of the repository only gives the rules, and names the skill to use. A run cannot
 load it or the skills: the temporary folder is outside the clone, which is out of reach. The tests
 check it.
 
-The method of `agentic-test-driven-development` is in `guidelines/building.md`. The skill only adds how
-to follow it with the user, and what is particular to an agent or to a skill.
+`agentic-test-driven-development` is the method to create or change one agent or one skill, and
+`write-agents-and-skills` the content: it does not depend on the tool, and can be copied to another project.
+`guidelines/agents-and-skills.md` gives the main ideas to people, and the references, with the date of the research.
 
 The cost and the questions of `./hwb run` remain when an agent starts it: the skill
 says to pass `--yes` only once the user has seen the cost and agreed.

@@ -28,7 +28,7 @@ anything.
 
 ## 1. Prepare
 
-To build a harness from a spec, follow the [building guidelines](../../../guidelines/building.md),
+To build a harness from a spec, follow [these steps](references/building.md),
 with the commands and the agreements below.
 
 1. **Choose the coding tool.** Ask which one the user works with, Claude Code or OpenCode, and set `tool`
@@ -124,7 +124,7 @@ it.
 
 ## 4. Explain the report
 
-Read the [report guidelines](../../../guidelines/reports.md), then the `report.md` whose path is
+Read [how to read a report](references/reports.md), then the `report.md` whose path is
 shown at the end.
 
 1. Start with the answer: what works, what does not, and what is not proved yet. `NOT ENOUGH RUNS`

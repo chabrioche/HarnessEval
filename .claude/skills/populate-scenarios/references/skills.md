@@ -78,12 +78,3 @@ not for the next one. Look for the general case that it shows.
 - The judge sees that a skill was used, but not its text. It grades the work, not the instructions.
 - `./hwb check` lists the skills that it found, and those without a description. It
   warns of a skill that the coding tool does not load.
-
-## Sources
-
-- Agent Skills, [Optimizing skill
-  descriptions](https://agentskills.io/skill-creation/optimizing-descriptions): requests that should
-  and should not use the skill, near misses, several runs per request.
-- Agent Skills, [Evaluating skill output
-  quality](https://agentskills.io/skill-creation/evaluating-skills): comparison with and without the
-  skill.
