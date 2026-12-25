@@ -28,6 +28,9 @@ from .shared import JUDGE_SECONDS, copy_files, environment, field, header, read_
 NAME = "OpenCode"
 HARNESS_FILES = ("AGENTS.md", "CLAUDE.md", ".opencode", "opencode.json", "opencode.jsonc", ".agents", ".claude")
 AGENTS = (".opencode/agent", ".opencode/agents")
+SETTINGS = ("opencode.json", "opencode.jsonc", ".opencode/opencode.json", ".opencode/opencode.jsonc")
+# They have a mode already.
+BUILT_IN = ("build", "plan", "general", "explore", "compaction", "title", "summary")
 SKILLS = (".opencode/skill", ".opencode/skills", ".agents/skills", ".claude/skills")
 
 # The agent asks before it does this. These rules come before those of the harness, so they never
@@ -57,9 +60,49 @@ def version():
 
 
 def agents(harness):
-    """The agents of the harness, with the model that each file asks for."""
-    return {name: field(header(path.read_text(encoding="utf-8")), "model")
-            for name, path in _agent_files(harness)}
+    """The agents of the harness, with the model that each one asks for."""
+    return {name: agent.get("model") for name, agent in _agents(harness).items()}
+
+
+def _agents(harness):
+    """The model and the mode of each agent, from the settings and from the files."""
+    found = {}
+    for _, data in _settings(harness):
+        for name, agent in _written_agents(data):
+            model = agent.get("model")
+            if isinstance(model, dict):
+                variant = model.get("variant")
+                model = f"{model.get('providerID')}/{model.get('model')}" + (f"#{variant}" if variant else "")
+            found.setdefault(name, {}).update({
+                key: value for key, value in (("model", model), ("mode", agent.get("mode"))) if value})
+    for name, path in _agent_files(harness):
+        head = header(path.read_text(encoding="utf-8"))
+        found.setdefault(name, {}).update({
+            key: value for key in ("model", "mode") if (value := field(head, key))})
+    return found
+
+
+def _settings(harness):
+    """The settings of the harness: each file, with its content."""
+    for name in SETTINGS:
+        path = Path(harness) / name
+        if path.is_file():
+            try:
+                data = json.loads(_without_comments(path.read_text(encoding="utf-8")))
+            except ValueError as error:
+                raise UserError(f"{path}: {error}") from None
+            if not isinstance(data, dict):
+                raise UserError(f"{path}: must be an object")
+            yield path, data
+
+
+def _written_agents(data):
+    # `agent` is the name of the first version, which OpenCode still reads.
+    for key in ("agent", "agents"):
+        listed = data.get(key)
+        for name, agent in (listed.items() if isinstance(listed, dict) else ()):
+            if isinstance(agent, dict) and not agent.get("disabled") and not agent.get("disable"):
+                yield name, agent
 
 
 def _agent_files(harness):
@@ -78,14 +121,18 @@ def skills(harness):
 def warnings(harness):
     """What OpenCode does not use in the harness, which the user may not expect."""
     found = []
-    known = agents(harness)
+    known = _agents(harness)
     other = sorted(path.stem for path in (Path(harness) / ".claude/agents").rglob("*.md") if path.stem not in known)
     if other:
-        found.append(f"OpenCode does not read .claude/agents/: {', '.join(other)} missing from .opencode/agents/")
-    main_only = sorted(name for name, path in _agent_files(harness)
-                       if not field(header(path.read_text(encoding="utf-8")), "mode"))
+        found.append(f"OpenCode does not read .claude/agents/: {', '.join(other)} missing from opencode.json")
+    main_only = sorted(name for name, agent in known.items() if not agent.get("mode") and name not in BUILT_IN)
     if main_only:
-        found.append(f"Without `mode: subagent`, OpenCode cannot call them as subagents: {', '.join(main_only)}")
+        found.append(f"Without the mode `subagent`, OpenCode cannot call them as subagents: {', '.join(main_only)}")
+    for path, data in _settings(harness):
+        for file in re.findall(r"\{file:([^}]+)\}", json.dumps(data, ensure_ascii=False)):
+            if not (path.parent / Path(file).expanduser()).is_file():
+                found.append(f"{path.name} names a file that does not exist, "
+                             f"which OpenCode replaces with nothing: {file}")
     return found
 
 
@@ -102,6 +149,11 @@ def install_harness(harness, project, models):
             # Without a header, there is no line to add the model to.
             path.write_text(set_model(text, models[name]) if header(text)
                             else f"---\nmodel: {models[name]}\n---\n{text}", encoding="utf-8")
+    for path, data in list(_settings(project)):
+        for name, agent in _written_agents(data):
+            if name in models:
+                agent["model"] = models[name]
+        path.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
 
 
 def model_problem(model):

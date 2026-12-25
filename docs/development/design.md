@@ -159,7 +159,7 @@ client: it sends the request, follows the events and answers.
 | Nothing personal | The server gets an empty home folder, so it finds none of the user's instructions, agents, skills, plugins or MCP servers. The account and the providers that the user added are kept |
 | The variables of the agent | Its commands get those of the user, with the real home folder |
 | The requests for approval | OpenCode allows everything by default. Commands, the web, and files outside the project must ask, and the script answers: it accepts the commands of the scenario, and those that only read the project |
-| The models | The providers and the models that are not assigned are disabled. The model of each subagent is written in the copy of its file |
+| The models | The providers and the models that are not assigned are disabled. The model of each subagent is written in the copy of its file, or of `opencode.json` |
 | The subagents | They always run in the background, each in its own session. The run ends when none is working and no message waits |
 | The cost | OpenCode gives the exact number of tokens of each session after each answer. A run can go over its limit by one answer |
 | The history of the user | The session is deleted at the end |
@@ -178,8 +178,6 @@ What differs from Claude Code:
 
 - A provider that needs a plugin of the user does not work, because their plugins are left out.
 - The MCP servers of the harness are loaded. With Claude Code, they are left out.
-- An agent written in `opencode.json` runs, but only those in `.opencode/agents/` can have a model in
-  `inputs/config.toml`.
 - The server API of OpenCode is still experimental. `check_opencode.py` shows what an update breaks.
 
 ## Measuring the cost

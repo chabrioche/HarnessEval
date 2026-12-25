@@ -41,6 +41,33 @@ class HarnessTest(unittest.TestCase):
         self.assertIn("builder missing", text)
         self.assertIn("subagents: team/writer", text)
 
+    def test_reads_the_agents_of_the_settings(self):
+        self.write(".claude/agents/builder.md", "---\nname: builder\n---\nBuild.\n")
+        self.write("opencode.jsonc", """{ // The agents
+          "agents": {"builder": {"mode": "subagent", "system": "{file:./.claude/agents/builder.md}"},
+                     "tester": {"mode": "subagent", "model": {"providerID": "a", "model": "b", "variant": "high"}},
+                     "plan": {"model": "a/b"}, "off": {"disabled": true},}, }""")
+        self.assertEqual(opencode.agents(self.harness), {
+            "builder": None, "tester": "a/b#high", "plan": "a/b", "reviewer": "a/b", "team/writer": None})
+        self.assertEqual(len(opencode.warnings(self.harness)), 1)
+
+        project = self.harness.parent / "project"
+        opencode.install_harness(self.harness, project, {"builder": "c/d", "tester": "e/f"})
+        found = opencode.agents(project)
+        self.assertEqual((found["builder"], found["tester"], found["plan"]), ("c/d", "e/f", "a/b"))
+        self.assertIsNone(opencode.agents(self.harness)["builder"])
+
+    def test_warns_of_an_agent_whose_instructions_are_missing(self):
+        self.write("opencode.json", '{"agents": {"x": {"mode": "subagent", "system": "{file:./agents/x.md}"}}}')
+        self.assertIn("does not exist, which OpenCode replaces with nothing: ./agents/x.md",
+                      "\n".join(opencode.warnings(self.harness)))
+
+    def test_refuses_settings_that_cannot_be_read(self):
+        for text in ("{", "[]"):
+            self.write("opencode.json", text)
+            with self.assertRaisesRegex(UserError, "opencode.json"):
+                opencode.agents(self.harness)
+
     def test_finds_the_skills_written_for_claude_code_too(self):
         self.write(".claude/skills/one/SKILL.md", "---\ndescription: x\nmodel: opus\n---\n")
         self.write(".opencode/skills/two/SKILL.md", "---\nname: two\n---\n")

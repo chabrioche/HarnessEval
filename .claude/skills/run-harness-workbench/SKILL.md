@@ -55,11 +55,19 @@ with the commands and the agreements below.
 - Every model is written with its provider, such as `anthropic/claude-sonnet-5-6`. Set the ones of
   `[models]`, `[judge]` and `[diagnosis]`: `sonnet` alone is refused.
 - OpenCode reads `AGENTS.md`, and the skills of `.claude/skills/`, but not `.claude/agents/`. `check` shows
-  the agents that it would not use. If the user wants the same agents in both tools, propose a link, then
-  `mode: subagent` in the header of each subagent. Claude Code ignores this line:
+  the agents that it would not use. If the user wants the same agents in both tools, propose to name them
+  in `inputs/harness/opencode.json`. The files of the agents do not change:
 
-  ```sh
-  mkdir -p inputs/harness/.opencode && ln -s ../.claude/agents inputs/harness/.opencode/agents
+  ```json
+  {
+    "agents": {
+      "builder": {
+        "description": "The description of the agent, which tells when to call it",
+        "mode": "subagent",
+        "system": "{file:./.claude/agents/builder.md}"
+      }
+    }
+  }
   ```
 - To compare the two tools, run the same scenarios with each one. `./hwb compare` says that the tool and
   the models changed: the difference does not come from the harness.

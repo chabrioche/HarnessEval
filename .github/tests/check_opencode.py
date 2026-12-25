@@ -114,11 +114,15 @@ def prepare(base, port):
         shutil.copytree(ROOT / ".github/tests/example" / name, clone / "inputs" / name)
     harness = clone / "inputs/harness"
     (harness / "CLAUDE.md").rename(harness / "AGENTS.md")
-    (harness / ".claude/agents").rename(base / "agents")
-    (harness / ".opencode/agents").mkdir(parents=True)
-    for name in ("builder", "reviewer"):
-        (harness / f".opencode/agents/{name}.md").write_text(
+    # One agent of each kind: a file of OpenCode, and a file of Claude Code named in the settings.
+    shutil.rmtree(harness / ".claude/agents")
+    for folder, name in ((".opencode/agents", "reviewer"), (".claude/agents", "builder")):
+        (harness / folder).mkdir(parents=True)
+        (harness / folder / f"{name}.md").write_text(
             f"---\ndescription: The {name}\nmode: subagent\nmodel: other/model\n---\nYou are the {name}.\n")
+    (harness / "opencode.json").write_text(json.dumps({"agents": {"builder": {
+        "description": "The builder", "mode": "subagent", "model": "other/model",
+        "system": "{file:./.claude/agents/builder.md}"}}}))
     model = (clone / "inputs/config.toml").read_text().replace('tool = "claude-code"', 'tool = "opencode"')
     (clone / "inputs/config.toml").write_text(
         model.replace('"sonnet"', '"fake/small"').replace('# reviewer = "opus"', 'reviewer = "fake/large"'))
