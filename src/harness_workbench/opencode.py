@@ -40,7 +40,10 @@ READ_ONLY = re.compile(r"(ls|cat|head|tail|wc|grep|pwd|echo|cd|git (status|log|d
 REFUSED = "The user refused this. Continue without it."
 
 START_SECONDS = 30
-LOAD_SECONDS = 10
+# On a slow machine, OpenCode can take more than ten seconds to load a harness.
+LOAD_SECONDS = 60
+# The models can still change once the agents are there, but not for long.
+SETTLE_SECONDS = 10
 STOP_SECONDS = 5
 
 
@@ -324,6 +327,7 @@ class _Server:
         """What is missing, and the models that are offered without being assigned."""
         wanted = {model.partition("#")[0] for model in self.models}
         end = time.monotonic() + LOAD_SECONDS
+        before, changed = None, time.monotonic()
         while True:
             known = {agent["id"] for agent in self.list("agent")}
             offered = {f"{model['providerID']}/{model['id']}": model for model in self.list("model")}
@@ -331,16 +335,27 @@ class _Server:
             models_left = sorted(wanted - set(offered))
             if known and not agents_left and not models_left:
                 return "", [model for name, model in offered.items() if name not in wanted]
-            if time.monotonic() > end:
+            now = time.monotonic()
+            if before != (known, set(offered)):
+                before, changed = (known, set(offered)), now
+            skipped = self._skipped()
+            if agents_left:
+                final = len(skipped) >= len(agents_left)
+            else:
+                final = known and now - changed > SETTLE_SECONDS
+            if final or now > end:
                 break
             time.sleep(0.2)
         if agents_left or not known:
-            skipped = re.findall(r'agent file skipped" filepath=(\S+).*?issue="((?:[^"\\]|\\.)*)"', self.output())
             reasons = "; ".join(f"{Path(path).name}: {' '.join(issue.encode().decode('unicode_escape').split())}"
                                 for path, issue in skipped)
             return (f"The harness was not loaded: {', '.join(agents_left) or 'every agent'} missing. {reasons}").strip(), []
         return (f"OpenCode does not offer {', '.join(models_left)}. Sign in with `opencode auth login`, "
                 "or choose a model of `opencode models`."), []
+
+    def _skipped(self):
+        """The files of agents that OpenCode could not read, with the reason, from its log."""
+        return re.findall(r'agent file skipped" filepath=(\S+).*?issue="((?:[^"\\]|\\.)*)"', self.output())
 
     @contextlib.contextmanager
     def session(self, model, **more):

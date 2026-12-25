@@ -169,11 +169,12 @@ def main():
             path = base / name / file
             path.write_text(path.read_text().replace(old, new))
 
-        def hwb(*args, where=clone):
-            done = subprocess.run([sys.executable, str(where / "hwb"), *args], env=env, stdin=subprocess.DEVNULL,
+        def hwb(*args, where=clone, **more):
+            started = time.monotonic()
+            done = subprocess.run([sys.executable, str(where / "hwb"), *args], env={**env, **more}, stdin=subprocess.DEVNULL,
                                   capture_output=True, text=True, timeout=300)
             if "--verbose" in sys.argv:
-                print(done.stdout, done.stderr)
+                print(f"{' '.join(args)}: {time.monotonic() - started:.1f} seconds", done.stdout, done.stderr, sep="\n")
             return done
 
         def run(name, *args):
@@ -193,6 +194,9 @@ def main():
         jobs = {"main": (), "asks": (), "other": (), "costly": ("--token-limit", "5000"), "skill": ()}
         with concurrent.futures.ThreadPoolExecutor() as pool:
             wrong = {name: pool.submit(hwb, "check", where=base / name) for name in broken}
+            # Another home folder has no account.
+            (base / "empty").mkdir()
+            signed_out = pool.submit(hwb, "check", HOME=str(base / "empty"))
             done = {name: pool.submit(run, name, *args) for name, args in jobs.items()}
             results = {name: job.result() for name, job in done.items()}
             unknown, skipped = (wrong[name].result() for name in broken)
@@ -231,6 +235,8 @@ def main():
     kinds = [(s["agent"], s["kind"]) for s in trace]
     checks = {
         "check accepts the setup, without a call to the model": ready.returncode == 0 and spent == 0,
+        "check refuses an account that is not signed in": signed_out.result().returncode == 2
+        and "opencode auth login" in signed_out.result().stderr,
         "check names an unknown model": unknown.returncode == 2 and "fake/unknown" in unknown.stderr,
         "check names an agent that OpenCode skips, and why": "reviewer" in skipped.stderr and "tools" in skipped.stderr,
         "the run is graded": record["status"] == "success",

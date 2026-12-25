@@ -169,7 +169,8 @@ harness refuses. The harness can allow more for itself, as with the settings of 
 
 Before anything is spent, `check` and `run` start this server and ask it which agents and models it
 loaded. OpenCode skips an agent whose header it cannot read, without a message on the screen: the script
-reads the reason in its log.
+reads the reason in its log. A user who is not signed in has no model of their provider, so this finds it
+too. With Claude Code, the script reads `claude auth status`, and keeps nothing else of its answer.
 
 The judge is an agent without tools, in an empty folder. OpenCode cannot impose a format on its answer,
 so the script asks for JSON, then checks it as usual.

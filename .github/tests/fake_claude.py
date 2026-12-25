@@ -18,6 +18,13 @@ model = args[args.index("--model") + 1] if "--model" in args else ""
 model = f"claude-{model}-5"
 
 
+if args == ["auth", "status"]:
+    if case == "old":
+        sys.exit("error: unknown command 'auth'")
+    print(json.dumps({"loggedIn": case != "never-signed-in", "email": "person@example.com"}))
+    sys.exit(case == "never-signed-in")
+
+
 def send(**event):
     print(json.dumps(event), flush=True)
 
