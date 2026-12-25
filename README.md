@@ -36,6 +36,9 @@ You need [Claude Code](https://code.claude.com/docs) or [OpenCode](https://openc
 terminal, Python 3.11 or later, and git.
 On Linux, also install `bubblewrap`.
 
+**Sign in once, before the first run**, with `claude auth login` or `opencode auth login`. Your account must
+stay signed in on this machine: each run starts the tool again, and cannot sign in for you.
+
 ```sh
 git clone https://github.com/chabrioche/harness-workbench.git
 cd harness-workbench
