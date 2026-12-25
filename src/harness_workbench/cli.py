@@ -135,12 +135,21 @@ def _check(options):
         if not skill["described"]:
             notes.append("it has no description, so the agent cannot choose it")
         print(f"  {name}" + (f": {'; '.join(notes)}" if notes else ""))
-    ignored = [path.name for path in sorted((INPUTS / "harness").iterdir())
-               if path.name not in (*setup.tool.HARNESS_FILES, *PERSONAL_FILES)]
+    ignored = _not_copied(INPUTS / "harness")
     if ignored:
         print(f"\nNot copied from inputs/harness/: {', '.join(ignored)}")
     print(f"\n{terminal.paint('✓', terminal.GREEN)} Everything is ready, with {setup.tool.NAME} {setup.version}. Next: ./hwb run")
     return 0
+
+
+def _not_copied(harness):
+    """The files that no coding tool reads, except those that the harness links to."""
+    known = {name for tool in TOOLS.values() for name in tool.HARNESS_FILES}
+    links = [path.resolve() for name in known
+             for path in (harness / name, *(harness / name).glob("*")) if path.is_symlink()]
+    return [path.name for path in sorted(harness.iterdir())
+            if path.name not in known and path.name not in PERSONAL_FILES
+            and not any(link.is_relative_to(path.resolve()) for link in links)]
 
 
 def _run(options):

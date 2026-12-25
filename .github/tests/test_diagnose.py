@@ -53,8 +53,11 @@ class DiagnoseTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             folder = Path(folder)
             (folder / ".claude/agents").mkdir(parents=True)
+            (folder / ".opencode/agents").mkdir(parents=True)
             (folder / "CLAUDE.md").write_text("Rules")
-            (folder / ".claude/agents/builder.md").write_text("Builder")
+            for name in (".claude", ".opencode"):
+                # The same agent for both tools is given once.
+                (folder / name / "agents/builder.md").write_text("Builder")
             (folder / ".claude/image.png").write_bytes(b"\x89\xff\x00")
             self.assertEqual(diagnose.instructions(folder),
                              {".claude/agents/builder.md": "Builder", "CLAUDE.md": "Rules"})

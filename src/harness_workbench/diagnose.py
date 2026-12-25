@@ -63,9 +63,17 @@ SCHEMA = {
 
 
 def instructions(harness):
-    """The instructions of a harness: its Markdown files. The settings can contain secrets."""
-    return {path.relative_to(harness).as_posix(): path.read_text(encoding="utf-8", errors="replace")
-            for path in sorted(harness.rglob("*.md")) if path.is_file()}
+    """The instructions of a harness: its Markdown files. The settings can contain secrets.
+
+    The same text can be there for each coding tool: it is given, and paid, once.
+    """
+    found = {}
+    for path in sorted(harness.rglob("*.md")):
+        if path.is_file():
+            text = path.read_text(encoding="utf-8", errors="replace")
+            if text not in found.values():
+                found[path.relative_to(harness).as_posix()] = text
+    return found
 
 
 def material(findings, harness):

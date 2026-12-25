@@ -62,9 +62,12 @@ class RunTest(unittest.TestCase):
         for name in ("harness", "workspace", "scenarios"):
             shutil.rmtree(self.clone / "inputs" / name)
             shutil.copytree(ROOT / "inputs" / name, self.clone / "inputs" / name, symlinks=True)
+        (self.clone / "inputs/harness/notes.txt").write_text("x")
         done = self.command("check")
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertIn("answers-a-question", done.stdout)
+        # Its agents and its skills are in folders that the ones of each tool link to.
+        self.assertIn("Not copied from inputs/harness/: notes.txt\n", done.stdout)
 
     def test_check_shows_when_the_model_of_a_subagent_is_replaced(self):
         path = self.clone / "inputs/harness/.claude/agents/reviewer.md"

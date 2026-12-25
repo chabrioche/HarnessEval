@@ -10,7 +10,7 @@
 </p>
 
 Harness Workbench is where you build and test your agents and your skills. It tells you what works,
-how often, and what to improve.
+how often, and what to improve. It works with Claude Code and OpenCode.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/run-dark.svg">
