@@ -15,8 +15,8 @@ agent follows when it writes. This page gives the main ideas, and the references
 
 You can read the details for [agents](../.claude/skills/write-agents-and-skills/references/agents.md) and for
 [skills](../.claude/skills/write-agents-and-skills/references/skills.md). To create one and test it, follow
-[Building](building.md#add-or-change-one-agent-or-one-skill). To test a skill that you already have, read
-[Skills](skills.md).
+[the test-driven method](../.claude/skills/agentic-test-driven-development/SKILL.md). To test a skill that you already have, read
+[how to evaluate a skill](../.claude/skills/populate-scenarios/references/skills.md).
 
 ## References
 

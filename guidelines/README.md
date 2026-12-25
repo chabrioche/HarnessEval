@@ -2,16 +2,20 @@
 
 How to prepare a good evaluation, and what to do with its result.
 
+The advice lives in the skills of this repository, so that each skill works alone. Your agent follows it, and you can
+read it here too:
+
 | You want to | Read |
 | --- | --- |
-| See a whole scenario being built, with the reason for each choice | [A complete example](example.md) |
-| Prepare the project in which the agents work | [Workspace](workspace.md) |
-| Choose what to test, and write the request | [Scenarios](scenarios.md) |
-| Tell the judge what good work is | [Rubrics](rubrics.md) |
-| Test a skill | [Skills](skills.md) |
-| Build a harness from a spec, or add or change one agent or one skill | [Building](building.md) |
+| See a whole scenario being built, with the reason for each choice | [A complete example](../.claude/skills/populate-scenarios/references/example.md) |
+| Prepare the project in which the agents work | [Workspace](../.claude/skills/populate-workspace/references/workspace.md) |
+| Choose what to test, and write the request | [Scenarios](../.claude/skills/populate-scenarios/references/scenarios.md) |
+| Tell the judge what good work is | [Rubrics](../.claude/skills/populate-scenarios/references/rubrics.md) |
+| Test a skill | [Skills](../.claude/skills/populate-scenarios/references/skills.md) |
+| Build a harness from a spec | [Building](../.claude/skills/run-harness-workbench/references/building.md) |
+| Add or change one agent or one skill, and check that it helps | [Test-driven development](../.claude/skills/agentic-test-driven-development/SKILL.md) |
 | Write a good agent or a good skill | [Agents and skills](agents-and-skills.md) |
-| Understand a report, and improve your harness | [Reports](reports.md) |
+| Understand a report, and improve your harness | [Reports](../.claude/skills/run-harness-workbench/references/reports.md) |
 
 If you only have ten minutes, read the example.
 

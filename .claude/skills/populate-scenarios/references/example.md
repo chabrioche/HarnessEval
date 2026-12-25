@@ -1,14 +1,13 @@
 # A complete example
 
-This page builds the scenario [`asks-who-plans`](../inputs/scenarios/asks-who-plans.toml) step by
+This page builds the scenario `asks-who-plans` step by
 step. It tests the example harness in the example project.
 
 ## 1. The rule
 
 Start from what the harness must do, not from the text of its agents: a scenario that repeats an
 instruction cannot tell you that the instruction is wrong. The
-[specification](../docs/harness/specs/delivery-loop-specs.md)
-of the example harness says:
+specification of the example harness says:
 
 > No workspace file changes without a plan the user has seen, unless they chose to have none.
 >
@@ -120,4 +119,4 @@ clear enough, and the judge will hesitate too.
 
 Start with one run. It proves nothing about the agent, but it tests the scenario. Read its trace and
 its grades: would you have given the same ones? When the answer is yes, ask for more runs. The
-[report guidelines](reports.md) explain what comes next.
+skill `run-harness-workbench` explains the report.

@@ -33,9 +33,10 @@ class SkillsTest(unittest.TestCase):
     def test_the_links_lead_to_a_file(self):
         for path in SKILLS.glob("**/*.md"):
             links = re.findall(r"\]\(([^)#]+)", path.read_text())
-            if path.name == "SKILL.md":
-                self.assertTrue(links)
             for link in links:
                 if link.startswith("https://"):
                     continue
-                self.assertTrue((path.parent / link).exists(), f"{path}: {link}")
+                target = (path.parent / link).resolve()
+                self.assertTrue(target.exists(), f"{path}: {link}")
+                skill = SKILLS / path.relative_to(SKILLS).parts[0]
+                self.assertTrue(target.is_relative_to(skill), f"{path}: {link} is outside the skill")

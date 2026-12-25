@@ -8,11 +8,10 @@ description: Writes the scenarios of Harness Workbench in inputs/scenarios/, wit
 A scenario checks one behavior of the harness, in one situation. You propose, and the user decides
 what good work is.
 
-Read the [scenario guidelines](../../../guidelines/scenarios.md) and the
-[rubric guidelines](../../../guidelines/rubrics.md) first, and follow them. The format is in the
-[specification](../../../docs/development/testbench-specs.md#4-scenarios). If the harness contains
-skills, or must contain some, also read the [skill guidelines](../../../guidelines/skills.md). Read
-the [complete example](../../../guidelines/example.md) only if you need a model.
+Read how to write a [scenario](references/scenarios.md) and a [rubric](references/rubrics.md) first, and
+follow these rules. The fields of the file are in [the format](references/format.md). If the harness
+contains skills, or must contain some, also read how to [test a skill](references/skills.md). Read the
+[complete example](references/example.md) only if you need a model.
 
 ## 1. Understand
 
@@ -37,7 +36,7 @@ whether you can delete them.
 ## 3. Write and check
 
 1. Write one file per chosen scenario in `inputs/scenarios/`. Add `needs_harness = true` when it makes
-   [no sense without the harness](../../../guidelines/scenarios.md#say-when-it-needs-the-harness).
+   [no sense without the harness](references/scenarios.md#say-when-it-needs-the-harness).
 2. Run `./hwb check` until it accepts everything.
 3. Try each fact by hand, because `check` does not run them. Use a copy of the project, with one
    commit as in a real run:
@@ -53,7 +52,7 @@ whether you can delete them.
 
 ## 4. Have it reviewed
 
-Do the [rehearsal](../../../guidelines/rubrics.md#rehearse-before-you-pay) of each scenario. Show the
+Do the [rehearsal](references/rubrics.md#rehearse-before-you-pay) of each scenario. Show the
 user the rubric, the two pieces of work and your grades, and ask whether they would give the same
 ones. Change the rubric until they agree. No run starts before this.
 

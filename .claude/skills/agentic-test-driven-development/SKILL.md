@@ -5,11 +5,11 @@ description: Creates or changes one agent or one skill in inputs/harness/, scena
 
 # Agentic test-driven development
 
-Write the agent or the skill last, from what failed without it. Read
-[Add or change one agent or one skill](../../../guidelines/building.md#add-or-change-one-agent-or-one-skill)
-first: it gives the method. This skill adds how to follow it with the user, and what the tool needs for
-[an agent](#for-an-agent) or [a skill](#for-a-skill). Read the part that you need before you start. What makes
-a good text is in another skill, [write-agents-and-skills](../write-agents-and-skills/SKILL.md).
+Write the agent or the skill last, from what failed without it: need, scenarios, first pass, writing, second
+pass. Read what the tool needs for [an agent](#for-an-agent) or [a skill](#for-a-skill) before you start.
+
+This skill is the method. What makes a good text is in the skill `write-agents-and-skills`, and what makes a
+good scenario in `populate-scenarios`.
 
 ## 1. Agree on the need
 
@@ -20,7 +20,7 @@ Ask, in one message, what is not already clear:
 - what it must produce, and what it must never do;
 - what only the user knows: their conventions, their tools, an example of good work.
 
-If [another form](../write-agents-and-skills/SKILL.md#1-choose-the-form) suits the need better, say so.
+If another form suits the need better, such as an instruction in `CLAUDE.md` or a hook, say so.
 Sum up the need in a few lines, and wait for the user to agree. These lines are the specification: write them in a file outside `inputs/`.
 
 ## 2. Write the scenarios
@@ -35,10 +35,22 @@ Use `populate-scenarios`, from this specification.
 ## 3. First pass
 
 1. Keep any draft or change out of `inputs/harness/` until this pass is done, even if the user has one ready.
-2. Agree on the cost and run the scenarios, with steps 1 and 2 of
-   [run-harness-workbench](../run-harness-workbench/SKILL.md). Note the name of the campaign.
-3. Read the traces, and tell the user which failures justify the work. Without any, propose to stop. Never make
-   a scenario harder only to get a failure.
+2. Run `./hwb check` until it accepts everything.
+3. Start `./hwb run <scenarios>` without `--yes`: it shows the cost and starts nothing. Tell the user this cost,
+   wait for a clear yes, then run the same command with `--yes`. If the cost was unknown, the campaign stops after
+   one run of each scenario and shows the cost of the others: ask again, then use `./hwb run --continue --yes`.
+4. Note the name of the campaign, and read the traces:
+
+   | First pass | What it means |
+   | --- | --- |
+   | The work fails, for the reason that you expected | Create or change the piece |
+   | It fails for another reason, such as a refused command | Fix the scenario or the project, and run it again |
+   | The work is already good | This scenario does not justify the piece. If none does, propose to stop |
+
+   Never make a scenario harder only to get a failure.
+
+One run per scenario shows what to work on, and proves nothing. To show that the piece helped, plan at least four
+runs in each pass: from 0 of 4 to 4 of 4 is then a clear change.
 
 ## 4. Create or change it
 
@@ -69,7 +81,7 @@ next to the other agents or skills.
 
 ## For a skill
 
-- **Scenarios:** choose the name now, and follow the [skill guidelines](../../../guidelines/skills.md) for
-  `expected_skills` and `unexpected_skills`. `check` only warns that the skill does not exist yet.
+- **Scenarios:** choose the name now. Write `expected_skills = ["<name>"]` in those where it must be used, and
+  `unexpected_skills` in a close request where it must not. `check` only warns that the skill does not exist yet.
 - **File:** `inputs/harness/.claude/skills/<name>/SKILL.md`, which OpenCode reads too, unless the harness has
   its own layout.
