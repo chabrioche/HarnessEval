@@ -9,7 +9,7 @@ a scenario failed without it, so the harness stays short.
    [rubric](rubrics.md) guidelines. Start with three to five. Keep one or two more aside, and do not
    look at them while you write the harness.
 3. **Run them without a harness.** Empty `inputs/harness/`, but keep the folder. What already passes
-   needs no instruction.
+   needs no instruction. Here, use `./hwb run`, not `--baseline`, which leaves out some scenarios.
 4. **Pick one failure, and add the smallest instruction** that could fix it. Take it from the spec,
    never from the text of the scenario: the agent would learn the test, not the rule.
 5. **Run this scenario again, then `./hwb compare`.** If the instruction did not help,

@@ -2,7 +2,7 @@
 
 import re
 import tomllib
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from . import UserError
@@ -22,11 +22,16 @@ class Scenario:
     expected_skills: list[str]
     unexpected_skills: list[str]
     answers: list[str] = field(default_factory=list)
+    needs_harness: bool = False  # makes no sense without the harness, so the baseline leaves it out
 
     @property
     def request(self):
         """All that the user says. Two versions of a scenario are the same work only if it is equal."""
         return "\n\n".join([self.prompt, *(f"Answer {n}: {text}" for n, text in enumerate(self.answers, 1))])
+
+    def without_skills(self):
+        """The same scenario for a run without the harness, which has no skill to use."""
+        return replace(self, expected_skills=[], unexpected_skills=[])
 
 
 def load_all(folder, names=()):
@@ -52,7 +57,7 @@ def load(path):
         refuse(f"cannot be read: {error}")
     if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", path.stem):
         refuse("the name of the file must use lowercase letters, digits and hyphens.")
-    _keys(data, {"prompt"}, {"rubric", *LISTS}, "", refuse)
+    _keys(data, {"prompt"}, {"rubric", "needs_harness", *LISTS}, "", refuse)
 
     rubric = _tables(data, "rubric", refuse)
     if not rubric:
@@ -75,7 +80,10 @@ def load(path):
             refuse(f"`commands` cannot contain parentheses, `*` or line breaks: {command!r}.")
     if both := set(expected) & set(unexpected):
         refuse(f"`{min(both)}` is in both `expected_skills` and `unexpected_skills`.")
-    return Scenario(path.stem, data["prompt"], rubric, facts, commands, expected, unexpected, answers)
+    needs_harness = data.get("needs_harness", False)
+    if not isinstance(needs_harness, bool):
+        refuse("`needs_harness` must be true or false.")
+    return Scenario(path.stem, data["prompt"], rubric, facts, commands, expected, unexpected, answers, needs_harness)
 
 
 def _texts(data, key, refuse):
@@ -101,7 +109,7 @@ def _keys(item, required, optional, where, refuse):
         if key not in item:
             refuse(f"{where}`{key}` is missing.")
     for key, value in item.items():
-        if key in ("rubric", *LISTS):
+        if key in ("rubric", "needs_harness", *LISTS):
             continue
         if not isinstance(value, str) or not value.strip():
             refuse(f"{where}`{key}` must be a text.")

@@ -122,5 +122,35 @@ class CompareTest(unittest.TestCase):
         self.assertIn("Only in `new`: other", self.compare(campaign(4, 4), after)[0])
 
 
+class BaselineTest(unittest.TestCase):
+    def baseline(self, stopped="", **versions):
+        return {**campaign(1, 4, **{"baseline": True, "agent_models": {}, "harness": "none", **versions}), "stopped": stopped}
+
+    def find(self, *baselines, data=None):
+        found = compare.find_baseline(list(enumerate(baselines)), data or campaign(4, 4))
+        return found and (found[0], found[2])
+
+    def test_ignores_a_change_of_the_harness_and_of_the_version_of_the_tool(self):
+        self.assertEqual(self.find(self.baseline(tool_version="2.2")), (0, ["asks"]))
+
+    def test_refuses_what_would_explain_the_difference(self):
+        for change in ({"baseline": False}, {"main_model": "opus"}, {"judge_model": "opus"}, {"judge": "x"},
+                       {"judge_count": 3}, {"workspace": "x"}, {"tool": "OpenCode"}, {"scenarios": {"asks": "x"}},
+                       {"stopped": "Interrupted"}):
+            with self.subTest(change):
+                self.assertIsNone(self.find(self.baseline(**change)))
+
+    def test_takes_the_one_with_the_most_scenarios_then_the_latest(self):
+        data = campaign(4, 4, scenarios={"asks": "s", "sorts": "t"})
+        data["scenarios"]["sorts"] = data["scenarios"]["asks"]
+        full = self.baseline(scenarios={"asks": "s", "sorts": "t"})
+        full["scenarios"]["sorts"] = full["scenarios"]["asks"]
+        self.assertEqual(self.find(full, full, self.baseline(), data=data), (1, ["asks", "sorts"]))
+
+    def test_a_comparison_does_not_print_the_whole_harness(self):
+        text, _ = compare.write_markdown("old", self.baseline(), "new", campaign(4, 4))
+        self.assertIn("`old` ran without the harness.", text)
+
+
 if __name__ == "__main__":
     unittest.main()

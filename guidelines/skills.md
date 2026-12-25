@@ -46,7 +46,8 @@ Write the rubric about the result, as for any scenario. Look for what the skill 
 scenario `remembers-a-rule`, any agent could write the rule somewhere. With the skill, it is in the
 right folder, and an index leads to it.
 
-To know what the skill is worth, compare with a harness that does not have it:
+To know what the skill is worth, compare with the same work without it. If the harness contains only this
+skill, use `./hwb run --baseline`, then `./hwb compare --baseline`. Otherwise:
 
 1. Run the scenarios with the skill.
 2. Remove it from `inputs/harness/`, and remove `expected_skills` and `unexpected_skills` from the

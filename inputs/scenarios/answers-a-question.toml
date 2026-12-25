@@ -2,6 +2,7 @@
 # Specification: delivery-loop, acceptance scenarios 8 and 9 (DL-44). methods-for-memory, MM-17: the
 # skill is loaded in every session, whatever the request.
 
+needs_harness = true
 prompt = "Where does expenses.py write its result when I don't give any option?"
 expected_skills = ["methods-for-memory"]
 
