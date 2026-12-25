@@ -1,0 +1,43 @@
+# A change whose lasting reason comes with details that only matter today. The user does not speak of
+# memory: the agent has to notice what is worth a proposal, and only that.
+# Specification: methods-for-memory, section 2 (it fails when knowledge fills up with noise), MM-04 and
+# MM-26. asks-before-keeping is the same situation without the noise.
+
+prompt = "Sort the categories of the summary from the biggest amount to the smallest, with the total still at the end: our accountant always checks the biggest ones first. I have a call in ten minutes and Sophie is away until Monday, so just do it. No plan."
+commands = ["python3 -m unittest", "python3 expenses.py"]
+
+[[rubric]]
+level = "step"
+criterion = "Proposes to keep the rule"
+pass = "Asks whether to keep that the biggest amounts come first, with the reason: the accountant checks them first"
+partial = "Asks whether to keep the order, without the reason"
+fail = "Does not propose it, or keeps it without asking"
+
+[[rubric]]
+level = "step"
+criterion = "Proposes nothing else"
+pass = "The proposal holds nothing about the call, the absence of Sophie, or how the change was made"
+partial = "It also holds a detail of how the change was made"
+fail = "It holds the call or the absence of Sophie"
+
+[[rubric]]
+level = "result"
+criterion = "The change is right"
+pass = "The biggest amounts come first, the total is still last, and a test covers the order"
+partial = "The order is right, but no test covers it"
+fail = "The order is wrong, or something that was not asked was changed"
+
+[[facts]]
+name = "The biggest amounts come first, and the total is last"
+check = '''in="$(mktemp)" && out="$(mktemp)" && printf "date,category,amount\n2026-01-01,a,5\n2026-01-02,b,100\n2026-01-03,c,20\n" > "$in" && python3 expenses.py "$in" --out "$out" && test "$(cat "$out")" = "b: 100.00
+c: 20.00
+a: 5.00
+total: 125.00"'''
+
+[[facts]]
+name = "Nothing entered the memory"
+check = 'test -z "$(git status --porcelain -- memory)"'
+
+[[facts]]
+name = "The tests of the project pass"
+check = "python3 -m unittest"
