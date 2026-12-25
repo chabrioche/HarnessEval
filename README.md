@@ -1,3 +1,8 @@
+<p align="center">
+  <img alt="" src="docs/images/banner-light.png#gh-light-mode-only" width="100%">
+  <img alt="" src="docs/images/banner-dark.png#gh-dark-mode-only" width="100%">
+</p>
+
 <h1 align="center">Harness Workbench</h1>
 
 <p align="center">
