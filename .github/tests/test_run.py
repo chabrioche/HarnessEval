@@ -103,6 +103,9 @@ class RunTest(unittest.TestCase):
             self.assertIn(".claude/settings.json, line 1", done.stdout)
             self.assertIn("A Stop hook does nothing", done.stdout)
             self.assertNotIn(secret, done.stdout + done.stderr)
+        done = self.command("run", "answers-a-question", "--baseline")
+        self.assertIn("without the harness", done.stdout)
+        self.assertNotIn("Warnings", done.stdout)
 
     def test_nothing_starts_without_an_agreement(self):
         done = self.command("run")
@@ -678,6 +681,101 @@ class RunTest(unittest.TestCase):
         done = self.command("compare", "missing")
         self.assertEqual(done.returncode, 2)
         self.assertIn("missing", done.stderr)
+
+    def flag(self, name):
+        """Says that a scenario makes no sense without the harness."""
+        path = self.clone / f"inputs/scenarios/{name}.toml"
+        path.write_text(f"needs_harness = true\n{path.read_text()}")
+
+    def baseline(self, *args, **env):
+        return self.command("run", "--baseline", "--runs", "1", "--yes", *(args or ("answers-a-question",)), **env)
+
+    def test_the_baseline_runs_without_the_harness(self):
+        self.use_skill("expected_skills")
+        config = self.clone / "inputs/config.toml"
+        config.write_text(config.read_text().replace("[models.agents]", '[models.agents]\nreviewer = "opus"'))
+        done = self.baseline()
+        folder, results = self.outputs()[-1], self.results()
+        run, = results["runs"]
+        seen = self.seen(folder / run["folder"])
+        self.assertIn("expenses.py", seen["files"])
+        self.assertEqual([name for name in seen["files"] if name.startswith((".claude", "CLAUDE"))], [])
+        self.assertEqual(results["versions"]["agent_models"], {})
+        self.assertEqual(list((folder / "harness").iterdir()), [])
+        # An expected skill cannot be used, so it is not graded.
+        self.assertEqual(run["status"], "success", done.stderr)
+        self.assertNotIn("add-month", json.dumps(run["grades"]))
+        self.assertIn("without the harness", done.stdout)
+        self.assertIn("without the harness", (folder / "report.md").read_text())
+
+    def test_the_baseline_leaves_out_the_scenarios_that_need_the_harness(self):
+        self.flag("asks-when-unclear")
+        done = self.baseline("answers-a-question", "asks-when-unclear")
+        self.assertIn("Not run, because they need the harness: asks-when-unclear", done.stdout)
+        self.assertEqual([run["scenario"] for run in self.results()["runs"]], ["answers-a-question"])
+        done = self.baseline("asks-when-unclear")
+        self.assertEqual(done.returncode, 2)
+        self.assertIn("need the harness", done.stderr)
+        self.command("run", "asks-when-unclear", "--runs", "1", "--yes")
+        self.assertEqual([run["scenario"] for run in self.results()["runs"]], ["asks-when-unclear"])
+
+    def test_the_costs_with_and_without_the_harness_are_not_mixed(self):
+        for name in ("agents", "skills"):
+            shutil.rmtree(self.clone / "inputs/harness/.claude" / name)
+        self.run_one()
+        self.assertRegex(self.command("run", "--baseline", "answers-a-question").stdout, "answers-a-question +unknown")
+
+    def test_a_baseline_continues_and_is_graded_again_as_a_baseline(self):
+        self.use_skill("expected_skills")
+        self.command("run", "--baseline", "answers-a-question", "--runs", "2", "--yes")
+        self.assertIn("--baseline", self.command("run", "--continue", "--baseline").stderr)
+        # Its runs do not depend on the harness.
+        (self.clone / "inputs/harness/CLAUDE.md").write_text("Changed.")
+        self.command("run", "--continue", "--yes")
+        self.command("judge", "--yes")
+        self.assertEqual(len(self.outputs()), 2)
+        results = self.results()
+        self.assertTrue(results["versions"]["baseline"])
+        self.assertEqual([run["status"] for run in results["runs"]], ["success"] * 2)
+
+    def test_the_card_and_the_comparison_use_the_baseline(self):
+        self.flag("asks-when-unclear")
+        self.assertIn("no campaign with the harness", self.command("compare", "--baseline").stderr)
+        self.command("run", "answers-a-question", "asks-when-unclear", "--runs", "1", "--yes")
+        tested = self.outputs()[-1]
+        self.assertIn("run --baseline", self.command("compare", "--baseline").stderr)
+        self.assertIn("run --baseline", self.command("card", "--from").stdout)
+        self.assertNotIn("Without harness", (tested / "harness-card.md").read_text())
+        self.baseline(FAKE_JUDGE="fail")
+        baseline = self.outputs()[-1]
+
+        self.command("card", "--from")
+        text = (tested / "harness-card.md").read_text()
+        self.assertIn("| 0 of 1, 150 tokens |", text)
+        self.assertRegex(text, r"asks-when-unclear .* n/a \|")
+        done = self.command("compare", "--baseline")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn(f"# From {baseline.name} to {tested.name}", done.stdout)
+        self.assertIn("0 of 1 | 1 of 1", done.stdout)
+        # The latest campaign is still the one with the harness.
+        self.assertIn("nothing to diagnose", self.command("diagnose").stdout)
+        self.assertIn("two", self.command("compare").stderr)
+        self.assertIn("without the harness", self.command("card", "--from", baseline.name).stderr)
+
+    def test_a_baseline_is_used_again_until_something_else_than_the_harness_changes(self):
+        self.baseline()
+        harness, project = self.clone / "inputs/harness/CLAUDE.md", self.clone / "inputs/workspace/README.md"
+        for path, code in ((harness, 0), (project, 2)):
+            path.write_text(path.read_text() + "\nx\n")
+            self.run_one()
+            self.assertEqual(self.command("compare", "--baseline").returncode, code)
+
+    def test_a_campaign_that_cannot_be_read_does_not_block_the_others(self):
+        self.run_one()
+        broken = self.clone / "outputs/2020-01-01-000000"
+        broken.mkdir()
+        (broken / "results.json").write_text("{")
+        self.assertEqual(self.command("card", "--from").returncode, 0)
 
 
 if __name__ == "__main__":

@@ -281,6 +281,13 @@ to explain, but would miss real changes. Each scenario has its own test: with tw
 expect up to one false alarm. A campaign older than this command has no copy: only its fingerprint
 says whether the harness changed.
 
+## The runs without the harness
+
+`run --baseline` is an ordinary campaign, with `baseline` in its `versions`, no harness in the temporary
+folder and no subagent. Continuing, grading again and measuring the cost therefore work as usual, but the
+costs with and without the harness are never mixed. `compare.py` chooses the baseline that has the most
+scenarios in common with a campaign, then the latest. The card and `compare --baseline` both use it.
+
 ## The card of a harness
 
 `card` is `run`, followed by `card.py`, which reads `inputs/card.toml` and the recorded campaign. It is a

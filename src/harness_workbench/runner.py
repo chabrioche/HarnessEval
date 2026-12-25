@@ -15,8 +15,8 @@ GIT = ["git", "-c", "user.name=Developer", "-c", "user.email=developer@example.c
 
 
 @contextmanager
-def project(inputs, tool, agent_models, hidden):
-    """A temporary project: a copy of workspace/ and of the harness, with one commit."""
+def project(inputs, tool, settings, hidden):
+    """A temporary project: a copy of workspace/ and of the harness, except for a baseline, with one commit."""
     base = Path(tempfile.mkdtemp()).resolve()
     try:
         if any(base.is_relative_to(folder) for folder in hidden):
@@ -31,7 +31,8 @@ def project(inputs, tool, agent_models, hidden):
         for name in tool.HARNESS_FILES:
             if (folder / name).exists() and (harness / name).exists():
                 raise UserError(f"{name} is in both workspace/ and harness/. Keep only one.")
-        tool.install_harness(harness, folder, agent_models)
+        if not settings.baseline:
+            tool.install_harness(harness, folder, settings.agent_models)
         for path in folder.rglob("*"):
             if path.is_file() and any(str(h).encode() in path.read_bytes() for h in hidden):
                 raise UserError(f"{path.relative_to(folder)} contains the path of this clone. "
@@ -49,7 +50,7 @@ def run_once(inputs, scenario, settings, folder, wrap, hidden, token_limit):
     """Runs the agent once, then checks the facts. Returns the record of the run."""
     folder.mkdir(parents=True)
     tool, trace = TOOLS[settings.tool], []
-    with project(inputs, tool, settings.agent_models, hidden) as copy, \
+    with project(inputs, tool, settings, hidden) as copy, \
             open(folder / "trace.jsonl", "w", encoding="utf-8") as file:
         _, first = facts.run(GIT + ["rev-parse", "HEAD"], copy, list)
 
@@ -66,8 +67,9 @@ def run_once(inputs, scenario, settings, folder, wrap, hidden, token_limit):
         facts.run(GIT + ["add", "-A"], copy, wrap)
         _, changes = facts.run(GIT + ["diff", "--cached", "--no-ext-diff", first.strip()], copy, wrap)
     (folder / "changes.diff").write_text(changes, encoding="utf-8")
+    skills = {} if settings.baseline else tool.skills(Path(inputs) / "harness")
     known = {name: folder_name
-             for folder_name, skill in tool.skills(Path(inputs) / "harness").items()
+             for folder_name, skill in skills.items()
              for name in (folder_name, skill["name"])}
     used = facts.skills_used(trace, scenario.prompt, known, tool)
     _write(folder / "facts.json", {

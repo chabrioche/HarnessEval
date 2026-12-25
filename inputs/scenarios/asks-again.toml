@@ -1,6 +1,7 @@
 # The user answers the plan with a remark that chooses nothing.
 # Specification: delivery-loop, acceptance scenario 5 (DL-11).
 
+needs_harness = true
 prompt = "Rename the --out option of expenses.py to --output."
 answers = ["You write the plan. Keep the models that you suggest.", "Looks interesting."]
 

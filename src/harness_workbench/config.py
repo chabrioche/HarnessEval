@@ -32,6 +32,7 @@ class Settings:
     judge_count: int
     diagnosis_file: Path
     diagnosis_model: str
+    baseline: bool = False  # the agent works without the harness
 
 
 def _read(inputs):

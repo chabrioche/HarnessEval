@@ -35,7 +35,8 @@ def of_runs(campaigns, scenario, prompt, versions):
     for data in campaigns:
         old = data["versions"]
         if data["prompts"].get(scenario) != prompt or any(
-                old[key] != versions[key] for key in ("main_model", "agent_models", "judge_model")):
+                old[key] != versions[key] for key in ("main_model", "agent_models", "judge_model")) or (
+                old.get("baseline", False) != versions.get("baseline", False)):
             continue
         unchanged = all(old[key] == versions[key] for key in ("harness", "workspace"))
         (same if unchanged else other).extend(

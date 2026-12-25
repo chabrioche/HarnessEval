@@ -52,9 +52,11 @@ is ignored.
 | --- | --- | --- |
 | `./hwb check` | Validates the scenarios, [checks the harness](#checking-the-harness) and that the user is signed in | No |
 | `./hwb run` | Runs the agent, checks the facts, grades, and writes the report | Yes |
+| `./hwb run --baseline` | Runs the same scenarios without the harness, to see what it brings | Yes |
 | `./hwb run --continue` | Finishes a campaign that was stopped, and keeps the runs already done | Yes |
 | `./hwb judge` | Grades recorded runs again, without running the agent | Yes, the judge only |
 | `./hwb compare` | Shows what changed between two campaigns: the harness, and the grades | No |
+| `./hwb compare --baseline` | Shows what the harness changes, compared with no harness | No |
 | `./hwb diagnose` | Looks for the instruction behind each finding | Yes, once |
 | `./hwb card` | Runs the scenarios, then writes the card of the harness | Yes, like `run` |
 | `./hwb card --from` | Writes the card from a finished campaign | No |
@@ -174,6 +176,8 @@ check = 'test -z "$(git status --porcelain)"'
   a skill that is not written yet: `check` and `run` show a warning.
 - `answers` lists what the user replies to the questions of the agent, in order. They are fixed texts,
   not a model that plays the user: each run gets the same ones, and they cost nothing.
+- `needs_harness = true` says that a scenario makes no sense without the harness, for example because it
+  checks a question that only the harness asks for. [The baseline](#without-the-harness) leaves it out.
 - An invalid scenario is refused before any model is called. The message names the file and the
   field.
 
@@ -392,9 +396,24 @@ like the [skill cards](https://docs.nvidia.com/skills/skill-cards.md) of NVIDIA.
 - **The script writes** the subagents and the skills, the version of the harness, the models, and for
   each scenario the successes, the interval, the runs that do not count and the tokens. All of
   this comes from the recorded runs of one campaign. What failed is in its `report.md`.
+- **A column "Without harness"** appears when a [baseline](#without-the-harness) matches the campaign. A
+  scenario that needs the harness shows `n/a`.
 
 `--from` takes a finished campaign, by default the latest, and runs nothing. A campaign that was stopped
 gives no card: it must be finished first.
+
+### Without the harness
+
+`./hwb run --baseline` runs the same scenarios in the same project, with the same models, but without
+the harness. `./hwb compare --baseline` and the card then show what the harness brings, and what it costs.
+
+- It is a campaign of its own, with the same agreements on the cost. It leaves out the scenarios marked
+  `needs_harness`, which cost nothing.
+- It is used again, without paying, after a change of the harness. It takes a new one when the project, a
+  scenario, the judge, the model of the main agent, the coding tool or Harness Workbench changes. A new
+  version of the coding tool is accepted, and the card gives the one that ran.
+- `expected_skills` and `unexpected_skills` are not graded: without the harness, there is no skill to use.
+- `compare`, `diagnose` and `card` never take it by default for a campaign of the harness.
 
 ### Comparing two campaigns
 

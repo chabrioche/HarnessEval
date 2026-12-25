@@ -30,6 +30,19 @@ class CardTest(unittest.TestCase):
         text = self.write({}, agent_models={"builder": "sonnet", "analyzer": "opus"}, judge_count=2)
         self.assertIn("- **Agent model:** sonnet (analyzer: opus)\n- **Judge model:** 2 × sonnet\n", text)
 
+    def test_shows_the_same_work_without_the_harness(self):
+        data = {**campaign(3, 4), "date": "2026-12-25 02:00", "needs_harness": ["plans"]}
+        for name in ("plans", "later"):
+            data["scenarios"][name] = data["scenarios"]["asks"]
+        without = {**campaign(1, 4, tool_version="2.0"), "date": "2026-12-20 02:00"}
+        text = card.write_markdown({}, self.folder, data, (self.folder, without, ["asks"]))
+        self.assertIn("| Tokens per run | Without harness |\n| --- | --- | --- | --- | --- | --- |\n", text)
+        self.assertIn("| 1,000 | 1 of 4, 1,000 tokens |\n", text)
+        self.assertRegex(text, r"\| plans .* \| n/a \|\n")
+        self.assertRegex(text, r"\| later .* \| not run \|\n")
+        self.assertIn("on 2026-12-20 with Claude Code 2.0", text)
+        self.assertNotIn("ithout harness", self.write({}))
+
     def test_never_fills_in_for_the_author(self):
         for told in ({}, {"owner": " "}):
             text = self.write(told)

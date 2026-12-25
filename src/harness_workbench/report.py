@@ -105,6 +105,8 @@ def write_markdown(results):
     models = [f"main agent {versions['main_model']}"]
     models += [f"{name} {model}" for name, model in versions["agent_models"].items()]
     judges = f"{versions['judge_count']} × " if versions["judge_count"] > 1 else ""
+    if versions.get("baseline"):
+        lines += ["", "**This is a baseline**: the agent worked without the harness."]
     lines += ["", f"- **Target:** {results['target']}% of successes",
               f"- **Models:** {', '.join(models)}, judge {judges}{versions['judge_model']}",
               f"- **Cost:** {agent:,} tokens for the agent, {judge:,} for the judge, cache reads excluded",

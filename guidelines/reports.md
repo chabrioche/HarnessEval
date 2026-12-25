@@ -78,6 +78,12 @@ You can ask an agent to read the report and propose the change. Keep the decisio
 change a scenario or a rubric to get a better verdict, and must not write the text of a scenario
 into the harness. This would pass the test without improving the agent.
 
+### Compare with no harness
+
+`./hwb run --baseline`, then `./hwb compare --baseline`, show what the harness brings, and what it costs in
+tokens. If a scenario succeeds as often without it, the harness brings nothing there: either the model
+already does it, or the rubric does not check what the harness adds.
+
 ## 6. Keep what you learned
 
 - A problem that you fixed: keep its scenario, and run it again before an important change.
