@@ -42,7 +42,9 @@ with the commands and the agreements below.
 3. **Choose the models.** Every agent runs with Sonnet, whatever model its own file asks for, unless
    `inputs/config.toml` says otherwise. A verdict only holds for the models that ran. Ask the user
    which ones they really use, then set `[models]`: `main` for the main agent, and one line per
-   subagent in `[models.agents]`. Remove the lines of subagents that no longer exist.
+   subagent in `[models.agents]`. Write full names,
+   such as `claude-sonnet-5-6`: a short one, such as `sonnet`, can change to another model between two
+   campaigns. Remove the lines of subagents that no longer exist.
 4. **Fill in the rest.** If the project does not suit the harness, use the skill
    `populate-workspace`. If scenarios are missing, use `populate-scenarios`. The user reviews each new
    or changed rubric before a run.
@@ -53,7 +55,7 @@ with the commands and the agreements below.
 
 - It takes OpenCode 2 or later. `opencode models` lists the models that the user can use.
 - Every model is written with its provider, such as `anthropic/claude-sonnet-5-6`. Set the ones of
-  `[models]`, `[judge]` and `[diagnosis]`: `sonnet` alone is refused.
+  `[models]`, `[judge]` and `[diagnosis]`: `claude-sonnet-5-6` alone is refused.
 - OpenCode reads `AGENTS.md`, and the skills of `.claude/skills/`, but not `.claude/agents/`. `check` shows
   the agents that it would not use. If the user wants the same agents and skills in both tools, propose the
   layout of the example: the files are in `agents/` and `skills/`, and `.claude/` and `.opencode/` only

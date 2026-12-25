@@ -92,7 +92,7 @@ def main():
         skill = clone / "inputs/harness/.claude/skills/add-month/SKILL.md"
         skill.write_text(skill.read_text().replace("name: add-month", "name: add-month\nallowed-tools: Bash(ls *)\nmodel: opus"))
         config = clone / "inputs/config.toml"
-        config.write_text(config.read_text().replace('# reviewer = "opus"', 'reviewer = "opus"'))
+        config.write_text(config.read_text().replace('# reviewer = "claude-opus-5-6"', 'reviewer = "claude-opus-5-6"'))
         env = {"PATH": os.environ["PATH"], "HOME": str(home), "NO_PROXY": "127.0.0.1",
                "ANTHROPIC_API_KEY": "no-real-key", "IS_SANDBOX": "1",
                "ANTHROPIC_BASE_URL": f"http://127.0.0.1:{server.server_port}"}

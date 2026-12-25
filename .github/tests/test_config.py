@@ -108,7 +108,7 @@ class ConfigTest(unittest.TestCase):
         # A config.toml written before this setting.
         settings = self.load(COMPLETE.split("[diagnosis]")[0])
         self.assertEqual((settings.diagnosis_file, settings.diagnosis_model),
-                         (self.root / "diagnosis/diagnosis.md", "sonnet"))
+                         (self.root / "diagnosis/diagnosis.md", "claude-sonnet-5-6"))
         self.assertRefused("other.md", COMPLETE.replace("diagnosis/diagnosis.md", "diagnosis/other.md"))
         self.assertRefused("diagnosis.count", COMPLETE + "count = 2\n")
 

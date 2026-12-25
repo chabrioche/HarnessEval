@@ -7,6 +7,7 @@ from pathlib import Path
 from . import UserError
 from .tools import TOOLS
 
+DEFAULT_MODEL = "claude-sonnet-5-6"
 KNOWN = {
     "": {"tool", "runs", "target", "time_limit", "token_limit", "budget", "models", "judge", "diagnosis"},
     "models": {"default", "main", "agents"},
@@ -73,7 +74,7 @@ def load(inputs, agents, runs=None, target=None, budget=None, model=None, judges
         if name not in agents:
             raise UserError(f"config.toml: `models.agents` names `{name}`, which is not a subagent of harness/.")
 
-    default = chosen("models.default", model or models.get("default", "sonnet"))
+    default = chosen("models.default", model or models.get("default", DEFAULT_MODEL))
     judge_file = Path(inputs) / judge.get("file", "judge/judge.md")
     diagnosis_file = Path(inputs) / diagnosis.get("file", "diagnosis/diagnosis.md")
     for name, file in (("judge", judge_file), ("diagnosis", diagnosis_file)):
@@ -94,10 +95,10 @@ def load(inputs, agents, runs=None, target=None, budget=None, model=None, judges
             name: chosen(f"models.agents.{name}", assigned.get(name, default)) for name in agents
         },
         judge_file=judge_file,
-        judge_model=chosen("judge.model", judge.get("model", "sonnet")),
+        judge_model=chosen("judge.model", judge.get("model", DEFAULT_MODEL)),
         judge_count=_number("judge.count", judge.get("count", 1) if judges is None else judges, 1, 9),
         diagnosis_file=diagnosis_file,
-        diagnosis_model=chosen("diagnosis.model", diagnosis.get("model", "sonnet")),
+        diagnosis_model=chosen("diagnosis.model", diagnosis.get("model", DEFAULT_MODEL)),
     )
 
 

@@ -86,7 +86,7 @@ def install_harness(harness, project, models):
 
 def model_problem(model):
     if not re.search("sonnet|opus|haiku|fable", model):
-        return "is not a Claude model: {!r}. For example: sonnet, opus, haiku."
+        return "is not a Claude model: {!r}. For example: claude-sonnet-5-6."
     return ""
 
 

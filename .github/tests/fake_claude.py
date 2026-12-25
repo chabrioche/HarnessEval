@@ -15,7 +15,7 @@ from pathlib import Path
 args = sys.argv[1:]
 case = os.environ.get("FAKE_AGENT", "good")
 model = args[args.index("--model") + 1] if "--model" in args else ""
-model = f"claude-{model}-5"
+model = model if model.startswith("claude-") else f"claude-{model}-5"
 
 
 if args == ["auth", "status"]:

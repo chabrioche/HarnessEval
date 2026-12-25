@@ -125,7 +125,7 @@ def prepare(base, port):
         "system": "{file:./.claude/agents/builder.md}"}}}))
     model = (clone / "inputs/config.toml").read_text().replace('tool = "claude-code"', 'tool = "opencode"')
     (clone / "inputs/config.toml").write_text(
-        model.replace('"sonnet"', '"fake/small"').replace('# reviewer = "opus"', 'reviewer = "fake/large"'))
+        model.replace('"claude-sonnet-5-6"', '"fake/small"').replace('# reviewer = "claude-opus-5-6"', 'reviewer = "fake/large"'))
     template = (clone / "inputs/scenarios/answers-a-question.toml").read_text()
     rubric = template[template.index("[[rubric]]"):]
     for path in (clone / "inputs/scenarios").glob("*.toml"):
@@ -188,7 +188,10 @@ def main():
                         (where / "changes.diff").read_text()
             raise SystemExit(f"{name}: no result\n{done.stdout}{done.stderr}")
 
+        started = time.monotonic()
         ready = hwb("check")
+        # Long enough for this machine to start OpenCode and reach the slow command.
+        limit = round(2 * (time.monotonic() - started)) + 5
         spent = len(requests)
 
         jobs = {"main": (), "asks": (), "other": (), "costly": ("--token-limit", "5000"), "skill": ()}
@@ -206,7 +209,7 @@ def main():
                 if json.loads(path.read_text())["runs"][0]["scenario"] == "main"))
         with unittest.mock.patch.dict(os.environ, env, clear=True):
             started = time.monotonic()
-            slow = opencode.run_agent(clone.parent / "project", "SLOW request", ["sleep 4242"], "fake/small", {}, 6,
+            slow = opencode.run_agent(clone.parent / "project", "SLOW request", ["sleep 4242"], "fake/small", {}, limit,
                                       protect.wrapper([clone]), [clone], slow_steps.append)
             waited = time.monotonic() - started
         left = subprocess.run(["pgrep", "-f", "sleep 4242"], capture_output=True, text=True).stdout
@@ -279,7 +282,7 @@ def main():
         "the diagnosis gives a lead": diagnosed.returncode == 0 and len(requests) > before,
         "the variables of the agent are those of the user": f"HOME={home}\n" in variables and "MINE=kept" in variables
         and "OPENCODE_PASSWORD" not in variables,
-        "the run stops at the time limit": slow["problem"] == "Time limit reached." and waited < 20
+        "the run stops at the time limit": slow["problem"] == "Time limit reached." and waited < limit + 15
         and slow_steps[-1]["kind"] == "tool" and slow["tokens"] == 810,
         "no command survives": not left,
         "nothing stays in the history of the user": sessions == 0,
