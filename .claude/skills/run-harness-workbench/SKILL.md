@@ -1,6 +1,6 @@
 ---
 name: run-harness-workbench
-description: Uses Harness Workbench for the user - installs the harness, runs the scenarios, explains the report and compares two versions. Use it when the user wants to test, evaluate, improve or build agents, skills or a harness with this repository, asks what a run costs or what a result means, or when a Harness Workbench command fails. Start here - it says when to use populate-workspace and populate-scenarios.
+description: Uses Harness Workbench for the user - installs the harness, checks it for free, runs the scenarios, explains the report, compares two versions or no harness at all, and writes the card to share. Use it when the user wants to test, evaluate, improve or build agents, skills or a harness with this repository, asks whether a harness is safe to run, what it brings, what a run costs or what a result means, wants a card of their harness, or when a Harness Workbench command fails. Start here - it says when to use populate-workspace and populate-scenarios.
 ---
 
 # Use Harness Workbench
@@ -53,8 +53,18 @@ with the commands and the agreements below.
    `populate-workspace`. If scenarios are missing, use `populate-scenarios`. The user reviews each new
    or changed rubric before a run.
 5. **Run `./hwb check`**, and fix what it reports until it accepts everything. Ask before you change
-   anything in `inputs/harness/`. Tell the user about each warning on the harness. For a secret, give the
-   file and the line, never the value, and advise them to revoke it if the file was shared.
+   anything in `inputs/harness/`.
+6. **Go through the warnings on the harness** with the user. They do not stop a run, so `check` can end with
+   "Everything is ready" and still show some.
+   - A secret: give the file and the line, never the value. It must leave the harness and the project that
+     it comes from, and be revoked if either was shared.
+   - A hook that downloads code, or an agent that can run any command: it would act on the machine of the
+     user, without a container. Read it, say what it does, and propose no run until they accept it.
+   - A skill that is not loaded, or a hook that does nothing: fix it before you pay for a run, which would
+     test a harness without it.
+
+   No warning does not mean that the harness is safe. If it comes from someone else, first read its hooks,
+   its plugins and its scripts.
 
 ### With OpenCode
 
