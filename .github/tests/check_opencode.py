@@ -125,7 +125,7 @@ def prepare(base, port):
         "system": "{file:./.claude/agents/builder.md}"}}}))
     model = (clone / "inputs/config.toml").read_text().replace('tool = "claude-code"', 'tool = "opencode"')
     (clone / "inputs/config.toml").write_text(
-        model.replace('"sonnet"', '"fake/small"').replace('# reviewer = "opus"', 'reviewer = "fake/large"'))
+        model.replace('"claude-sonnet-5-6"', '"fake/small"').replace('# reviewer = "claude-opus-5-6"', 'reviewer = "fake/large"'))
     template = (clone / "inputs/scenarios/answers-a-question.toml").read_text()
     rubric = template[template.index("[[rubric]]"):]
     for path in (clone / "inputs/scenarios").glob("*.toml"):

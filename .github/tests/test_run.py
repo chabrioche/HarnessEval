@@ -72,7 +72,7 @@ class RunTest(unittest.TestCase):
     def test_check_shows_when_the_model_of_a_subagent_is_replaced(self):
         path = self.clone / "inputs/harness/.claude/agents/reviewer.md"
         path.write_text(path.read_text().replace("name: reviewer", "name: reviewer\nmodel: opus"))
-        self.assertIn("reviewer: sonnet instead of opus", self.command("check").stdout)
+        self.assertIn("reviewer: claude-sonnet-5-6 instead of opus", self.command("check").stdout)
 
     def test_check_refuses_an_account_that_is_not_signed_in(self):
         done = self.command("check", FAKE_AGENT="never-signed-in")
@@ -201,7 +201,7 @@ class RunTest(unittest.TestCase):
     def test_grading_again_measures_a_judge_of_unknown_cost_first(self):
         self.command("run", "answers-a-question", "--runs", "2", "--accept-any-cost")
         path = self.clone / "inputs/config.toml"
-        path.write_text(path.read_text().replace('file = "judge/judge.md"\nmodel = "sonnet"',
+        path.write_text(path.read_text().replace('file = "judge/judge.md"\nmodel = "claude-sonnet-5-6"',
                                                  'file = "judge/judge.md"\nmodel = "opus"'))
         self.assertIn("unknown", self.command("judge", "--yes").stdout)
         self.assertEqual(len(self.results()["runs"]), 1)
@@ -224,7 +224,7 @@ class RunTest(unittest.TestCase):
         self.assertEqual(Path(seen["cwd"]).name, "project")
         self.assertIn("expenses.py", seen["files"])
         self.assertIn(".claude/agents/reviewer.md", seen["files"])
-        self.assertIn("\nmodel: sonnet\n", seen["reviewer"])
+        self.assertIn("\nmodel: claude-sonnet-5-6\n", seen["reviewer"])
         self.assertEqual(seen["log"], "Developer Initial commit\n")
         visible = json.dumps({key: seen[key] for key in ("cwd", "files", "log", "prompt", "reviewer")})
         for word in ("Harness Workbench", "./hwb", "harness_workbench", "scenario", "rubric", str(self.clone)):
@@ -443,7 +443,7 @@ class RunTest(unittest.TestCase):
         (self.clone / "inputs/diagnosis/strict.md").write_text("STRICT_DIAGNOSIS")
         path = self.clone / "inputs/config.toml"
         path.write_text(path.read_text().replace(
-            'file = "diagnosis/diagnosis.md"\nmodel = "sonnet"', 'file = "diagnosis/strict.md"\nmodel = "opus"'))
+            'file = "diagnosis/diagnosis.md"\nmodel = "claude-sonnet-5-6"', 'file = "diagnosis/strict.md"\nmodel = "opus"'))
         done = self.command("diagnose", "--yes")
         self.assertIn("with opus", done.stdout)
         diagnosis = self.results()["diagnosis"]
@@ -509,7 +509,7 @@ class RunTest(unittest.TestCase):
                 ("workspace/README.md", "\n", "\nx\n", "the workspace"),
                 ("judge/judge.md", "\n", "\nx\n", "the instructions of the judge"),
                 ("scenarios/answers-a-question.toml", "Reads expenses.py", "Reads it", "the scenario"),
-                ("config.toml", 'default = "sonnet"', 'default = "opus"', "the model of the main agent"),
+                ("config.toml", 'default = "claude-sonnet-5-6"', 'default = "opus"', "the model of the main agent"),
                 ("config.toml", '[models.agents]', '[models.agents]\nbuilder = "opus"', "builder")):
             with self.subTest(expected):
                 shutil.rmtree(self.clone / "outputs", ignore_errors=True)
@@ -543,7 +543,7 @@ class RunTest(unittest.TestCase):
     def test_continues_to_grade_again(self):
         self.command("run", "answers-a-question", "--runs", "3", "--accept-any-cost")
         path = self.clone / "inputs/config.toml"
-        path.write_text(path.read_text().replace('judge.md"\nmodel = "sonnet"', 'judge.md"\nmodel = "opus"'))
+        path.write_text(path.read_text().replace('judge.md"\nmodel = "claude-sonnet-5-6"', 'judge.md"\nmodel = "opus"'))
         self.command("judge", "--yes")
         self.assertEqual(len(self.results()["runs"]), 1)
         self.assertIn("judge --continue --yes", self.results()["stopped"])
