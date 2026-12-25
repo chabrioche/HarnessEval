@@ -113,9 +113,9 @@ check it.
 The method of `agentic-test-driven-development` is in `guidelines/building.md`. The skill only adds how
 to follow it with the user, and what the tool needs for an agent or for a skill.
 
-`write-agents-and-skills` is the content that goes with this method. It is the only skill that keeps its text in its
-own folder instead of `guidelines/`: it does not depend on the tool, so it can be copied alone to another project. Its
-sources, with the date of the research, are in `references/evidence.md`.
+`write-agents-and-skills` is the content that goes with this method. Its rules are in its
+own folder, because it does not depend on the tool and can be copied alone to another project.
+`guidelines/agents-and-skills.md` gives the main ideas to people, and the references, with the date of the research.
 
 The cost and the questions of `./hwb run` remain when an agent starts it: the skill
 says to pass `--yes` only once the user has seen the cost and agreed.

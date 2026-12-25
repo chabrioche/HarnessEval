@@ -30,7 +30,7 @@ The same method works for a single piece, in a harness that already exists. The 
 3. **First pass:** run them on the harness as it is, before you add or change anything. This
    is what the new version must improve.
 4. **Read what failed, then create or change the piece.** Only write what answers a failure,
-   and follow [what makes a good agent or a good skill](../.claude/skills/write-agents-and-skills/SKILL.md).
+   and follow [what makes a good agent or a good skill](agents-and-skills.md).
 5. **Second pass:** run the same scenarios, unchanged, then `./hwb compare`.
 
 What the first pass tells you:

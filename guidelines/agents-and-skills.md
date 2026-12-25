@@ -1,16 +1,29 @@
-# Where this advice comes from
+# How to write a good agent or a good skill
+
+The rules are in the skill [`write-agents-and-skills`](../.claude/skills/write-agents-and-skills/SKILL.md), which your
+agent follows when it writes. This page gives the main ideas, and the references behind them.
+
+## The main ideas
+
+- **Choose the lightest form.** An instruction for what is always needed, a skill for know-how that is needed sometimes,
+  an agent for work to do apart, a hook for what must never fail.
+- **Bring what the model does not know:** your conventions, your traps, an example of good work. A skill that a model
+  writes alone, from general knowledge, can be worse than none.
+- **Keep it short.** Remove each sentence without which the agent would still be right.
+- **Take care of the description.** It decides whether the agent or the skill is used at all.
+- **Check that it helps, then check again later.** A text that helped can harm once the project has changed.
+
+You can read the details for [agents](../.claude/skills/write-agents-and-skills/references/agents.md) and for
+[skills](../.claude/skills/write-agents-and-skills/references/skills.md). To create one and test it, follow
+[Building](building.md#add-or-change-one-agent-or-one-skill). To test a skill that you already have, read
+[Skills](skills.md).
+
+## References
 
 Research done on 25 December 2026. Models and tools change fast: after a few months, search again before you quote a
-number. The studies are mostly preprints, on a few models and one kind of task.
+number. The studies are mostly preprints, on a few models and one kind of task. The longest ones were read only in part.
 
-## Contents
-
-- [What was measured](#what-was-measured)
-- [What the documentation says](#what-the-documentation-says)
-- [What experienced people advise](#what-experienced-people-advise)
-- [Where they disagree](#where-they-disagree)
-
-## What was measured
+### What was measured
 
 | Finding | Source |
 | --- | --- |
@@ -23,7 +36,7 @@ number. The studies are mostly preprints, on a few models and one kind of task.
 | Expert personas ("you are an expert") lowered accuracy, and helped with style and safety. Measured on general questions, not on agents. | [PRISM](https://arxiv.org/abs/2603.18507), March 2026, abstract and press |
 | 26.1% of 31,132 public skills had at least one vulnerability. | [Agent Skills in the Wild](https://arxiv.org/html/2601.10338v1), January 2026 |
 
-## What the documentation says
+### What the documentation says
 
 - Claude Code: [subagents](https://code.claude.com/docs/en/sub-agents) (what they receive, no question to the user,
   default tools and model) and [skills](https://code.claude.com/docs/en/skills) (500 lines, cut descriptions, what
@@ -35,7 +48,7 @@ number. The studies are mostly preprints, on a few models and one kind of task.
   practices](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices), with the limit of
   1,024 characters and the third person.
 
-## What experienced people advise
+### What experienced people advise
 
 This comes from practice. The numbers behind it, if any, are not public.
 
@@ -55,7 +68,7 @@ This comes from practice. The numbers behind it, if any, are not public.
 - Jesse Vincent's [Superpowers](https://github.com/obra/superpowers), a popular set of skills: see an agent fail without
   the skill before you write it.
 
-## Where they disagree
+### Where they disagree
 
 - **Skill or `AGENTS.md`?** [Vercel](https://vercel.com/blog/agents-md-outperforms-skills-in-our-agent-evals) (January
   2026) got 100% with an index in `AGENTS.md`, and 53% with a skill, which was not opened in 56% of cases.

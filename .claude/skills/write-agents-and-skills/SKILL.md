@@ -49,5 +49,5 @@ Read the text again as an agent that has only this file. Tell the user what you 
 Without a test, say that its effect is not known.
 
 This advice ages fast. When the user asks where a rule comes from, doubts it, or wants the latest practices, read
-[references/evidence.md](references/evidence.md): it gives the sources, how solid each one is, where they disagree,
-and the date of the research.
+[the guidelines](https://github.com/chabrioche/harness-workbench/blob/main/guidelines/agents-and-skills.md): they give
+the references, how solid each one is, where they disagree, and the date of the research.

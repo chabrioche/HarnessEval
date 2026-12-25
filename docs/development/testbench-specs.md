@@ -201,11 +201,11 @@ In practice, an agent does most of the work. Four skills come with the clone:
   creates or changes the piece from what failed, and runs the same scenarios again. It asks for an agreement on
   the cost before each pass.
 - **`write-agents-and-skills`** says what makes a good agent or a good skill: which form to choose, the description,
-  the instructions, and the evidence behind each rule. The previous skill calls it when it writes the piece. It also
+  and the instructions. The references are in `guidelines/agents-and-skills.md`. The previous skill calls it when it writes the piece. It also
   works alone, to review or shorten a text, and can be copied to another project.
 
 The skills stay short, and refer to `guidelines/`, which people can read too. Only `write-agents-and-skills` contains
-its own text.
+its own rules, so that it can be copied.
 
 The agent shows what is known of the cost, and starts a run only after the user's agreement, each
 time, including after a first run that measured it. It never changes `inputs/harness/` without
