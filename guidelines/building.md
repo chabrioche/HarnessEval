@@ -17,10 +17,10 @@ a scenario failed without it, so the harness stays short.
 6. **Repeat**, one failure at a time. To finish, run all the scenarios, with those that you kept
    aside.
 
-## Add one agent or one skill
+## Add or change one agent or one skill
 
-The same method works for a single piece, in a harness that already exists. The skills
-`create-an-agent` and `create-a-skill` of this repository guide your agent through it.
+The same method works for a single piece, in a harness that already exists. The skill
+`agentic-test-driven-development` of this repository guides your agent through it.
 
 1. **Agree on the need**, and on the right form:
 
@@ -31,20 +31,20 @@ The same method works for a single piece, in a harness that already exists. The 
    | Work to do apart, with its own context, tools or model | An agent |
 
 2. **Write the scenarios**, and the rubrics.
-3. **First pass:** run them on the harness as it is, without the new piece. Leave the rest in place,
-   because this is what the new piece must improve.
-4. **Read what failed, then create the piece.** Only write what answers a failure.
+3. **First pass:** run them on the harness as it is, before you add or change anything. This
+   is what the new version must improve.
+4. **Read what failed, then create or change the piece.** Only write what answers a failure.
 5. **Second pass:** run the same scenarios, unchanged, then `./hwb compare`.
 
 What the first pass tells you:
 
 | First pass | What it means |
 | --- | --- |
-| The work fails, for the reason that you expected | Create the piece |
+| The work fails, for the reason that you expected | Create or change the piece |
 | It fails for another reason, such as a refused command | Fix the scenario or the project, and run it again |
-| The work is already good | This scenario does not justify the piece. If they all do, do not create it |
+| The work is already good | This scenario does not justify the piece. If none does, leave the harness as it is |
 
-One run per scenario shows what to work on, and proves nothing. To show that the new piece helped,
+One run per scenario shows what to work on, and proves nothing. To show that it helped,
 plan at least four runs in each pass: from 0 of 4 to 4 of 4 is then a clear change.
 
 ## Good to know

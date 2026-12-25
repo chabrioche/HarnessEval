@@ -55,8 +55,8 @@ harness-workbench/
 │   ├── populate-workspace/         fills in the project
 │   ├── populate-scenarios/         fills in the scenarios
 │   ├── run-harness-workbench/      runs the tool, explains the report, diagnoses and compares
-│   ├── create-an-agent/            creates one agent, scenarios first
-│   └── create-a-skill/             creates one skill, scenarios first
+│   └── agentic-test-driven-development/
+│                                   creates or changes one agent or one skill, scenarios first
 └── .github/
     ├── tests/                      the tests, with a fake Claude Code that costs nothing
     └── workflows/                  runs the tests on Linux and macOS
@@ -109,8 +109,8 @@ The `CLAUDE.md` of the repository only gives the rules, and names the skill to u
 load it or the skills: the temporary folder is outside the clone, which is out of reach. The tests
 check it.
 
-`create-an-agent` and `create-a-skill` follow the same method. It is written once, in
-`guidelines/building.md`, and each skill only adds what is particular to an agent or to a skill.
+The method of `agentic-test-driven-development` is in `guidelines/building.md`. The skill only adds how
+to follow it with the user, and what is particular to an agent or to a skill.
 
 The cost and the questions of `./hwb run` remain when an agent starts it: the skill
 says to pass `--yes` only once the user has seen the cost and agreed.

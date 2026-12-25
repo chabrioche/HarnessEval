@@ -432,7 +432,7 @@ class RunTest(unittest.TestCase):
         self.assertIn("+Read the code first.", self.command("compare").stdout)
 
     def test_creates_an_agent_between_two_passes(self):
-        # What the skill create-an-agent says: the second pass has an unknown cost, and is compared with the first.
+        # What the skill agentic-test-driven-development says: the second pass has an unknown cost, and is compared with the first.
         config = self.clone / "inputs/config.toml"
         settings = config.read_text()
         assigned = settings.replace("[models.agents]\n", '[models.agents]\nchecker = "claude-opus-5-6"\n')

@@ -11,7 +11,7 @@ SKILLS = ROOT / ".claude/skills"
 class SkillsTest(unittest.TestCase):
     def test_the_skills_are_there(self):
         self.assertEqual(sorted(path.name for path in SKILLS.iterdir()),
-                         ["create-a-skill", "create-an-agent", "populate-scenarios", "populate-workspace",
+                         ["agentic-test-driven-development", "populate-scenarios", "populate-workspace",
                           "run-harness-workbench"])
 
     def test_the_header_names_the_folder_and_says_when_to_use_the_skill(self):

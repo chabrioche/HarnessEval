@@ -11,8 +11,8 @@ Use the skill `run-harness-workbench`. It covers the whole path, and says when t
 
 Follow [guidelines/building.md](guidelines/building.md), with the same skills.
 
-To create one agent or one skill, use the skill `create-an-agent` or `create-a-skill`: scenarios
-first, then the agent or the skill.
+To create or change one agent or one skill, use the skill `agentic-test-driven-development`:
+scenarios first, then the agent or the skill.
 
 ## Rules
 

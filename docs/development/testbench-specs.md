@@ -183,7 +183,7 @@ check = 'test -z "$(git status --porcelain)"'
 
 ### The skills
 
-In practice, an agent does most of the work. Five skills come with the clone:
+In practice, an agent does most of the work. Four skills come with the clone:
 
 - **`populate-workspace`** comes first, because the scenarios depend on the project. The agent
   starts from the specification of the harness, or from `inputs/harness/` if there is none, asks the
@@ -196,9 +196,9 @@ In practice, an agent does most of the work. Five skills come with the clone:
 - **`run-harness-workbench`** uses the tool for the user: it installs the harness, sets the models, shows
   the cost, runs, explains the report, compares two versions, and knows what to do when a command
   fails. It calls the two others when something is missing.
-- **`create-an-agent`** and **`create-a-skill`** add one piece to a harness, test first. The agent
-  agrees on the need with the user, writes the scenarios, and runs them without the new piece. It then
-  creates the piece from what failed, and runs the same scenarios again. It asks for an agreement on
+- **`agentic-test-driven-development`** creates or changes one agent or one skill, test first. The agent
+  agrees on the need with the user, writes the scenarios, and runs them on the harness as it is. It then
+  creates or changes the piece from what failed, and runs the same scenarios again. It asks for an agreement on
   the cost before each pass.
 
 The skills stay short, and refer to `guidelines/`, which people can read too.

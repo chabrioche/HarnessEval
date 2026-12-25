@@ -1,6 +1,6 @@
 ---
 name: run-harness-workbench
-description: Uses Harness Workbench for the user - installs the harness, checks it for free, runs the scenarios, explains the report, compares two versions or no harness at all, and writes the card to share. Use it when the user wants to test, evaluate or improve agents, skills or a harness with this repository, or to build a whole harness, asks whether a harness is safe to run, what it brings, what a run costs or what a result means, wants a card of their harness, or when a Harness Workbench command fails. Start here - it says when to use populate-workspace and populate-scenarios. To create one new agent or skill, use create-an-agent or create-a-skill instead.
+description: Uses Harness Workbench for the user - installs the harness, checks it for free, runs the scenarios, explains the report, compares two versions or no harness at all, and writes the card to share. Use it when the user wants to test, evaluate or improve agents, skills or a harness with this repository, or to build a whole harness, asks whether a harness is safe to run, what it brings, what a run costs or what a result means, wants a card of their harness, or when a Harness Workbench command fails. Start here - it says when to use populate-workspace and populate-scenarios. To create or change one agent or one skill on request, use agentic-test-driven-development instead.
 ---
 
 # Use Harness Workbench
